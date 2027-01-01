@@ -1658,37 +1658,33 @@ body.is-touch .gear-strip {
   font-weight: 700;
 }
 
-/* Horizontal 2-Column Main Title Screen (Clean & Cinematic) */
+/* Horizontal 2-Column Main Title Screen */
 .title-panel {
-  max-width: 980px;
-  padding: 18px;
+  max-width: 1020px;
+  padding: 26px 30px;
   text-align: left;
-  background: rgba(6, 10, 14, 0.94);
-  border: 1px solid rgba(125, 245, 210, 0.22);
-  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.9), inset 0 0 40px rgba(125, 245, 210, 0.03);
 }
 
 .title-layout {
   display: grid;
-  grid-template-columns: 1.18fr 1fr;
-  gap: 18px;
-  align-items: stretch;
+  grid-template-columns: 1.02fr 1fr;
+  gap: 28px;
+  align-items: center;
 }
 
 .title-col-left {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
 }
 
 .title-logo-img {
   width: 100%;
-  height: 100%;
-  max-height: 360px;
+  max-height: 220px;
   object-fit: cover;
-  border: 1px solid rgba(125, 245, 210, 0.22);
-  box-shadow: 0 0 36px rgba(0, 0, 0, 0.85);
+  border: 1px solid rgba(125, 245, 210, 0.28);
+  box-shadow: 0 0 32px rgba(0, 0, 0, 0.75);
   display: block;
 }
 
