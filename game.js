@@ -364,29 +364,142 @@
   const MAP_H = 20;
   const WIN_TIME = 600; // 10:00 shift survival to dawn
 
-  // Map legend: # wall, . floor, W shallow water puddle, D door slot, B breaker, L dim emergency light
-  const RAW_MAP = [
-    '############################',
-    '#L....#......##......#....L#',
-    '#..#..D..##..##..##..D..#..#',
-    '#..#..#..#...WW...#..#..#..#',
-    '#.....#..#..####..#..#.....#',
-    '###D###..D..#B.#..D..###D###',
-    '#......W.#...WW...#.W......#',
-    '#..##....#........#....##..#',
-    '#..#L.#..###D##D###..#.L#..#',
-    '#.....D.....WWWW.....D.....#',
-    '#..#..#..###D##D###..#..#..#',
-    '#..##....#...WW...#....##..#',
-    '#......W.#........#.W......#',
-    '###D###..D..#..#..D..###D###',
-    '#..B..#..#..####..#..#..B..#',
-    '#..#..#..#...WW...#..#..#..#',
-    '#..#..D..##..##..##..D..#..#',
-    '#L....#......##......#....L#',
-    '#...WW.......WW.......WW...#',
-    '############################',
-  ];
+  // Active procedurally generated map (fresh layout every shift!)
+  let currentMap = [];
+
+  function generateMap() {
+    // Start filled with walls
+    const grid = Array.from({ length: MAP_H }, () => Array(MAP_W).fill('#'));
+
+    const carveRect = (x1, y1, w, h, ch = '.') => {
+      for (let y = Math.max(1, y1); y < Math.min(MAP_H - 1, y1 + h); y++) {
+        for (let x = Math.max(1, x1); x < Math.min(MAP_W - 1, x1 + w); x++) {
+          grid[y][x] = ch;
+        }
+      }
+    };
+
+    const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+
+    // 1. Carve central spawn atrium (slightly varied size each shift)
+    const cx = randInt(11, 13);
+    const cy = randInt(7, 8);
+    carveRect(cx, cy, randInt(4, 6), randInt(4, 5), '.');
+
+    // 2. Carve looping perimeter ring hallways (random inset) so kiting always flows
+    const insetX = randInt(1, 2);
+    const insetY = randInt(1, 2);
+    carveRect(insetX, insetY, MAP_W - insetX * 2, 1, '.');
+    carveRect(insetX, MAP_H - 1 - insetY, MAP_W - insetX * 2, 1, '.');
+    carveRect(insetX, insetY, 1, MAP_H - insetY * 2, '.');
+    carveRect(MAP_W - 1 - insetX, insetY, 1, MAP_H - insetY * 2, '.');
+
+    // 3. Carve 2 random cross-corridors intersecting the facility
+    const hRow = randInt(8, 11);
+    const vCol = randInt(12, 15);
+    carveRect(1, hRow, MAP_W - 2, 1, '.');
+    carveRect(vCol, 1, 1, MAP_H - 2, '.');
+
+    // 4. Carve 8-11 varied rooms across the 4 quadrants
+    const roomCenters = [];
+    for (let i = 0; i < 12; i++) {
+      const rw = randInt(3, 5);
+      const rh = randInt(3, 4);
+      const rx = randInt(2, MAP_W - rw - 2);
+      const ry = randInt(2, MAP_H - rh - 2);
+      carveRect(rx, ry, rw, rh, '.');
+      const rcx = Math.floor(rx + rw / 2);
+      const rcy = Math.floor(ry + rh / 2);
+      roomCenters.push({ x: rcx, y: rcy });
+
+      // Connect each room cleanly to the central cross corridors (no dead ends!)
+      if (Math.random() < 0.7) {
+        const startX = Math.min(rcx, vCol);
+        const endX = Math.max(rcx, vCol);
+        for (let x = startX; x <= endX; x++) grid[rcy][x] = '.';
+      }
+      if (Math.random() < 0.7) {
+        const startY = Math.min(rcy, hRow);
+        const endY = Math.max(rcy, hRow);
+        for (let y = startY; y <= endY; y++) grid[y][rcx] = '.';
+      }
+    }
+
+    // Ensure center tile is always open for spawn
+    carveRect(12, 8, 3, 3, '.');
+
+    // 5. Place flooded water puddles naturally
+    for (let i = 0; i < randInt(10, 18); i++) {
+      const wx = randInt(2, MAP_W - 4);
+      const wy = randInt(2, MAP_H - 4);
+      if (grid[wy][wx] === '.') {
+        grid[wy][wx] = 'W';
+        if (Math.random() < 0.65 && grid[wy][wx + 1] === '.') grid[wy][wx + 1] = 'W';
+        if (Math.random() < 0.5 && grid[wy + 1][wx] === '.') grid[wy + 1][wx] = 'W';
+      }
+    }
+
+    // 6. Auto-place Doors in natural 1-tile choke points
+    let doorCount = 0;
+    const candidates = [];
+    for (let y = 2; y < MAP_H - 2; y++) {
+      for (let x = 2; x < MAP_W - 2; x++) {
+        if (grid[y][x] !== '.') continue;
+        const horizChoke = grid[y][x - 1] === '#' && grid[y][x + 1] === '#' && grid[y - 1][x] === '.' && grid[y + 1][x] === '.';
+        const vertChoke = grid[y - 1][x] === '#' && grid[y + 1][x] === '#' && grid[y][x - 1] === '.' && grid[y][x + 1] === '.';
+        if (horizChoke || vertChoke) candidates.push({ x, y });
+      }
+    }
+    candidates.sort(() => Math.random() - 0.5);
+    for (const c of candidates) {
+      if (doorCount >= 10) break;
+      const nearOther = grid[c.y - 1][c.x] === 'D' || grid[c.y + 1][c.x] === 'D' || grid[c.y][c.x - 1] === 'D' || grid[c.y][c.x + 1] === 'D';
+      const nearCenter = Math.hypot(c.x - 13.5, c.y - 9.5) < 3.5;
+      if (!nearOther && !nearCenter) {
+        grid[c.y][c.x] = 'D';
+        doorCount++;
+      }
+    }
+
+    // 7. Place 3 well-spaced Breaker Boxes in separate quadrants
+    const sectors = [
+      { x0: 2, x1: 11, y0: 2, y1: 8 },
+      { x0: 16, x1: MAP_W - 3, y0: 2, y1: 8 },
+      { x0: 2, x1: 11, y0: 11, y1: MAP_H - 3 },
+      { x0: 16, x1: MAP_W - 3, y0: 11, y1: MAP_H - 3 },
+    ].sort(() => Math.random() - 0.5).slice(0, 3);
+
+    for (const sec of sectors) {
+      let placed = false;
+      for (let tries = 0; tries < 40; tries++) {
+        const bx = randInt(sec.x0, sec.x1);
+        const by = randInt(sec.y0, sec.y1);
+        if (grid[by][bx] === '.') {
+          grid[by][bx] = 'B';
+          placed = true;
+          break;
+        }
+      }
+      if (!placed) {
+        const fallbackX = Math.floor((sec.x0 + sec.x1) / 2);
+        const fallbackY = Math.floor((sec.y0 + sec.y1) / 2);
+        grid[fallbackY][fallbackX] = 'B';
+      }
+    }
+
+    // 8. Scatter 6 emergency wall sconces across open rooms
+    let lightCount = 0;
+    for (let tries = 0; tries < 100 && lightCount < 6; tries++) {
+      const lx = randInt(2, MAP_W - 3);
+      const ly = randInt(2, MAP_H - 3);
+      if (grid[ly][lx] === '.') {
+        grid[ly][lx] = 'L';
+        lightCount++;
+      }
+    }
+
+    return grid.map((row) => row.join(''));
+  }
 
   // Upgrade Catalog
   const UPGRADES = [
@@ -516,8 +629,9 @@
   window.addEventListener('resize', resize);
   resize();
 
-  // Build static world data from RAW_MAP
+  // Build static world data from a freshly generated map
   function buildMap() {
+    currentMap = generateMap();
     walls = [];
     waters = [];
     doors = [];
@@ -526,7 +640,7 @@
 
     for (let y = 0; y < MAP_H; y++) {
       for (let x = 0; x < MAP_W; x++) {
-        const ch = RAW_MAP[y][x];
+        const ch = currentMap[y][x];
         const wx = x * TILE;
         const wy = y * TILE;
         if (ch === '#') {
@@ -546,7 +660,7 @@
 
   function isSolidTile(tx, ty, forEnemy = false) {
     if (tx < 0 || ty < 0 || tx >= MAP_W || ty >= MAP_H) return true;
-    if (RAW_MAP[ty][tx] === '#') return true;
+    if (currentMap[ty][tx] === '#') return true;
     if (forEnemy) {
       for (const d of doors) {
         if (d.x === tx && d.y === ty && d.closed) return true;
@@ -1842,7 +1956,7 @@
       for (let x = startX; x <= endX; x++) {
         const tx = x * TILE;
         const ty = y * TILE;
-        if (RAW_MAP[y][x] === '#') {
+        if (currentMap[y][x] === '#') {
           ctx.fillStyle = '#141a1e';
           ctx.fillRect(tx, ty, TILE, TILE);
           ctx.fillStyle = '#1f282e';
@@ -2180,7 +2294,7 @@
     const th = mh / MAP_H;
     for (let y = 0; y < MAP_H; y++) {
       for (let x = 0; x < MAP_W; x++) {
-        const ch = RAW_MAP[y][x];
+        const ch = currentMap[y][x];
         if (ch === '#') {
           ctx.fillStyle = 'rgba(65, 92, 102, 0.72)';
           ctx.fillRect(x * tw, y * th, tw + 0.4, th + 0.4);
