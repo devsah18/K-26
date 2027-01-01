@@ -239,6 +239,27 @@
   const touchSonarBtn = document.getElementById('touchSonarBtn');
   const touchInteractBtn = document.getElementById('touchInteractBtn');
   const dismissRotateBtn = document.getElementById('dismissRotateBtn');
+  const forceLandscapeBtn = document.getElementById('forceLandscapeBtn');
+
+  if (forceLandscapeBtn) {
+    forceLandscapeBtn.addEventListener('click', () => {
+      enableTouchMode();
+      const el = document.documentElement;
+      const lock = () => {
+        if (screen.orientation && typeof screen.orientation.lock === 'function') {
+          screen.orientation.lock('landscape').catch(() => {});
+        }
+      };
+      if (el.requestFullscreen && !document.fullscreenElement) {
+        el.requestFullscreen().then(lock).catch(lock);
+      } else if (el.webkitRequestFullscreen && !document.webkitFullscreenElement) {
+        try { el.webkitRequestFullscreen(); } catch {}
+        lock();
+      } else {
+        lock();
+      }
+    });
+  }
 
   if (dismissRotateBtn) {
     dismissRotateBtn.addEventListener('click', () => {
@@ -247,7 +268,7 @@
   }
 
   function tryLockLandscape() {
-    if (!touchActive) return;
+    if (!touchActive && window.innerWidth > 900) return;
     const el = document.documentElement;
     const lock = () => {
       if (screen.orientation && typeof screen.orientation.lock === 'function') {
@@ -256,6 +277,9 @@
     };
     if (el.requestFullscreen && !document.fullscreenElement) {
       el.requestFullscreen().then(lock).catch(lock);
+    } else if (el.webkitRequestFullscreen && !document.webkitFullscreenElement) {
+      try { el.webkitRequestFullscreen(); } catch {}
+      lock();
     } else {
       lock();
     }
