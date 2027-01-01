@@ -402,9 +402,28 @@
     }
   }
 
-  function authGoogle() {
+  function authOAuth(provider) {
     const redirect = encodeURIComponent(window.location.origin + '/');
-    window.location.href = `${SUPABASE_URL}/auth/v1/authorize?provider=google&redirect_to=${redirect}`;
+    window.location.href = `${SUPABASE_URL}/auth/v1/authorize?provider=${provider}&redirect_to=${redirect}`;
+  }
+
+  function authGoogle() { authOAuth('google'); }
+
+  async function authMagicLink(email) {
+    try {
+      const res = await fetch(`${SUPABASE_URL}/auth/v1/otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY },
+        body: JSON.stringify({ email, create_user: true }),
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        return { ok: false, msg: d.msg || d.error_description || 'Could not send magic link.' };
+      }
+      return { ok: true, msg: 'Magic link sent! Check your email inbox.' };
+    } catch {
+      return { ok: false, msg: 'Offline — check your internet connection.' };
+    }
   }
 
   function authGuest() {
@@ -716,6 +735,8 @@
     authSignUp,
     authSignIn,
     authGoogle,
+    authOAuth,
+    authMagicLink,
     authGuest,
     authSignOut,
     recordRun,

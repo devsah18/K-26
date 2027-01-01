@@ -413,12 +413,17 @@
 
       <div class="meta-btn-row" style="margin-top:10px;width:100%;">
         <button id="authSignInBtn" type="button" class="btn-primary" style="flex:1;padding:11px 12px;font-size:12px;">SIGN IN</button>
-        <button id="authSignUpBtn" type="button" class="btn-meta" style="flex:1;">CREATE ACCOUNT</button>
+        <button id="authSignUpBtn" type="button" class="btn-meta" style="flex:1;">CREATE</button>
+        <button id="authMagicBtn" type="button" class="btn-meta" style="flex:1;">✉️ LINK</button>
       </div>
 
       <div class="auth-divider"><span>OR</span></div>
 
-      <button id="authGoogleBtn" type="button" class="btn-meta" style="width:100%;margin-bottom:8px;">🔵 CONTINUE WITH GOOGLE</button>
+      <div class="meta-btn-row" style="width:100%;margin-bottom:8px;">
+        <button id="authGoogleBtn" type="button" class="btn-meta" style="flex:1;">GOOGLE</button>
+        <button id="authGithubBtn" type="button" class="btn-meta" style="flex:1;">GITHUB</button>
+        <button id="authDiscordBtn" type="button" class="btn-meta" style="flex:1;">DISCORD</button>
+      </div>
       <button id="authGuestBtn" type="button" class="btn-ghost" style="width:100%;">CONTINUE AS GUEST</button>
 
       <div id="authStatusText" class="locker-toast"></div>

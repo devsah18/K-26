@@ -160,6 +160,9 @@
   const authSignInBtn = document.getElementById('authSignInBtn');
   const authSignUpBtn = document.getElementById('authSignUpBtn');
   const authGoogleBtn = document.getElementById('authGoogleBtn');
+  const authGithubBtn = document.getElementById('authGithubBtn');
+  const authDiscordBtn = document.getElementById('authDiscordBtn');
+  const authMagicBtn = document.getElementById('authMagicBtn');
   const authGuestBtn = document.getElementById('authGuestBtn');
   const authStatusText = document.getElementById('authStatusText');
 
@@ -207,7 +210,25 @@
 
   authGoogleBtn.addEventListener('click', () => {
     authStatusText.textContent = 'Redirecting to Google...';
-    meta.authGoogle();
+    meta.authOAuth('google');
+  });
+  authGithubBtn.addEventListener('click', () => {
+    authStatusText.textContent = 'Redirecting to GitHub...';
+    meta.authOAuth('github');
+  });
+  authDiscordBtn.addEventListener('click', () => {
+    authStatusText.textContent = 'Redirecting to Discord...';
+    meta.authOAuth('discord');
+  });
+  authMagicBtn.addEventListener('click', async () => {
+    const email = authEmail.value.trim();
+    if (!email) {
+      authStatusText.textContent = 'Enter your email address first.';
+      return;
+    }
+    authStatusText.textContent = 'Sending magic link...';
+    const res = await meta.authMagicLink(email);
+    authStatusText.textContent = res.msg;
   });
 
   authGuestBtn.addEventListener('click', () => {
