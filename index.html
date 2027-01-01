@@ -97,49 +97,60 @@
     </div>
   </div>
 
-  <!-- Title Overlay (Clean Fullscreen Hero Lobby) -->
-  <div id="titleScreen" class="overlay title-hero-overlay">
-    <div class="hero-scrim"></div>
+  <!-- Title Overlay -->
+  <div id="titleScreen" class="overlay">
+    <div class="panel title-panel">
+      <div class="title-layout">
+        <div class="title-col-left">
+          <img src="og-banner.jpg" alt="K-26 Sector 09" class="title-logo-img" />
+        </div>
 
-    <div class="hero-topbar">
-      <div class="hero-profile">
-        <input id="callsignInput" class="hero-name-input" type="text" maxlength="16" placeholder="GUARD-09" aria-label="Callsign" />
-        <div class="hero-xp-mini">
-          <span>LV <strong id="acctLevelText">1</strong></span>
-          <div class="bar-wrap xp-wrap" style="width:76px;height:5px;">
-            <div id="acctXpBar" class="bar-fill acct-xp-fill"></div>
+        <div class="title-col-right">
+          <div class="profile-bar">
+            <div class="name-box">
+              <label for="callsignInput">CALLSIGN</label>
+              <input id="callsignInput" type="text" maxlength="16" placeholder="GUARD-09" />
+            </div>
+            <div class="acct-xp-box">
+              <div class="acct-xp-top">
+                <span>ACCT LV <strong id="acctLevelText">1</strong></span>
+                <span id="acctXpText">0 / 90 XP</span>
+              </div>
+              <div class="bar-wrap xp-wrap">
+                <div id="acctXpBar" class="bar-fill acct-xp-fill"></div>
+              </div>
+            </div>
+            <div class="credits-pill">
+              <span class="coin-dot">●</span>
+              <strong id="creditsText">100</strong>
+              <small>CR</small>
+            </div>
           </div>
-          <span id="acctXpText" class="hero-xp-num">0 / 90</span>
-        </div>
-        <div class="credits-pill hero-credits">
-          <span class="coin-dot">●</span>
-          <strong id="creditsText">25</strong>
-          <small>CR</small>
-        </div>
-      </div>
-    </div>
 
-    <div class="hero-main-actions">
-      <div class="mode-row hero-modes">
-        <button type="button" class="mode-pill active" data-mode="STANDARD">STANDARD</button>
-        <button type="button" class="mode-pill" data-mode="HARDCORE">HARDCORE · 1.5×</button>
-        <button type="button" class="mode-pill" data-mode="ENDLESS">ENDLESS · 1.2×</button>
-      </div>
-      <div id="stdDiffRow" class="diff-row hero-diffs">
-        <button type="button" class="diff-pill" data-diff="EASY">EASY · 0.8×</button>
-        <button type="button" class="diff-pill active" data-diff="MEDIUM">MEDIUM · 1.0×</button>
-        <button type="button" class="diff-pill" data-diff="HARD">HARD · 1.25×</button>
-      </div>
-      <button id="startBtn" class="btn-primary hero-play-btn">CLOCK IN</button>
-    </div>
+          <div class="mode-row">
+            <button type="button" class="mode-pill active" data-mode="STANDARD">STANDARD</button>
+            <button type="button" class="mode-pill" data-mode="HARDCORE">HARDCORE · 1.5×</button>
+            <button type="button" class="mode-pill" data-mode="ENDLESS">ENDLESS · 1.2×</button>
+          </div>
+          <div id="stdDiffRow" class="diff-row">
+            <button type="button" class="diff-pill" data-diff="EASY">EASY · 0.8×</button>
+            <button type="button" class="diff-pill active" data-diff="MEDIUM">MEDIUM · 1.0×</button>
+            <button type="button" class="diff-pill" data-diff="HARD">HARD · 1.25×</button>
+          </div>
 
-    <div class="hero-dock">
-      <button id="openDailyBtn" type="button" class="btn-dock">🎁 DAILY <span id="dailyDot" class="notify-dot hidden"></span></button>
-      <button id="openMissionsBtn" type="button" class="btn-dock">🎯 MISSIONS <span id="missionDot" class="notify-dot hidden"></span></button>
-      <button id="openLockerBtn" type="button" class="btn-dock">🧥 LOCKER</button>
-      <button id="openLabBtn" type="button" class="btn-dock">🧪 LAB</button>
-      <button id="openRecordsBtn" type="button" class="btn-dock">📒 RECORDS</button>
-      <button id="openTutorialBtn" type="button" class="btn-dock">❓ GUIDE</button>
+          <div class="title-actions">
+            <button id="startBtn" class="btn-primary">CLOCK IN (START SHIFT)</button>
+            <div class="meta-btn-row">
+              <button id="openDailyBtn" type="button" class="btn-meta">🎁 DAILY <span id="dailyDot" class="notify-dot hidden"></span></button>
+              <button id="openMissionsBtn" type="button" class="btn-meta">🎯 MISSIONS <span id="missionDot" class="notify-dot hidden"></span></button>
+              <button id="openLockerBtn" type="button" class="btn-meta">🧥 LOCKER (30)</button>
+              <button id="openLabBtn" type="button" class="btn-meta">🧪 LAB</button>
+              <button id="openRecordsBtn" type="button" class="btn-meta">📒 RECORDS</button>
+              <button id="openTutorialBtn" type="button" class="btn-meta">❓ GUIDE</button>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
