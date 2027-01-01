@@ -84,61 +84,69 @@
   <!-- Title Overlay -->
   <div id="titleScreen" class="overlay">
     <div class="panel title-panel">
-      <div class="profile-bar">
-        <div class="name-box">
-          <label for="callsignInput">CALLSIGN</label>
-          <input id="callsignInput" type="text" maxlength="16" placeholder="GUARD-09" />
-        </div>
-        <div class="acct-xp-box">
-          <div class="acct-xp-top">
-            <span>ACCT LV <strong id="acctLevelText">1</strong></span>
-            <span id="acctXpText">0 / 90 XP</span>
+      <div class="title-layout">
+        <div class="title-col-left">
+          <div class="badge">SECTOR 09 · NIGHT SHIFT</div>
+          <h1 class="game-title">K-<span>26</span></h1>
+          <p class="subtitle">
+            Flooded quarantine complex. Pitch-black halls.<br />
+            <strong>Sonar</strong> finds them. <strong>Light</strong> burns them. <strong>Ichor</strong> changes you.
+          </p>
+          <div class="feature-grid">
+            <div class="feat"><b>🔦 LIGHT WEAPON</b><span>Beam burns horrors &amp; stops at walls.</span></div>
+            <div class="feat"><b>📡 SONAR PING</b><span>Tag silhouettes through walls &amp; dark.</span></div>
+            <div class="feat"><b>🧬 MUTATIONS</b><span>Trade sanity for lethal power.</span></div>
+            <div class="feat"><b>⚡ BLACKOUTS</b><span>Outrun the Stalker &amp; hit the breaker.</span></div>
           </div>
-          <div class="bar-wrap xp-wrap">
-            <div id="acctXpBar" class="bar-fill acct-xp-fill"></div>
-          </div>
+          <div class="micro-note">Audio recommended · Headphones on</div>
         </div>
-        <div class="credits-pill">
-          <span class="coin-dot">●</span>
-          <strong id="creditsText">100</strong>
-          <small>CR</small>
-        </div>
-      </div>
 
-      <div class="badge">SECTOR 09 · NIGHT SHIFT</div>
-      <h1 class="game-title">K-<span>26</span></h1>
-      <p class="subtitle">
-        A half-flooded quarantine complex. The halls are pitch black.<br />
-        <strong>Sonar</strong> finds them. <strong>Light</strong> burns them. <strong>Ichor</strong> changes you.
-      </p>
-      <div class="feature-grid">
-        <div class="feat"><b>🔦 LIGHT WEAPON</b><span>Your beam burns horrors inside the darkness.</span></div>
-        <div class="feat"><b>📡 SONAR PING</b><span>Reveal silhouettes through walls &amp; murky water.</span></div>
-        <div class="feat"><b>🧬 MUTATIONS</b><span>Accept cursed ichor for power—at a cost.</span></div>
-        <div class="feat"><b>⚡ BLACKOUTS</b><span>When the breaker trips, hide from the Stalker.</span></div>
-      </div>
-      <div class="mode-row">
-        <button type="button" class="mode-pill active" data-mode="STANDARD">STANDARD</button>
-        <button type="button" class="mode-pill" data-mode="HARDCORE">HARDCORE · 1.5×</button>
-        <button type="button" class="mode-pill" data-mode="ENDLESS">ENDLESS · 1.2×</button>
-      </div>
-      <div id="stdDiffRow" class="diff-row">
-        <button type="button" class="diff-pill" data-diff="EASY">EASY · 0.8×</button>
-        <button type="button" class="diff-pill active" data-diff="MEDIUM">MEDIUM · 1.0×</button>
-        <button type="button" class="diff-pill" data-diff="HARD">HARD · 1.25×</button>
-      </div>
-      <div class="title-actions">
-        <button id="startBtn" class="btn-primary">CLOCK IN (START SHIFT)</button>
-        <div class="meta-btn-row">
-          <button id="openDailyBtn" type="button" class="btn-meta">🎁 DAILY <span id="dailyDot" class="notify-dot hidden"></span></button>
-          <button id="openMissionsBtn" type="button" class="btn-meta">🎯 MISSIONS <span id="missionDot" class="notify-dot hidden"></span></button>
-          <button id="openLockerBtn" type="button" class="btn-meta">🧥 LOCKER (30)</button>
-          <button id="openLabBtn" type="button" class="btn-meta">🧪 LAB</button>
-          <button id="openRecordsBtn" type="button" class="btn-meta">📒 RECORDS</button>
-          <button id="openTutorialBtn" type="button" class="btn-meta">❓ GUIDE</button>
+        <div class="title-col-right">
+          <div class="profile-bar">
+            <div class="name-box">
+              <label for="callsignInput">CALLSIGN</label>
+              <input id="callsignInput" type="text" maxlength="16" placeholder="GUARD-09" />
+            </div>
+            <div class="acct-xp-box">
+              <div class="acct-xp-top">
+                <span>ACCT LV <strong id="acctLevelText">1</strong></span>
+                <span id="acctXpText">0 / 90 XP</span>
+              </div>
+              <div class="bar-wrap xp-wrap">
+                <div id="acctXpBar" class="bar-fill acct-xp-fill"></div>
+              </div>
+            </div>
+            <div class="credits-pill">
+              <span class="coin-dot">●</span>
+              <strong id="creditsText">100</strong>
+              <small>CR</small>
+            </div>
+          </div>
+
+          <div class="mode-row">
+            <button type="button" class="mode-pill active" data-mode="STANDARD">STANDARD</button>
+            <button type="button" class="mode-pill" data-mode="HARDCORE">HARDCORE · 1.5×</button>
+            <button type="button" class="mode-pill" data-mode="ENDLESS">ENDLESS · 1.2×</button>
+          </div>
+          <div id="stdDiffRow" class="diff-row">
+            <button type="button" class="diff-pill" data-diff="EASY">EASY · 0.8×</button>
+            <button type="button" class="diff-pill active" data-diff="MEDIUM">MEDIUM · 1.0×</button>
+            <button type="button" class="diff-pill" data-diff="HARD">HARD · 1.25×</button>
+          </div>
+
+          <div class="title-actions">
+            <button id="startBtn" class="btn-primary">CLOCK IN (START SHIFT)</button>
+            <div class="meta-btn-row">
+              <button id="openDailyBtn" type="button" class="btn-meta">🎁 DAILY <span id="dailyDot" class="notify-dot hidden"></span></button>
+              <button id="openMissionsBtn" type="button" class="btn-meta">🎯 MISSIONS <span id="missionDot" class="notify-dot hidden"></span></button>
+              <button id="openLockerBtn" type="button" class="btn-meta">🧥 LOCKER (30)</button>
+              <button id="openLabBtn" type="button" class="btn-meta">🧪 LAB</button>
+              <button id="openRecordsBtn" type="button" class="btn-meta">📒 RECORDS</button>
+              <button id="openTutorialBtn" type="button" class="btn-meta">❓ GUIDE</button>
+            </div>
+          </div>
         </div>
       </div>
-      <div class="micro-note">Audio recommended · Headphones on · Click to start</div>
     </div>
   </div>
 
