@@ -390,6 +390,82 @@
     }
   }
 
+  function generateSyncCode() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let code = '';
+    for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+    return code;
+  }
+
+  function getSyncCode() {
+    if (!profile.syncCode || profile.syncCode.length !== 6) {
+      profile.syncCode = generateSyncCode();
+      saveProfile();
+    }
+    return profile.syncCode;
+  }
+
+  async function uploadCloudSave() {
+    const code = getSyncCode();
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/k26_cloud_saves?on_conflict=sync_code`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: SUPABASE_KEY,
+          Authorization: `Bearer ${SUPABASE_KEY}`,
+          Prefer: 'resolution=merge-duplicates,return=minimal',
+        },
+        body: JSON.stringify({
+          sync_code: code,
+          profile,
+          updated_at: new Date().toISOString(),
+        }),
+      });
+      if (!res.ok) return { ok: false, msg: 'Cloud save unavailable right now.' };
+      return { ok: true, code };
+    } catch {
+      return { ok: false, msg: 'Offline — connect to internet to sync.' };
+    }
+  }
+
+  async function downloadCloudSave(rawCode) {
+    const code = (rawCode || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (code.length !== 6) return { ok: false, msg: 'Enter a valid 6-character code.' };
+    try {
+      const res = await fetch(
+        `${SUPABASE_URL}/rest/v1/k26_cloud_saves?sync_code=eq.${encodeURIComponent(code)}&select=profile,updated_at`,
+        {
+          headers: {
+            apikey: SUPABASE_KEY,
+            Authorization: `Bearer ${SUPABASE_KEY}`,
+          },
+        }
+      );
+      if (!res.ok) return { ok: false, msg: 'Could not reach cloud save server.' };
+      const rows = await res.json();
+      if (!Array.isArray(rows) || !rows.length || !rows[0].profile) {
+        return { ok: false, msg: `No cloud save found for code ${code}.` };
+      }
+      const incoming = rows[0].profile;
+      profile = {
+        ...defaultProfile(),
+        ...incoming,
+        syncCode: code,
+        lab: incoming.lab || {},
+        missions: Array.isArray(incoming.missions) ? incoming.missions : [],
+        achievements: Array.isArray(incoming.achievements) ? incoming.achievements : [],
+        stats: { ...defaultProfile().stats, ...(incoming.stats || {}) },
+        ownedSkins: Array.isArray(incoming.ownedSkins) && incoming.ownedSkins.length ? incoming.ownedSkins : ['night_guard'],
+        history: Array.isArray(incoming.history) ? incoming.history : [],
+      };
+      saveProfile();
+      return { ok: true, code, name: profile.name, level: profile.level, credits: profile.credits };
+    } catch {
+      return { ok: false, msg: 'Offline — connect to internet to load.' };
+    }
+  }
+
   function recordRun({ time, kills, level, corruption, victory, blackoutsCleared, bossesKilled = 0, medkitsCollected = 0, mode = 'STANDARD', creditsEarned, xpEarned }) {
     profile.stats.runs++;
     if (victory) profile.stats.victories++;
@@ -553,6 +629,9 @@
     hasClaimableMissions,
     getLeaderboard,
     fetchGlobalLeaderboard,
+    getSyncCode,
+    uploadCloudSave,
+    downloadCloudSave,
     recordRun,
     drawCharacter,
     drawSkinPreview,

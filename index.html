@@ -178,6 +178,7 @@
               <button id="openLockerBtn" type="button" class="btn-meta">🧥 LOCKER (30)</button>
               <button id="openLabBtn" type="button" class="btn-meta">🧪 LAB</button>
               <button id="openRecordsBtn" type="button" class="btn-meta">📒 RECORDS</button>
+              <button id="openSyncBtn" type="button" class="btn-meta">☁️ SYNC</button>
               <button id="openTutorialBtn" type="button" class="btn-meta">❓ GUIDE</button>
             </div>
           </div>
@@ -368,6 +369,30 @@
           <button id="endOpenRecordsBtn" type="button" class="btn-meta">📒 RECORDS</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- Cloud Save Sync Modal -->
+  <div id="syncScreen" class="overlay hidden">
+    <div class="panel end-panel" style="max-width:460px;text-align:left;">
+      <div class="meta-header">
+        <div>
+          <div class="badge" style="margin-bottom:4px;">PC ↔ ANDROID APK</div>
+          <h2 class="modal-title" style="margin-bottom:0;">CLOUD SAVE SYNC</h2>
+        </div>
+        <button id="closeSyncBtn" type="button" class="btn-close">✕</button>
+      </div>
+      <p class="modal-sub" style="margin:12px 0;">Sync your Credits, 30 Skins, Tech Lab, Level &amp; XP across devices with a 6-character code — no password needed.</p>
+      <div class="box" style="background:rgba(12,20,26,0.9);border:1px solid rgba(125,245,210,0.3);padding:12px;margin-bottom:12px;text-align:center;">
+        <div style="font-size:10px;letter-spacing:0.16em;color:#7c918e;margin-bottom:4px;">YOUR SYNC CODE</div>
+        <div id="syncCodeDisplay" style="font-size:26px;font-weight:900;letter-spacing:0.26em;color:#7df5d2;font-family:monospace;">------</div>
+      </div>
+      <button id="uploadSyncBtn" type="button" class="btn-primary" style="width:100%;margin-bottom:14px;">☁️ SAVE PROGRESS TO CLOUD</button>
+      <div style="border-top:1px solid rgba(255,255,255,0.1);padding-top:12px;display:flex;gap:8px;">
+        <input id="syncCodeInput" type="text" maxlength="6" placeholder="ENTER CODE" style="flex:1;background:#060a0e;border:1px solid rgba(125,245,210,0.35);color:#fff;padding:10px;font-weight:800;letter-spacing:0.18em;text-transform:uppercase;text-align:center;user-select:text;-webkit-user-select:text;" />
+        <button id="loadSyncBtn" type="button" class="btn-meta">LOAD</button>
+      </div>
+      <div id="syncStatusText" class="locker-toast"></div>
     </div>
   </div>
 

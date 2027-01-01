@@ -142,6 +142,42 @@
   const recordBests = document.getElementById('recordBests');
   const historyBody = document.getElementById('historyBody');
 
+  // Cloud Save Sync UI
+  const openSyncBtn = document.getElementById('openSyncBtn');
+  const syncScreen = document.getElementById('syncScreen');
+  const closeSyncBtn = document.getElementById('closeSyncBtn');
+  const syncCodeDisplay = document.getElementById('syncCodeDisplay');
+  const uploadSyncBtn = document.getElementById('uploadSyncBtn');
+  const syncCodeInput = document.getElementById('syncCodeInput');
+  const loadSyncBtn = document.getElementById('loadSyncBtn');
+  const syncStatusText = document.getElementById('syncStatusText');
+
+  if (openSyncBtn) {
+    openSyncBtn.addEventListener('click', () => {
+      window.soundEngine.init();
+      syncCodeDisplay.textContent = meta.getSyncCode();
+      syncStatusText.textContent = '';
+      syncScreen.classList.remove('hidden');
+    });
+    closeSyncBtn.addEventListener('click', () => syncScreen.classList.add('hidden'));
+    uploadSyncBtn.addEventListener('click', async () => {
+      syncStatusText.textContent = 'Saving to cloud...';
+      const res = await meta.uploadCloudSave();
+      syncStatusText.textContent = res.ok ? `Saved! Use code ${res.code} on any device.` : res.msg;
+      if (res.ok) window.soundEngine.playPickup(true);
+    });
+    loadSyncBtn.addEventListener('click', async () => {
+      syncStatusText.textContent = 'Loading cloud save...';
+      const res = await meta.downloadCloudSave(syncCodeInput.value);
+      syncStatusText.textContent = res.ok ? `Loaded ${res.name} (LV ${res.level} · ${res.credits} CR)!` : res.msg;
+      if (res.ok) {
+        syncCodeDisplay.textContent = res.code;
+        window.soundEngine.playLevelUp();
+        syncProfileUI();
+      }
+    });
+  }
+
   // Tutorial UI elements
   const tutorialScreen = document.getElementById('tutorialScreen');
   const openTutorialBtn = document.getElementById('openTutorialBtn');

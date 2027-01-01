@@ -63,9 +63,42 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
 
+      - name: Build signed Play Store Release AAB
+        working-directory: android
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASS" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASS" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > app/k26-release.jks
+            SIGN_PASS="$KEYSTORE_PASS"
+            SIGN_ALIAS="$KEY_ALIAS"
+            SIGN_KPASS="$KEY_PASS"
+          else
+            echo "::notice::Using temporary signing keystore. Add ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD to GitHub Secrets for permanent Google Play Store updates."
+            keytool -genkeypair -v -keystore app/k26-release.jks -alias k26key -keyalg RSA -keysize 2048 -validity 10000 -storepass k26temp123 -keypass k26temp123 -dname "CN=DEV-26,O=K-26,C=US"
+            SIGN_PASS="k26temp123"
+            SIGN_ALIAS="k26key"
+            SIGN_KPASS="k26temp123"
+          fi
+          ./gradlew bundleRelease --no-daemon \
+            -Pandroid.injected.signing.store.file="$(pwd)/app/k26-release.jks" \
+            -Pandroid.injected.signing.store.password="$SIGN_PASS" \
+            -Pandroid.injected.signing.key.alias="$SIGN_ALIAS" \
+            -Pandroid.injected.signing.key.password="$SIGN_KPASS"
+
       - name: Upload K-26.apk artifact
         uses: actions/upload-artifact@v4
         with:
           name: K-26-standalone-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
+
+      - name: Upload Play Store K-26.aab artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: K-26-playstore-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
           retention-days: 30
