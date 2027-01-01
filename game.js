@@ -269,7 +269,18 @@
       desc: 'Periodic frost blast pushes back and chills nearby enemies.',
       max: 4,
     },
+    {
+      id: 'medstim', name: 'Emergency Med-Stim', tag: 'SECURITY GEAR', icon: '🩹', mutation: false,
+      desc: '+15 Max HP and +0.8 HP/s regen (2x faster near lit sconces or beacons).',
+      max: 4,
+    },
     // Cursed Mutations
+    {
+      id: 'ichorleech', name: 'Ichor Leech', tag: 'CURSED MUTATION', icon: '🫀', mutation: true,
+      desc: 'Kills have a chance to siphon +2 HP straight back into your veins.',
+      risk: '+14% Corruption · Faster, bolder hordes',
+      max: 4,
+    },
     {
       id: 'eye', name: 'Third Eye Beam', tag: 'CURSED MUTATION', icon: '👁️', mutation: true,
       desc: 'A floating eye locks onto the nearest threat and sears it with violet light.',
@@ -312,6 +323,7 @@
   let enemies = [];
   let stalker = null;
   let ichorDrops = [];
+  let medkits = [];
   let particles = [];
   let decals = [];
   let floatingTexts = [];
@@ -327,6 +339,8 @@
   let elapsed = 0;
   let kills = 0;
   let spawnTimer = 0;
+  let medkitSpawnTimer = 18;
+  let healAccum = 0;
   let nextBlackoutAt = 55;
   let isBlackout = false;
   let blackoutTimer = 0;
@@ -444,6 +458,7 @@
     enemies = [];
     stalker = null;
     ichorDrops = [];
+    medkits = [];
     particles = [];
     decals = [];
     floatingTexts = [];
@@ -455,6 +470,8 @@
     elapsed = 0;
     kills = 0;
     spawnTimer = 0.6;
+    medkitSpawnTimer = 18;
+    healAccum = 0;
     nextBlackoutAt = 55;
     isBlackout = false;
     blackoutTimer = 0;
@@ -467,9 +484,13 @@
     cam.y = player.y - height / 2;
     cam.shake = 0;
 
-    // Seed a few initial horrors in the dark
+    // Seed a few initial horrors in the dark + 2 medkits in the ward
     for (let i = 0; i < 6; i++) {
       spawnEnemy();
+    }
+    for (let i = 0; i < 2; i++) {
+      const mpos = findOpenSpawnNear(player.x, player.y, 260, 580);
+      medkits.push({ x: mpos.x, y: mpos.y, r: 10, phase: Math.random() * Math.PI * 2 });
     }
 
     updateGearStrip();
@@ -552,7 +573,7 @@
     if (isBlackout && activeBreakerIdx >= 0) {
       const b = breakers[activeBreakerIdx];
       if (Math.hypot(player.x - b.wx, player.y - b.wy) < 88) {
-        restorePower();
+        restorePower(true);
         return;
       }
     }
@@ -597,7 +618,7 @@
     addFloatingText(player.x, player.y - 36, 'POWER FAILURE', '#ff475e');
   }
 
-  function restorePower() {
+  function restorePower(fromBreaker = false) {
     isBlackout = false;
     breakers.forEach((b) => (b.active = false));
     activeBreakerIdx = -1;
@@ -605,6 +626,15 @@
     window.soundEngine.playBreakerRestore();
     globalStrobe = 0.85;
     cam.shake = 14;
+
+    if (fromBreaker) {
+      const healed = Math.min(15, player.maxHp - player.hp);
+      player.hp = Math.min(player.maxHp, player.hp + 15);
+      window.soundEngine.playHeal();
+      addFloatingText(player.x, player.y - 40, healed > 0 ? `+${Math.ceil(healed)} HP · GRID RESTORED` : 'GRID RESTORED', '#7df5d2');
+    } else {
+      addFloatingText(player.x, player.y - 40, 'GRID RESTORED', '#f7c86a');
+    }
 
     // Blast all nearby enemies & banish Stalker
     stalker = null;
@@ -615,7 +645,6 @@
         e.stun = 2.0;
       }
     }
-    addFloatingText(player.x, player.y - 40, 'GRID RESTORED', '#f7c86a');
   }
 
   let nextEnemyId = 1;
@@ -676,6 +705,22 @@
         r: e.xp >= 10 ? 7 : 5,
         phase: Math.random() * Math.PI * 2,
       });
+
+      // Rare medkit drop (higher chance from tougher horrors)
+      const medChance = e.type === 'mannequin' ? 0.13 : e.type === 'leech' ? 0.11 : 0.025;
+      if (medkits.length < 4 && Math.random() < medChance) {
+        medkits.push({ x: e.x, y: e.y, r: 10, phase: Math.random() * Math.PI * 2 });
+      }
+
+      // Cursed Mutation: Ichor Leech lifesteal on kill
+      if (player.gear.ichorleech && player.hp < player.maxHp) {
+        const leechLv = player.gear.ichorleech;
+        const chance = 0.18 + (leechLv - 1) * 0.1;
+        if (Math.random() < chance) {
+          player.hp = Math.min(player.maxHp, player.hp + 2);
+          spawnParticle(player.x, player.y, '#ff5d8f', 3, 55, 0.35);
+        }
+      }
     }
   }
 
@@ -734,15 +779,20 @@
   function applyUpgrade(u) {
     player.gear[u.id] = (player.gear[u.id] || 0) + 1;
     if (u.mutation) {
-      const add = u.id === 'lungs' ? 20 : u.id === 'eye' ? 18 : u.id === 'spikes' ? 16 : 15;
+      const add = u.id === 'lungs' ? 20 : u.id === 'eye' ? 18 : u.id === 'spikes' ? 16 : u.id === 'ichorleech' ? 14 : 15;
       player.corruption = Math.min(100, player.corruption + add);
       if (u.id === 'bloodrush') {
         player.maxHp = Math.max(70, player.maxHp - 6);
         player.hp = Math.min(player.hp, player.maxHp);
       }
     } else {
-      // Slight heal on security upgrade
-      player.hp = Math.min(player.maxHp, player.hp + 12);
+      if (u.id === 'medstim') {
+        player.maxHp += 15;
+        player.hp = Math.min(player.maxHp, player.hp + 15);
+      } else {
+        // Slight heal on security upgrade
+        player.hp = Math.min(player.maxHp, player.hp + 12);
+      }
     }
     updateGearStrip();
     updateHUD();
@@ -830,7 +880,36 @@
     } else if (isBlackout) {
       blackoutTimer -= dt;
       if (blackoutTimer <= 0) {
-        restorePower();
+        restorePower(false);
+      }
+    }
+
+    // Security Gear: Emergency Med-Stim passive regen (2x faster near lit sconces or beacons)
+    if (player.gear.medstim && player.hp < player.maxHp) {
+      let inSafeLight = false;
+      if (!isBlackout) {
+        for (const s of sconces) {
+          if (Math.hypot(player.x - s.wx, player.y - s.wy) < 105) {
+            inSafeLight = true;
+            break;
+          }
+        }
+        if (!inSafeLight) {
+          for (const b of beacons) {
+            if (Math.hypot(player.x - b.x, player.y - b.y) < b.range * 0.9) {
+              inSafeLight = true;
+              break;
+            }
+          }
+        }
+      }
+      const regenRate = player.gear.medstim * 0.8 * (inSafeLight ? 2 : 1);
+      healAccum += regenRate * dt;
+      if (healAccum >= 1) {
+        const gain = Math.floor(healAccum);
+        healAccum -= gain;
+        player.hp = Math.min(player.maxHp, player.hp + gain);
+        if (Math.random() < 0.35) spawnParticle(player.x, player.y, '#5ef2a8', 2.5, 40, 0.4);
       }
     }
 
@@ -1209,6 +1288,32 @@
       }
     }
 
+    // Periodic ambient medkit spawn in the ward
+    medkitSpawnTimer -= dt;
+    if (medkitSpawnTimer <= 0) {
+      medkitSpawnTimer = 26;
+      if (medkits.length < 3) {
+        const mpos = findOpenSpawnNear(player.x, player.y, 260, 620);
+        medkits.push({ x: mpos.x, y: mpos.y, r: 10, phase: Math.random() * Math.PI * 2 });
+      }
+    }
+
+    // Medkit pickups (+20 HP)
+    for (let i = medkits.length - 1; i >= 0; i--) {
+      const m = medkits[i];
+      m.phase += dt * 3.5;
+      if (Math.hypot(player.x - m.x, player.y - m.y) < player.r + m.r + 8) {
+        if (player.hp < player.maxHp) {
+          const healed = Math.min(20, player.maxHp - player.hp);
+          player.hp = Math.min(player.maxHp, player.hp + 20);
+          window.soundEngine.playHeal();
+          addFloatingText(m.x, m.y - 16, `+${Math.ceil(healed)} HP`, '#5ef2a8');
+          for (let j = 0; j < 10; j++) spawnParticle(m.x, m.y, '#5ef2a8', 3, 95, 0.45);
+          medkits.splice(i, 1);
+        }
+      }
+    }
+
     // Particles / effects cleanup
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i];
@@ -1412,6 +1517,19 @@
       ctx.fill();
     }
 
+    // 8b. Medkit pickups
+    for (const m of medkits) {
+      const bob = Math.sin(m.phase) * 2;
+      ctx.fillStyle = '#edf7f2';
+      ctx.fillRect(m.x - 9, m.y - 8 + bob, 18, 16);
+      ctx.strokeStyle = '#5ef2a8';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(m.x - 9, m.y - 8 + bob, 18, 16);
+      ctx.fillStyle = '#ff3b57';
+      ctx.fillRect(m.x - 2, m.y - 5 + bob, 4, 10);
+      ctx.fillRect(m.x - 5, m.y - 2 + bob, 10, 4);
+    }
+
     // 9. Enemies
     for (const e of enemies) {
       ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : e.color;
@@ -1559,6 +1677,18 @@
       ctx.beginPath();
       ctx.arc(stalker.x, stalker.y, stalker.r + 6 + pulse * 6, 0, Math.PI * 2);
       ctx.stroke();
+    }
+
+    // Subtle pulsing marker for medkits so they're readable in the dark
+    for (const m of medkits) {
+      if (Math.hypot(m.x - player.x, m.y - player.y) < 340) {
+        const pulse = (Math.sin(elapsed * 5 + m.phase) + 1) * 0.5;
+        ctx.strokeStyle = `rgba(94, 242, 168, ${0.28 + pulse * 0.35})`;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, 13 + pulse * 5, 0, Math.PI * 2);
+        ctx.stroke();
+      }
     }
 
     // Breaker beacon marker during blackout
