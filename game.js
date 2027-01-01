@@ -1028,12 +1028,16 @@
   function renderLeaderboard() {
     const rows = meta.getLeaderboard();
     boardBody.innerHTML = '';
+    if (!rows.length) {
+      boardBody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#7c918e;padding:18px;">No shifts recorded yet. Complete a shift to claim #1!</td></tr>';
+      return;
+    }
     rows.forEach((r, idx) => {
       const tr = document.createElement('tr');
       if (r.isMe) tr.className = 'me-row';
       tr.innerHTML = `
         <td>#${idx + 1}</td>
-        <td>${r.name}${r.isMe ? ' (YOU)' : ''}</td>
+        <td>${r.name}</td>
         <td>${r.skin}</td>
         <td>${r.mode}</td>
         <td>${formatClock(r.time)}</td>

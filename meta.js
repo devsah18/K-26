@@ -100,14 +100,6 @@
     { id: 'lab_3',        name: 'Field Upgraded',     desc: 'Buy 3 Tech Lab perk levels',            credits: 50,  xp: 90,  check: (p) => Object.values(p.lab || {}).reduce((a, b) => a + b, 0) >= 3 },
   ];
 
-  const RIVAL_LEADERBOARD = [
-    { name: 'SECTOR-01', skin: 'Red Sector',      time: 812, kills: 412, mode: 'ENDLESS' },
-    { name: 'VEX-77',    skin: 'Abyss Diver',     time: 600, kills: 298, mode: 'HARDCORE' },
-    { name: 'KAI_NOVA',  skin: 'Chapel Exorcist', time: 600, kills: 241, mode: 'STANDARD' },
-    { name: 'ECHO-4',    skin: 'Hazmat Bio-Unit', time: 465, kills: 174, mode: 'HARDCORE' },
-    { name: 'MIRA-09',   skin: 'Night Guard',     time: 318, kills: 109, mode: 'STANDARD' },
-  ];
-
   function todayStr() {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -321,14 +313,18 @@
   }
 
   function getLeaderboard() {
-    const myBest = profile.history.length
-      ? [...profile.history].sort((a, b) => b.time - a.time || b.kills - a.kills).slice(0, 5)
-      : [];
-    const combined = [
-      ...myBest.map((h) => ({ name: h.name, skin: h.skin, time: h.time, kills: h.kills, mode: h.mode || 'STANDARD', isMe: true })),
-      ...RIVAL_LEADERBOARD.map((r) => ({ ...r, isMe: false })),
-    ];
-    return combined.sort((a, b) => b.time - a.time || b.kills - a.kills).slice(0, 10);
+    if (!profile.history.length) return [];
+    return [...profile.history]
+      .sort((a, b) => b.time - a.time || b.kills - a.kills)
+      .slice(0, 10)
+      .map((h) => ({
+        name: h.name,
+        skin: h.skin,
+        time: h.time,
+        kills: h.kills,
+        mode: h.mode || 'STANDARD',
+        isMe: true,
+      }));
   }
 
   function hasClaimableMissions() {
