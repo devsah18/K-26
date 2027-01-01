@@ -9,6 +9,9 @@ const ASSETS = [
   '/game.js',
   '/manifest.json',
   '/icon.svg',
+  '/icon-192.png',
+  '/icon-512.png',
+  '/privacy.html',
 ];
 
 self.addEventListener('install', (event) => {
