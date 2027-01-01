@@ -9,6 +9,19 @@ class SoundEngine {
     this.initialized = false;
     this.noiseBuffer = null;
     this.lastHeartbeat = 0;
+    this.muted = false;
+  }
+
+  setMuted(flag) {
+    this.muted = !!flag;
+    if (this.master && this.ctx) {
+      this.master.gain.setTargetAtTime(this.muted ? 0 : 0.35, this.ctx.currentTime, 0.04);
+    }
+    return this.muted;
+  }
+
+  toggleMute() {
+    return this.setMuted(!this.muted);
   }
 
   init() {
@@ -279,6 +292,25 @@ class SoundEngine {
       osc.start(t);
       osc.stop(t + 0.26);
     });
+  }
+
+  playSplash() {
+    if (!this.initialized || this.muted || !this.noiseBuffer) return;
+    const now = this.ctx.currentTime;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 680 + Math.random() * 220;
+    filter.Q.value = 1.6;
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.08, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.master);
+    src.start(now);
+    src.stop(now + 0.13);
   }
 }
 

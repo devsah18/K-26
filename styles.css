@@ -1824,3 +1824,30 @@ body.is-touch .gear-strip {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+/* HUD Pause & Mute Quick Buttons */
+.hud-quick-btns {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-bottom: 3px;
+  pointer-events: auto;
+}
+
+.hud-icon-btn {
+  width: 28px;
+  height: 24px;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(14, 24, 30, 0.9);
+  border: 1px solid rgba(125, 245, 210, 0.35);
+  color: #fff;
+  cursor: pointer;
+  padding: 0;
+}
+
+.hud-icon-btn:hover {
+  border-color: var(--accent);
+}

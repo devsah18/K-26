@@ -43,6 +43,10 @@
       </div>
 
       <div class="hud-right">
+        <div class="hud-quick-btns">
+          <button id="muteBtn" type="button" class="hud-icon-btn" title="Mute / Unmute">🔊</button>
+          <button id="pauseBtn" type="button" class="hud-icon-btn" title="Pause (ESC)">⏸</button>
+        </div>
         <div class="stat-row"><span>KILLS</span><strong id="killsText">0</strong></div>
         <div class="stat-row"><span>CORRUPTION</span><strong id="corruptionText" class="corr-val">0%</strong></div>
         <div class="stat-row"><span>SONAR [SPACE]</span><strong id="sonarText" class="sonar-ready">READY</strong></div>
@@ -282,6 +286,22 @@
     </div>
   </div>
 
+  <!-- Pause Modal -->
+  <div id="pauseScreen" class="overlay hidden">
+    <div class="panel end-panel" style="max-width:420px;">
+      <div class="badge">SHIFT PAUSED</div>
+      <h2 class="modal-title" style="margin-bottom:18px;">STANDBY</h2>
+      <div class="title-actions">
+        <button id="resumeBtn" type="button" class="btn-primary" style="width:100%;">RESUME SHIFT</button>
+        <div class="meta-btn-row" style="width:100%;">
+          <button id="pauseMuteBtn" type="button" class="btn-meta" style="flex:1;">🔊 SOUND ON</button>
+          <button id="pauseRestartBtn" type="button" class="btn-meta" style="flex:1;">↻ RESTART</button>
+        </div>
+        <button id="pauseMenuBtn" type="button" class="btn-ghost" style="width:100%;">MAIN MENU</button>
+      </div>
+    </div>
+  </div>
+
   <!-- End Screen -->
   <div id="endScreen" class="overlay hidden">
     <div class="panel end-panel">
@@ -297,6 +317,7 @@
       <div class="title-actions">
         <button id="restartBtn" class="btn-primary">CLOCK IN AGAIN</button>
         <div class="meta-btn-row">
+          <button id="shareResultBtn" type="button" class="btn-meta">📤 SHARE</button>
           <button id="endToMenuBtn" type="button" class="btn-meta">MAIN MENU</button>
           <button id="endOpenLockerBtn" type="button" class="btn-meta">🧥 LOCKER</button>
           <button id="endOpenRecordsBtn" type="button" class="btn-meta">📒 RECORDS</button>

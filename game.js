@@ -39,6 +39,15 @@
   const endToMenuBtn = document.getElementById('endToMenuBtn');
   const endOpenLockerBtn = document.getElementById('endOpenLockerBtn');
   const endOpenRecordsBtn = document.getElementById('endOpenRecordsBtn');
+  const shareResultBtn = document.getElementById('shareResultBtn');
+
+  const muteBtn = document.getElementById('muteBtn');
+  const pauseBtn = document.getElementById('pauseBtn');
+  const pauseScreen = document.getElementById('pauseScreen');
+  const resumeBtn = document.getElementById('resumeBtn');
+  const pauseMuteBtn = document.getElementById('pauseMuteBtn');
+  const pauseRestartBtn = document.getElementById('pauseRestartBtn');
+  const pauseMenuBtn = document.getElementById('pauseMenuBtn');
 
   // Meta UI elements
   const hudCallsign = document.getElementById('hudCallsign');
@@ -224,6 +233,10 @@
   let boss = null;
   let bossProjectiles = [];
   let mimicBreaker = null;
+  let supplyCrate = null;
+  let spores = [];
+  let hitstopTimer = 0;
+  let lastShareText = '';
   let rippleTimer = 0;
   let noiseRings = [];
 
@@ -797,6 +810,16 @@
     bossProjectiles = [];
     mimicBreaker = null;
     noiseRings = [];
+    hitstopTimer = 0;
+    const cpos = findOpenSpawnNear(player.x, player.y, 380, 720);
+    supplyCrate = { x: cpos.x, y: cpos.y, opened: false, phase: 0 };
+    spores = Array.from({ length: 28 }, () => ({
+      x: Math.random() * MAP_W * TILE,
+      y: Math.random() * MAP_H * TILE,
+      vx: (Math.random() - 0.5) * 18,
+      vy: (Math.random() - 0.5) * 18,
+      r: 1.5 + Math.random() * 2,
+    }));
     ichorDrops = [];
     medkits = [];
     particles = [];
@@ -876,6 +899,11 @@
   window.addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase();
     keys[k] = true;
+    if (k === 'escape' && (gameState === 'playing' || gameState === 'paused')) {
+      e.preventDefault();
+      togglePause();
+      return;
+    }
     if (gameState !== 'playing') return;
     if (k === ' ') {
       e.preventDefault();
@@ -1269,6 +1297,62 @@
     renderLocker();
     lockerScreen.classList.remove('hidden');
   });
+  function syncMuteUI() {
+    const m = window.soundEngine.muted;
+    muteBtn.textContent = m ? '🔇' : '🔊';
+    pauseMuteBtn.textContent = m ? '🔇 SOUND OFF' : '🔊 SOUND ON';
+  }
+
+  function togglePause() {
+    if (gameState === 'playing') {
+      gameState = 'paused';
+      resetSticks();
+      touchControls.classList.add('hidden');
+      pauseScreen.classList.remove('hidden');
+    } else if (gameState === 'paused') {
+      gameState = 'playing';
+      pauseScreen.classList.add('hidden');
+      if (touchActive) touchControls.classList.remove('hidden');
+    }
+  }
+
+  muteBtn.addEventListener('click', () => {
+    window.soundEngine.init();
+    window.soundEngine.toggleMute();
+    syncMuteUI();
+  });
+  pauseBtn.addEventListener('click', togglePause);
+  resumeBtn.addEventListener('click', togglePause);
+  pauseMuteBtn.addEventListener('click', () => {
+    window.soundEngine.init();
+    window.soundEngine.toggleMute();
+    syncMuteUI();
+  });
+  pauseRestartBtn.addEventListener('click', () => {
+    pauseScreen.classList.add('hidden');
+    launchShift();
+  });
+  pauseMenuBtn.addEventListener('click', () => {
+    pauseScreen.classList.add('hidden');
+    hud.classList.add('hidden');
+    touchControls.classList.add('hidden');
+    syncProfileUI();
+    titleScreen.classList.remove('hidden');
+    gameState = 'title';
+  });
+
+  shareResultBtn.addEventListener('click', () => {
+    if (!lastShareText) return;
+    if (navigator.share) {
+      navigator.share({ title: 'K-26 Shift Report', text: lastShareText }).catch(() => {});
+    } else if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(lastShareText).then(() => {
+        shareResultBtn.textContent = '✓ COPIED!';
+        setTimeout(() => { shareResultBtn.textContent = '📤 SHARE'; }, 1600);
+      }).catch(() => {});
+    }
+  });
+
   endOpenRecordsBtn.addEventListener('click', () => {
     renderRecords();
     recordsScreen.classList.remove('hidden');
@@ -1364,6 +1448,25 @@
         restorePower(true);
         return;
       }
+    }
+    // Check secret Supply Crate
+    if (supplyCrate && !supplyCrate.opened && Math.hypot(player.x - supplyCrate.x, player.y - supplyCrate.y) < 76) {
+      supplyCrate.opened = true;
+      runCredits += 15;
+      runXp += 45;
+      window.soundEngine.playLevelUp();
+      cam.shake = 7;
+      medkits.push({ x: supplyCrate.x + 18, y: supplyCrate.y, r: 10, phase: 0 });
+      for (let i = 0; i < 4; i++) {
+        ichorDrops.push({ x: supplyCrate.x + (Math.random() - 0.5) * 44, y: supplyCrate.y + (Math.random() - 0.5) * 44, val: 12, r: 7, phase: i });
+      }
+      addFloatingText(supplyCrate.x, supplyCrate.y - 24, 'SUPPLY CRATE · +15 CR & MEDKIT!', '#7df5d2');
+      // Mini-ambush ripple attracts nearby horrors
+      noiseRings.push({ x: supplyCrate.x, y: supplyCrate.y, r: 12, maxR: 220, life: 0.9 });
+      for (const e of enemies) {
+        if (Math.hypot(e.x - supplyCrate.x, e.y - supplyCrate.y) < 360) e.sonarTimer = Math.max(e.sonarTimer, 1.8);
+      }
+      return;
     }
     // Check nearest door
     let bestDoor = null;
@@ -1670,6 +1773,9 @@
       ${lvlInfo.unlockedAch && lvlInfo.unlockedAch.length ? `<span class="reward-chip xp">🏆 ${lvlInfo.unlockedAch.length} ACHIEVEMENT${lvlInfo.unlockedAch.length > 1 ? 'S' : ''}!</span>` : ''}
     `;
 
+    const sk = meta.getSkin();
+    lastShareText = `K-26 Shift Report (${getModeLabel()})\nUnit: ${meta.getProfile().name} | Skin: ${sk.name}\nTime: ${formatClock(elapsed)} | Kills: ${kills} | Corruption: ${Math.round(player.corruption)}%\nResult: ${victory ? 'SURVIVED TO DAWN' : 'LOST IN THE DARK'}\nPlay: https://k-26.onrender.com/`;
+
     endBadge.textContent = victory ? 'DAWN REACHED · POWER RESTORED' : 'SHIFT TERMINATED';
     endTitle.textContent = victory ? 'YOU SURVIVED THE WARD' : 'LOST IN THE DARK';
     endTitle.style.color = victory ? '#7df5d2' : '#ff475e';
@@ -1722,6 +1828,10 @@
   // Main Update
   function update(dt) {
     if (gameState !== 'playing') return;
+    if (hitstopTimer > 0) {
+      hitstopTimer -= dt;
+      return;
+    }
 
     elapsed += dt;
     if (currentMode !== 'ENDLESS' && elapsed >= WIN_TIME) {
@@ -1810,6 +1920,7 @@
     const pty = Math.floor(player.y / TILE);
     if ((ix || iy) && currentMap[pty] && currentMap[pty][ptx] === 'W' && rippleTimer <= 0) {
       rippleTimer = 0.55;
+      window.soundEngine.playSplash();
       noiseRings.push({ x: player.x, y: player.y, r: 8, maxR: 130, life: 0.65 });
       for (const e of enemies) {
         if (Math.hypot(e.x - player.x, e.y - player.y) < 280) {
@@ -1970,6 +2081,9 @@
       }
       if (boss.hp <= 0) {
         runBosses++;
+        hitstopTimer = 0.08;
+        globalStrobe = 0.65;
+        cam.shake = 16;
         window.soundEngine.playLevelUp();
         medkits.push({ x: boss.x, y: boss.y, r: 10, phase: 0 });
         for (let k = 0; k < 5; k++) {
@@ -2395,8 +2509,12 @@
           nearDoor = d;
         }
       }
+      let nearCrate = supplyCrate && !supplyCrate.opened && Math.hypot(player.x - supplyCrate.x, player.y - supplyCrate.y) < 76;
       if (nearBreaker) {
         touchInteractBtn.textContent = 'BREAKER';
+        touchInteractBtn.className = 'touch-btn interact-btn active';
+      } else if (nearCrate) {
+        touchInteractBtn.textContent = 'CRATE';
         touchInteractBtn.className = 'touch-btn interact-btn active';
       } else if (nearDoor) {
         touchInteractBtn.textContent = nearDoor.closed ? 'OPEN' : 'SEAL';
@@ -2421,7 +2539,13 @@
     ctx.save();
     ctx.translate(ox, oy);
 
-    // 1. Floor tiles
+    // 1. Floor tiles (Visual Biome by Mode!)
+    const biome = currentMode === 'HARDCORE'
+      ? { wall: '#201014', wallTop: '#33171d', f1: '#140c0f', f2: '#170f12', water: 'rgba(130, 22, 42, 0.36)' }
+      : currentMode === 'ENDLESS'
+        ? { wall: '#121d16', wallTop: '#1d2f22', f1: '#0e1712', f2: '#111c16', water: 'rgba(38, 120, 78, 0.36)' }
+        : { wall: '#141a1e', wallTop: '#1f282e', f1: '#11171b', f2: '#131a1f', water: 'rgba(30, 82, 95, 0.34)' };
+
     const startX = Math.max(0, Math.floor(cam.x / TILE) - 1);
     const endX = Math.min(MAP_W - 1, Math.ceil((cam.x + width) / TILE) + 1);
     const startY = Math.max(0, Math.floor(cam.y / TILE) - 1);
@@ -2432,15 +2556,15 @@
         const tx = x * TILE;
         const ty = y * TILE;
         if (currentMap[y][x] === '#') {
-          ctx.fillStyle = '#141a1e';
+          ctx.fillStyle = biome.wall;
           ctx.fillRect(tx, ty, TILE, TILE);
-          ctx.fillStyle = '#1f282e';
+          ctx.fillStyle = biome.wallTop;
           ctx.fillRect(tx + 2, ty + 2, TILE - 4, TILE - 12);
           ctx.strokeStyle = '#0a0e11';
           ctx.lineWidth = 2;
           ctx.strokeRect(tx, ty, TILE, TILE);
         } else {
-          ctx.fillStyle = (x + y) % 2 === 0 ? '#11171b' : '#131a1f';
+          ctx.fillStyle = (x + y) % 2 === 0 ? biome.f1 : biome.f2;
           ctx.fillRect(tx, ty, TILE, TILE);
           ctx.strokeStyle = 'rgba(255,255,255,0.03)';
           ctx.strokeRect(tx, ty, TILE, TILE);
@@ -2450,7 +2574,7 @@
 
     // 2. Flooded puddles
     for (const w of waters) {
-      ctx.fillStyle = 'rgba(30, 82, 95, 0.34)';
+      ctx.fillStyle = biome.water;
       ctx.fillRect(w.wx, w.wy, TILE, TILE);
       const rip = (Math.sin(elapsed * 2.2 + w.phase) + 1) * 0.5;
       ctx.strokeStyle = `rgba(120, 210, 225, ${0.08 + rip * 0.1})`;
@@ -2485,6 +2609,30 @@
       ctx.strokeStyle = b.active ? '#fff' : '#4a5a61';
       ctx.lineWidth = 2;
       ctx.strokeRect(b.wx - 14, b.wy - 14, 28, 28);
+    }
+
+    // 5b. Secret Supply Crate
+    if (supplyCrate && !supplyCrate.opened) {
+      const pulse = (Math.sin(elapsed * 4.5) + 1) * 0.5;
+      ctx.fillStyle = '#16383e';
+      ctx.fillRect(supplyCrate.x - 14, supplyCrate.y - 12, 28, 24);
+      ctx.strokeStyle = `rgba(125, 245, 210, ${0.6 + pulse * 0.4})`;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(supplyCrate.x - 14, supplyCrate.y - 12, 28, 24);
+      ctx.fillStyle = '#f7c86a';
+      ctx.fillRect(supplyCrate.x - 5, supplyCrate.y - 3, 10, 6);
+    }
+
+    // Bio-hazard drifting spores in Endless mode
+    if (currentMode === 'ENDLESS') {
+      ctx.fillStyle = 'rgba(130, 255, 165, 0.35)';
+      for (const sp of spores) {
+        sp.x = (sp.x + sp.vx * 0.016 + MAP_W * TILE) % (MAP_W * TILE);
+        sp.y = (sp.y + sp.vy * 0.016 + MAP_H * TILE) % (MAP_H * TILE);
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
 
     // 6. Salt Circle Ward
@@ -2865,6 +3013,20 @@
       ctx.fillStyle = `rgba(94, 242, 168, ${0.65 + pulse * 0.35})`;
       ctx.beginPath();
       ctx.arc(m.x * sx, m.y * sy, compact ? 2 : 2.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Secret Supply Crate (cyan diamond on radar)
+    if (supplyCrate && !supplyCrate.opened) {
+      const cx = supplyCrate.x * sx;
+      const cy = supplyCrate.y * sy;
+      ctx.fillStyle = '#7df5d2';
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 3.5);
+      ctx.lineTo(cx + 3.5, cy);
+      ctx.lineTo(cx, cy + 3.5);
+      ctx.lineTo(cx - 3.5, cy);
+      ctx.closePath();
       ctx.fill();
     }
 
