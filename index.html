@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BLACKOUT WARD</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+  <div class="scanlines"></div>
+  <div id="corruptionVignette" class="corruption-vignette"></div>
+
+  <!-- Active HUD -->
+  <div id="hud" class="hud hidden">
+    <div class="hud-top">
+      <div class="hud-left">
+        <div class="stat-label">VITALS</div>
+        <div class="bar-wrap hp-wrap">
+          <div id="hpBar" class="bar-fill hp-fill"></div>
+          <span id="hpText" class="bar-text">100 / 100</span>
+        </div>
+        <div class="stat-label" style="margin-top:6px;">ICHOR · LV <span id="levelText">1</span></div>
+        <div class="bar-wrap xp-wrap">
+          <div id="xpBar" class="bar-fill xp-fill"></div>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div id="clockText" class="clock">00:00</div>
+        <div id="shiftLabel" class="shift-label">SHIFT SURVIVAL · 10:00 TO DAWN</div>
+        <div id="alertBanner" class="alert-banner hidden">BLACKOUT — FIND THE BREAKER</div>
+      </div>
+
+      <div class="hud-right">
+        <div class="stat-row"><span>KILLS</span><strong id="killsText">0</strong></div>
+        <div class="stat-row"><span>CORRUPTION</span><strong id="corruptionText" class="corr-val">0%</strong></div>
+        <div class="stat-row"><span>SONAR [SPACE]</span><strong id="sonarText" class="sonar-ready">READY</strong></div>
+        <div class="stat-row"><span>POWER GRID</span><strong id="powerText" class="power-on">ONLINE</strong></div>
+      </div>
+    </div>
+
+    <div class="hud-bottom">
+      <div id="gearStrip" class="gear-strip"></div>
+      <div class="controls-hint">
+        <kbd>WASD</kbd> Move &nbsp;·&nbsp; <kbd>MOUSE</kbd> Aim Light &nbsp;·&nbsp; <kbd>SPACE</kbd> Sonar Ping &nbsp;·&nbsp; <kbd>E</kbd> Door / Breaker
+      </div>
+    </div>
+  </div>
+
+  <!-- Title Overlay -->
+  <div id="titleScreen" class="overlay">
+    <div class="panel title-panel">
+      <div class="badge">SECTOR 09 · NIGHT SHIFT</div>
+      <h1 class="game-title">BLACKOUT<span>WARD</span></h1>
+      <p class="subtitle">
+        A half-flooded quarantine complex. The halls are pitch black.<br />
+        <strong>Sonar</strong> finds them. <strong>Light</strong> burns them. <strong>Ichor</strong> changes you.
+      </p>
+      <div class="feature-grid">
+        <div class="feat"><b>🔦 LIGHT WEAPON</b><span>Your beam burns horrors inside the darkness.</span></div>
+        <div class="feat"><b>📡 SONAR PING</b><span>Reveal silhouettes through walls &amp; murky water.</span></div>
+        <div class="feat"><b>🧬 MUTATIONS</b><span>Accept cursed ichor for power—at a cost.</span></div>
+        <div class="feat"><b>⚡ BLACKOUTS</b><span>When the breaker trips, hide from the Stalker.</span></div>
+      </div>
+      <button id="startBtn" class="btn-primary">CLOCK IN (START SHIFT)</button>
+      <div class="micro-note">Audio recommended · Headphones on · Click to start</div>
+    </div>
+  </div>
+
+  <!-- Level Up Modal -->
+  <div id="levelUpScreen" class="overlay hidden">
+    <div class="panel modal-panel">
+      <div class="badge">ICHOR THRESHOLD REACHED</div>
+      <h2 class="modal-title">CHOOSE AN UPGRADE</h2>
+      <p class="modal-sub">Security gear keeps you human. <span class="crimson">Mutations</span> accelerate your corruption.</p>
+      <div id="upgradeCards" class="cards-row"></div>
+    </div>
+  </div>
+
+  <!-- End Screen -->
+  <div id="endScreen" class="overlay hidden">
+    <div class="panel end-panel">
+      <div id="endBadge" class="badge">SHIFT TERMINATED</div>
+      <h2 id="endTitle" class="modal-title">LOST IN THE DARK</h2>
+      <div class="end-stats">
+        <div><span>SURVIVED</span><strong id="endTime">00:00</strong></div>
+        <div><span>HOSTILES BURNED</span><strong id="endKills">0</strong></div>
+        <div><span>LEVEL</span><strong id="endLevel">1</strong></div>
+        <div><span>CORRUPTION</span><strong id="endCorr">0%</strong></div>
+      </div>
+      <button id="restartBtn" class="btn-primary">CLOCK IN AGAIN</button>
+    </div>
+  </div>
+
+  <script src="audio.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

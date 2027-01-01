@@ -1,0 +1,1455 @@
+(() => {
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  // Offscreen lighting canvas
+  const lightCanvas = document.createElement('canvas');
+  const lctx = lightCanvas.getContext('2d');
+
+  // DOM Elements
+  const hud = document.getElementById('hud');
+  const hpBar = document.getElementById('hpBar');
+  const hpText = document.getElementById('hpText');
+  const xpBar = document.getElementById('xpBar');
+  const levelText = document.getElementById('levelText');
+  const clockText = document.getElementById('clockText');
+  const alertBanner = document.getElementById('alertBanner');
+  const killsText = document.getElementById('killsText');
+  const corruptionText = document.getElementById('corruptionText');
+  const sonarText = document.getElementById('sonarText');
+  const powerText = document.getElementById('powerText');
+  const gearStrip = document.getElementById('gearStrip');
+  const corruptionVignette = document.getElementById('corruptionVignette');
+
+  const titleScreen = document.getElementById('titleScreen');
+  const levelUpScreen = document.getElementById('levelUpScreen');
+  const upgradeCards = document.getElementById('upgradeCards');
+  const endScreen = document.getElementById('endScreen');
+  const endBadge = document.getElementById('endBadge');
+  const endTitle = document.getElementById('endTitle');
+  const endTime = document.getElementById('endTime');
+  const endKills = document.getElementById('endKills');
+  const endLevel = document.getElementById('endLevel');
+  const endCorr = document.getElementById('endCorr');
+
+  const startBtn = document.getElementById('startBtn');
+  const restartBtn = document.getElementById('restartBtn');
+
+  // Constants
+  const TILE = 64;
+  const MAP_W = 28;
+  const MAP_H = 20;
+  const WIN_TIME = 600; // 10:00 shift survival to dawn
+
+  // Map legend: # wall, . floor, W shallow water puddle, D door slot, B breaker, L dim emergency light
+  const RAW_MAP = [
+    '############################',
+    '#L....#......##......#....L#',
+    '#..#..D..##..##..##..D..#..#',
+    '#..#..#..#...WW...#..#..#..#',
+    '#.....#..#..####..#..#.....#',
+    '###D###..D..#B.#..D..###D###',
+    '#......W.#...WW...#.W......#',
+    '#..##....#........#....##..#',
+    '#..#L.#..###D##D###..#.L#..#',
+    '#.....D.....WWWW.....D.....#',
+    '#..#..#..###D##D###..#..#..#',
+    '#..##....#...WW...#....##..#',
+    '#......W.#........#.W......#',
+    '###D###..D..#..#..D..###D###',
+    '#..B..#..#..####..#..#..B..#',
+    '#..#..#..#...WW...#..#..#..#',
+    '#..#..D..##..##..##..D..#..#',
+    '#L....#......##......#....L#',
+    '#...WW.......WW.......WW...#',
+    '############################',
+  ];
+
+  // Upgrade Catalog
+  const UPGRADES = [
+    {
+      id: 'beam', name: 'Halogen Lens', tag: 'SECURITY GEAR', icon: '🔦', mutation: false,
+      desc: '+22% flashlight burn DPS, wider beam cone & longer range.',
+      max: 6,
+    },
+    {
+      id: 'sonar', name: 'Active Sonar Array', tag: 'SECURITY GEAR', icon: '📡', mutation: false,
+      desc: 'Faster sonar cooldown, bigger ring & pings briefly slow monsters.',
+      max: 5,
+    },
+    {
+      id: 'taser', name: 'Arc Taser', tag: 'SECURITY GEAR', icon: '⚡', mutation: false,
+      desc: 'Auto-zaps the nearest visible horror with crackling chain lightning.',
+      max: 5,
+    },
+    {
+      id: 'strobe', name: 'Strobe Camera', tag: 'SECURITY GEAR', icon: '📷', mutation: false,
+      desc: 'Periodic blinding flash in front of you that stuns and burns crowds.',
+      max: 5,
+    },
+    {
+      id: 'beacon', name: 'Warning Beacon', tag: 'SECURITY GEAR', icon: '🚨', mutation: false,
+      desc: 'Drops a rotating emergency light turret that burns circling hordes.',
+      max: 4,
+    },
+    {
+      id: 'salt', name: 'Salt Circle Ward', tag: 'SECURITY GEAR', icon: '⭕', mutation: false,
+      desc: 'Consecrated ring around your boots slows & scorches anything close.',
+      max: 5,
+    },
+    {
+      id: 'extinguisher', name: 'Cryo Extinguisher', tag: 'SECURITY GEAR', icon: '🧯', mutation: false,
+      desc: 'Periodic frost blast pushes back and chills nearby enemies.',
+      max: 4,
+    },
+    // Cursed Mutations
+    {
+      id: 'eye', name: 'Third Eye Beam', tag: 'CURSED MUTATION', icon: '👁️', mutation: true,
+      desc: 'A floating eye locks onto the nearest threat and sears it with violet light.',
+      risk: '+18% Corruption · Faster, bolder hordes',
+      max: 5,
+    },
+    {
+      id: 'lungs', name: 'Sonar-Lungs', tag: 'CURSED MUTATION', icon: '🫁', mutation: true,
+      desc: 'Your sonar becomes a piercing shriek that damages enemies through walls.',
+      risk: '+20% Corruption · Screen & audio distortion',
+      max: 4,
+    },
+    {
+      id: 'spikes', name: 'Ribcage Halo', tag: 'CURSED MUTATION', icon: '🦴', mutation: true,
+      desc: 'Bone spikes orbit your body, impaling horrors that rush through the dark.',
+      risk: '+16% Corruption · Heavier blackout pressure',
+      max: 5,
+    },
+    {
+      id: 'bloodrush', name: 'Ichor Overdrive', tag: 'CURSED MUTATION', icon: '🩸', mutation: true,
+      desc: '+18% move speed, +25% all damage, and stronger ichor magnet pull.',
+      risk: '+15% Corruption · Slightly less max HP stability',
+      max: 4,
+    },
+  ];
+
+  // State
+  let width = 1280;
+  let height = 720;
+  let gameState = 'title'; // title | playing | levelup | gameover | victory
+  let lastTime = 0;
+
+  let walls = [];
+  let waters = [];
+  let doors = [];
+  let breakers = [];
+  let sconces = [];
+
+  let player;
+  let enemies = [];
+  let stalker = null;
+  let ichorDrops = [];
+  let particles = [];
+  let decals = [];
+  let floatingTexts = [];
+  let sonarWaves = [];
+  let beacons = [];
+  let lightningArcs = [];
+  let strobeFlashes = [];
+
+  let keys = {};
+  let mouse = { x: 640, y: 360, worldX: 640, worldY: 360 };
+  let cam = { x: 0, y: 0, shake: 0 };
+
+  let elapsed = 0;
+  let kills = 0;
+  let spawnTimer = 0;
+  let nextBlackoutAt = 55;
+  let isBlackout = false;
+  let blackoutTimer = 0;
+  let activeBreakerIdx = -1;
+  let flickerTimer = 0;
+  let flickerMult = 1;
+  let globalStrobe = 0;
+
+  function resize() {
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = width;
+    canvas.height = height;
+    lightCanvas.width = width;
+    lightCanvas.height = height;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // Build static world data from RAW_MAP
+  function buildMap() {
+    walls = [];
+    waters = [];
+    doors = [];
+    breakers = [];
+    sconces = [];
+
+    for (let y = 0; y < MAP_H; y++) {
+      for (let x = 0; x < MAP_W; x++) {
+        const ch = RAW_MAP[y][x];
+        const wx = x * TILE;
+        const wy = y * TILE;
+        if (ch === '#') {
+          walls.push({ x, y, wx, wy });
+        } else if (ch === 'W') {
+          waters.push({ wx, wy, phase: Math.random() * Math.PI * 2 });
+        } else if (ch === 'D') {
+          doors.push({ x, y, wx, wy, closed: false, hp: 100 });
+        } else if (ch === 'B') {
+          breakers.push({ x, y, wx: wx + TILE / 2, wy: wy + TILE / 2, active: false });
+        } else if (ch === 'L') {
+          sconces.push({ wx: wx + TILE / 2, wy: wy + TILE / 2, phase: Math.random() * Math.PI * 2 });
+        }
+      }
+    }
+  }
+
+  function isSolidTile(tx, ty, forEnemy = false) {
+    if (tx < 0 || ty < 0 || tx >= MAP_W || ty >= MAP_H) return true;
+    if (RAW_MAP[ty][tx] === '#') return true;
+    if (forEnemy) {
+      for (const d of doors) {
+        if (d.x === tx && d.y === ty && d.closed) return true;
+      }
+    }
+    return false;
+  }
+
+  function hasLineOfSight(x1, y1, x2, y2) {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const dist = Math.hypot(dx, dy);
+    const steps = Math.ceil(dist / 16);
+    for (let i = 1; i < steps; i++) {
+      const t = i / steps;
+      const px = x1 + dx * t;
+      const py = y1 + dy * t;
+      if (isSolidTile(Math.floor(px / TILE), Math.floor(py / TILE), false)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function findOpenSpawnNear(cx, cy, minDist, maxDist) {
+    for (let i = 0; i < 40; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const dist = minDist + Math.random() * (maxDist - minDist);
+      const x = cx + Math.cos(ang) * dist;
+      const y = cy + Math.sin(ang) * dist;
+      const tx = Math.floor(x / TILE);
+      const ty = Math.floor(y / TILE);
+      if (!isSolidTile(tx, ty, false)) {
+        return { x, y };
+      }
+    }
+    return { x: TILE * 3.5, y: TILE * 6.5 };
+  }
+
+  function resetGame() {
+    buildMap();
+    player = {
+      x: 13.5 * TILE,
+      y: 9.5 * TILE,
+      r: 14,
+      angle: 0,
+      hp: 100,
+      maxHp: 100,
+      xp: 0,
+      xpNext: 22,
+      level: 1,
+      speed: 205,
+      corruption: 0,
+      invuln: 0,
+      sonarCd: 0,
+      taserCd: 0,
+      strobeCd: 0,
+      beaconCd: 0,
+      extCd: 0,
+      eyeCd: 0,
+      spikeAngle: 0,
+      gear: { beam: 1 },
+    };
+
+    enemies = [];
+    stalker = null;
+    ichorDrops = [];
+    particles = [];
+    decals = [];
+    floatingTexts = [];
+    sonarWaves = [];
+    beacons = [];
+    lightningArcs = [];
+    strobeFlashes = [];
+
+    elapsed = 0;
+    kills = 0;
+    spawnTimer = 0.6;
+    nextBlackoutAt = 55;
+    isBlackout = false;
+    blackoutTimer = 0;
+    activeBreakerIdx = -1;
+    flickerTimer = 0;
+    flickerMult = 1;
+    globalStrobe = 0;
+
+    cam.x = player.x - width / 2;
+    cam.y = player.y - height / 2;
+    cam.shake = 0;
+
+    // Seed a few initial horrors in the dark
+    for (let i = 0; i < 6; i++) {
+      spawnEnemy();
+    }
+
+    updateGearStrip();
+    updateHUD();
+  }
+
+  function startGame() {
+    window.soundEngine.init();
+    resetGame();
+    titleScreen.classList.add('hidden');
+    endScreen.classList.add('hidden');
+    levelUpScreen.classList.add('hidden');
+    hud.classList.remove('hidden');
+    gameState = 'playing';
+    triggerSonar(true);
+  }
+
+  // Input listeners
+  window.addEventListener('keydown', (e) => {
+    const k = e.key.toLowerCase();
+    keys[k] = true;
+    if (gameState !== 'playing') return;
+    if (k === ' ') {
+      e.preventDefault();
+      triggerSonar(false);
+    } else if (k === 'e') {
+      interact();
+    }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    keys[e.key.toLowerCase()] = false;
+  });
+
+  window.addEventListener('mousemove', (e) => {
+    mouse.x = e.clientX;
+    mouse.y = e.clientY;
+  });
+
+  startBtn.addEventListener('click', startGame);
+  restartBtn.addEventListener('click', startGame);
+
+  // Mechanics
+  function getSonarCooldown() {
+    const lv = player.gear.sonar || 0;
+    return Math.max(1.6, 4.2 - lv * 0.5);
+  }
+
+  function getDamageMult() {
+    const br = player.gear.bloodrush || 0;
+    return 1 + br * 0.25;
+  }
+
+  function triggerSonar(free = false) {
+    if (!free && player.sonarCd > 0) return;
+    const lv = player.gear.sonar || 0;
+    const lungLv = player.gear.lungs || 0;
+    const maxR = 460 + lv * 85 + lungLv * 65;
+    sonarWaves.push({
+      x: player.x,
+      y: player.y,
+      r: 12,
+      maxR,
+      speed: 520 + lv * 60,
+      isMutation: lungLv > 0,
+      hitIds: new Set(),
+      damage: lungLv > 0 ? (18 + lungLv * 14) * getDamageMult() : 0,
+      slowTime: lv > 0 ? 0.9 + lv * 0.25 : 0,
+    });
+    if (!free) player.sonarCd = getSonarCooldown();
+    window.soundEngine.playSonar(lungLv > 0);
+    cam.shake = Math.max(cam.shake, lungLv > 0 ? 7 : 2.5);
+  }
+
+  function interact() {
+    // Check active breaker first during blackout
+    if (isBlackout && activeBreakerIdx >= 0) {
+      const b = breakers[activeBreakerIdx];
+      if (Math.hypot(player.x - b.wx, player.y - b.wy) < 88) {
+        restorePower();
+        return;
+      }
+    }
+    // Check nearest door
+    let bestDoor = null;
+    let bestDist = 78;
+    for (const d of doors) {
+      const cx = d.wx + TILE / 2;
+      const cy = d.wy + TILE / 2;
+      const dist = Math.hypot(player.x - cx, player.y - cy);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestDoor = d;
+      }
+    }
+    if (bestDoor) {
+      bestDoor.closed = !bestDoor.closed;
+      bestDoor.hp = 100;
+      window.soundEngine.playDoor();
+      addFloatingText(bestDoor.wx + TILE / 2, bestDoor.wy + 12, bestDoor.closed ? 'DOOR SEALED' : 'DOOR OPEN', '#7df5d2');
+      cam.shake = Math.max(cam.shake, 3);
+    }
+  }
+
+  function tripBlackout() {
+    isBlackout = true;
+    blackoutTimer = 25;
+    activeBreakerIdx = Math.floor(Math.random() * breakers.length);
+    breakers.forEach((b, i) => (b.active = i === activeBreakerIdx));
+    window.soundEngine.playBreakerTrip();
+    cam.shake = 12;
+
+    // Spawn unkillable Stalker
+    const sp = findOpenSpawnNear(player.x, player.y, 380, 560);
+    stalker = {
+      x: sp.x,
+      y: sp.y,
+      r: 22,
+      speed: 148 + Math.min(45, elapsed * 0.08 + player.corruption * 0.35),
+      sonarTimer: 2.2,
+    };
+    addFloatingText(player.x, player.y - 36, 'POWER FAILURE', '#ff475e');
+  }
+
+  function restorePower() {
+    isBlackout = false;
+    breakers.forEach((b) => (b.active = false));
+    activeBreakerIdx = -1;
+    nextBlackoutAt = elapsed + Math.max(48, 68 - player.corruption * 0.12);
+    window.soundEngine.playBreakerRestore();
+    globalStrobe = 0.85;
+    cam.shake = 14;
+
+    // Blast all nearby enemies & banish Stalker
+    stalker = null;
+    for (const e of enemies) {
+      const dist = Math.hypot(e.x - player.x, e.y - player.y);
+      if (dist < 420) {
+        damageEnemy(e, 75 * getDamageMult(), '#f7c86a');
+        e.stun = 2.0;
+      }
+    }
+    addFloatingText(player.x, player.y - 40, 'GRID RESTORED', '#f7c86a');
+  }
+
+  let nextEnemyId = 1;
+  function spawnEnemy() {
+    const pos = findOpenSpawnNear(player.x, player.y, 330, 620);
+    const t = elapsed;
+    const roll = Math.random();
+    let type = 'crawler';
+    if (t > 45 && roll > 0.78) type = 'leech';
+    else if (t > 20 && roll > 0.55) type = 'mannequin';
+
+    const diffScale = 1 + t / 210 + player.corruption * 0.008;
+    const stats = {
+      crawler: { hp: 36, speed: 92, r: 12, dmg: 10, xp: 6, color: '#89a894' },
+      mannequin: { hp: 82, speed: 70, r: 15, dmg: 16, xp: 11, color: '#c8bfb0' },
+      leech: { hp: 48, speed: 126, r: 11, dmg: 13, xp: 9, color: '#b05dff' },
+    }[type];
+
+    enemies.push({
+      id: nextEnemyId++,
+      type,
+      x: pos.x,
+      y: pos.y,
+      hp: Math.round(stats.hp * diffScale),
+      maxHp: Math.round(stats.hp * diffScale),
+      speed: stats.speed * (1 + Math.min(0.45, t / 650)),
+      r: stats.r,
+      dmg: stats.dmg,
+      xp: stats.xp,
+      color: stats.color,
+      burnTimer: 0,
+      sonarTimer: 0,
+      stun: 0,
+      slow: 0,
+      hitFlash: 0,
+    });
+  }
+
+  function damageEnemy(e, amount, color = '#fff') {
+    if (e.hp <= 0) return;
+    e.hp -= amount;
+    e.hitFlash = 0.1;
+    if (Math.random() < 0.35) {
+      spawnParticle(e.x, e.y, color, 2, 70, 0.25);
+    }
+    if (e.hp <= 0) {
+      kills++;
+      window.soundEngine.playKill();
+      decals.push({ x: e.x, y: e.y, r: e.r * (0.9 + Math.random() * 0.6), alpha: 0.48 });
+      if (decals.length > 90) decals.shift();
+      for (let i = 0; i < 8; i++) {
+        spawnParticle(e.x, e.y, '#8a4fff', 3, 120, 0.45);
+      }
+      ichorDrops.push({
+        x: e.x,
+        y: e.y,
+        val: e.xp,
+        r: e.xp >= 10 ? 7 : 5,
+        phase: Math.random() * Math.PI * 2,
+      });
+    }
+  }
+
+  function spawnParticle(x, y, color, size, speed, life) {
+    const a = Math.random() * Math.PI * 2;
+    const s = speed * (0.3 + Math.random() * 0.7);
+    particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, color, size, life, maxLife: life });
+  }
+
+  function addFloatingText(x, y, text, color) {
+    floatingTexts.push({ x, y, text, color, life: 1.15, maxLife: 1.15 });
+  }
+
+  function openLevelUp() {
+    gameState = 'levelup';
+    window.soundEngine.playLevelUp();
+
+    const pool = UPGRADES.filter((u) => (player.gear[u.id] || 0) < u.max);
+    const shuffled = pool.sort(() => Math.random() - 0.5);
+    // Try to include at least 1 mutation if available
+    const picks = [];
+    const mut = shuffled.find((u) => u.mutation);
+    if (mut) picks.push(mut);
+    for (const u of shuffled) {
+      if (picks.length >= 3) break;
+      if (!picks.includes(u)) picks.push(u);
+    }
+
+    upgradeCards.innerHTML = '';
+    picks.forEach((u) => {
+      const curr = player.gear[u.id] || 0;
+      const card = document.createElement('div');
+      card.className = 'upgrade-card' + (u.mutation ? ' mutation' : '');
+      card.innerHTML = `
+        <div class="card-tag">${u.tag}</div>
+        <div class="card-icon">${u.icon}</div>
+        <div class="card-name">${u.name}</div>
+        <div class="card-level">LV ${curr} → LV ${curr + 1}</div>
+        <div class="card-desc">${u.desc}</div>
+        ${u.risk ? `<div class="card-risk">${u.risk}</div>` : ''}
+      `;
+      card.addEventListener('click', () => {
+        applyUpgrade(u);
+        levelUpScreen.classList.add('hidden');
+        gameState = 'playing';
+      });
+      upgradeCards.appendChild(card);
+    });
+
+    levelUpScreen.classList.remove('hidden');
+  }
+
+  function applyUpgrade(u) {
+    player.gear[u.id] = (player.gear[u.id] || 0) + 1;
+    if (u.mutation) {
+      const add = u.id === 'lungs' ? 20 : u.id === 'eye' ? 18 : u.id === 'spikes' ? 16 : 15;
+      player.corruption = Math.min(100, player.corruption + add);
+      if (u.id === 'bloodrush') {
+        player.maxHp = Math.max(70, player.maxHp - 6);
+        player.hp = Math.min(player.hp, player.maxHp);
+      }
+    } else {
+      // Slight heal on security upgrade
+      player.hp = Math.min(player.maxHp, player.hp + 12);
+    }
+    updateGearStrip();
+    updateHUD();
+  }
+
+  function updateGearStrip() {
+    gearStrip.innerHTML = '';
+    for (const [id, lv] of Object.entries(player.gear)) {
+      const meta = UPGRADES.find((u) => u.id === id);
+      if (!meta) continue;
+      const pill = document.createElement('div');
+      pill.className = 'gear-pill' + (meta.mutation ? ' mutation' : '');
+      pill.innerHTML = `<span>${meta.icon}</span><span>${meta.name}</span><span class="lvl">LV${lv}</span>`;
+      gearStrip.appendChild(pill);
+    }
+  }
+
+  function endGame(victory) {
+    gameState = victory ? 'victory' : 'gameover';
+    hud.classList.add('hidden');
+    endBadge.textContent = victory ? 'DAWN REACHED · POWER RESTORED' : 'SHIFT TERMINATED';
+    endTitle.textContent = victory ? 'YOU SURVIVED THE WARD' : 'LOST IN THE DARK';
+    endTitle.style.color = victory ? '#7df5d2' : '#ff475e';
+    endTime.textContent = formatClock(elapsed);
+    endKills.textContent = kills;
+    endLevel.textContent = player.level;
+    endCorr.textContent = Math.round(player.corruption) + '%';
+    endScreen.classList.remove('hidden');
+  }
+
+  function formatClock(sec) {
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+  }
+
+  // Movement collision against walls (circles vs tile AABBs)
+  function moveWithCollisions(ent, dx, dy, forEnemy = false) {
+    ent.x += dx;
+    resolveTileCollision(ent, forEnemy);
+    ent.y += dy;
+    resolveTileCollision(ent, forEnemy);
+  }
+
+  function resolveTileCollision(ent, forEnemy) {
+    const minX = Math.floor((ent.x - ent.r) / TILE);
+    const maxX = Math.floor((ent.x + ent.r) / TILE);
+    const minY = Math.floor((ent.y - ent.r) / TILE);
+    const maxY = Math.floor((ent.y + ent.r) / TILE);
+    for (let ty = minY; ty <= maxY; ty++) {
+      for (let tx = minX; tx <= maxX; tx++) {
+        if (!isSolidTile(tx, ty, forEnemy)) continue;
+        const rx = tx * TILE;
+        const ry = ty * TILE;
+        const closestX = Math.max(rx, Math.min(ent.x, rx + TILE));
+        const closestY = Math.max(ry, Math.min(ent.y, ry + TILE));
+        const vx = ent.x - closestX;
+        const vy = ent.y - closestY;
+        const d2 = vx * vx + vy * vy;
+        if (d2 < ent.r * ent.r) {
+          const d = Math.sqrt(d2) || 0.001;
+          const overlap = ent.r - d;
+          ent.x += (vx / d) * overlap;
+          ent.y += (vy / d) * overlap;
+        }
+      }
+    }
+  }
+
+  // Main Update
+  function update(dt) {
+    if (gameState !== 'playing') return;
+
+    elapsed += dt;
+    if (elapsed >= WIN_TIME) {
+      endGame(true);
+      return;
+    }
+
+    // Blackout scheduling
+    if (!isBlackout && elapsed >= nextBlackoutAt) {
+      tripBlackout();
+    } else if (isBlackout) {
+      blackoutTimer -= dt;
+      if (blackoutTimer <= 0) {
+        restorePower();
+      }
+    }
+
+    // Subtle flashlight flicker
+    flickerTimer -= dt;
+    if (flickerTimer <= 0) {
+      flickerTimer = 0.08 + Math.random() * 0.22;
+      if (isBlackout) flickerMult = Math.random() < 0.22 ? 0.55 : 0.92;
+      else flickerMult = Math.random() < 0.08 ? 0.72 : 1;
+    }
+    if (globalStrobe > 0) globalStrobe = Math.max(0, globalStrobe - dt * 1.4);
+
+    // Sound ambient
+    window.soundEngine.updateAmbient(isBlackout, player.corruption);
+
+    // Player movement
+    let ix = 0;
+    let iy = 0;
+    if (keys['w'] || keys['arrowup']) iy -= 1;
+    if (keys['s'] || keys['arrowdown']) iy += 1;
+    if (keys['a'] || keys['arrowleft']) ix -= 1;
+    if (keys['d'] || keys['arrowright']) ix += 1;
+    if (ix || iy) {
+      const len = Math.hypot(ix, iy);
+      ix /= len;
+      iy /= len;
+    }
+    const moveSpd = player.speed * (1 + (player.gear.bloodrush || 0) * 0.18);
+    moveWithCollisions(player, ix * moveSpd * dt, iy * moveSpd * dt, false);
+
+    // Aim flashlight toward mouse
+    mouse.worldX = mouse.x + cam.x;
+    mouse.worldY = mouse.y + cam.y;
+    player.angle = Math.atan2(mouse.worldY - player.y, mouse.worldX - player.x);
+
+    // Smooth camera
+    const targetCamX = player.x - width / 2;
+    const targetCamY = player.y - height / 2;
+    cam.x += (targetCamX - cam.x) * Math.min(1, dt * 8);
+    cam.y += (targetCamY - cam.y) * Math.min(1, dt * 8);
+    cam.shake = Math.max(0, cam.shake - dt * 22);
+
+    // Cooldowns
+    player.invuln = Math.max(0, player.invuln - dt);
+    player.sonarCd = Math.max(0, player.sonarCd - dt);
+    player.taserCd = Math.max(0, player.taserCd - dt);
+    player.strobeCd = Math.max(0, player.strobeCd - dt);
+    player.beaconCd = Math.max(0, player.beaconCd - dt);
+    player.extCd = Math.max(0, player.extCd - dt);
+    player.eyeCd = Math.max(0, player.eyeCd - dt);
+    player.spikeAngle += dt * 3.4;
+
+    // Auto-weapon logic
+    const beamLv = player.gear.beam || 1;
+    const beamRange = (255 + beamLv * 38) * (isBlackout ? 0.85 : 1);
+    const beamHalfAng = 0.34 + beamLv * 0.05;
+    const beamDps = (36 + beamLv * 18) * getDamageMult() * flickerMult;
+
+    // Flashlight burn
+    for (const e of enemies) {
+      const dx = e.x - player.x;
+      const dy = e.y - player.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist <= beamRange) {
+        let diff = Math.atan2(dy, dx) - player.angle;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        if (Math.abs(diff) <= beamHalfAng && hasLineOfSight(player.x, player.y, e.x, e.y)) {
+          damageEnemy(e, beamDps * dt, '#ffe18a');
+          e.burnTimer = 0.25;
+          e.slow = Math.max(e.slow, 0.25);
+        }
+      }
+    }
+
+    // Arc Taser
+    if (player.gear.taser && player.taserCd <= 0) {
+      const lv = player.gear.taser;
+      const range = 250 + lv * 30;
+      const targets = enemies
+        .filter((e) => Math.hypot(e.x - player.x, e.y - player.y) < range && hasLineOfSight(player.x, player.y, e.x, e.y))
+        .sort((a, b) => Math.hypot(a.x - player.x, a.y - player.y) - Math.hypot(b.x - player.x, b.y - player.y))
+        .slice(0, Math.min(3, lv));
+      if (targets.length) {
+        player.taserCd = Math.max(0.45, 1.15 - lv * 0.14);
+        window.soundEngine.playTaser();
+        let prevX = player.x;
+        let prevY = player.y;
+        targets.forEach((t) => {
+          damageEnemy(t, (24 + lv * 10) * getDamageMult(), '#6ef7ff');
+          t.stun = Math.max(t.stun, 0.22);
+          lightningArcs.push({ x1: prevX, y1: prevY, x2: t.x, y2: t.y, life: 0.14, color: '#6ef7ff' });
+          prevX = t.x;
+          prevY = t.y;
+        });
+      }
+    }
+
+    // Strobe Camera
+    if (player.gear.strobe && player.strobeCd <= 0) {
+      const lv = player.gear.strobe;
+      player.strobeCd = Math.max(1.8, 4.4 - lv * 0.5);
+      const sRange = 220 + lv * 35;
+      strobeFlashes.push({ x: player.x, y: player.y, angle: player.angle, range: sRange, halfAng: 0.72, life: 0.22 });
+      window.soundEngine.playStrobe();
+      cam.shake = Math.max(cam.shake, 4);
+      for (const e of enemies) {
+        const dx = e.x - player.x;
+        const dy = e.y - player.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist <= sRange) {
+          let diff = Math.atan2(dy, dx) - player.angle;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          if (Math.abs(diff) <= 0.72 && hasLineOfSight(player.x, player.y, e.x, e.y)) {
+            damageEnemy(e, (34 + lv * 16) * getDamageMult(), '#ffffff');
+            e.stun = Math.max(e.stun, 0.9 + lv * 0.2);
+          }
+        }
+      }
+    }
+
+    // Warning Beacon deployment
+    if (player.gear.beacon && player.beaconCd <= 0) {
+      const lv = player.gear.beacon;
+      player.beaconCd = Math.max(4.5, 9 - lv * 1.1);
+      beacons.push({ x: player.x, y: player.y, angle: 0, life: 7 + lv * 1.5, maxLife: 7 + lv * 1.5, range: 170 + lv * 22, dps: (28 + lv * 14) * getDamageMult() });
+      if (beacons.length > 3 + lv) beacons.shift();
+    }
+
+    // Update Beacons
+    for (let i = beacons.length - 1; i >= 0; i--) {
+      const b = beacons[i];
+      b.life -= dt;
+      b.angle += dt * 4.2;
+      if (b.life <= 0) {
+        beacons.splice(i, 1);
+        continue;
+      }
+      if (!isBlackout) {
+        for (const e of enemies) {
+          const dist = Math.hypot(e.x - b.x, e.y - b.y);
+          if (dist < b.range && hasLineOfSight(b.x, b.y, e.x, e.y)) {
+            let diff = Math.atan2(e.y - b.y, e.x - b.x) - b.angle;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            if (Math.abs(diff) < 0.65) {
+              damageEnemy(e, b.dps * dt, '#ff9f43');
+              e.burnTimer = 0.2;
+            }
+          }
+        }
+      }
+    }
+
+    // Salt Circle Ward
+    if (player.gear.salt) {
+      const lv = player.gear.salt;
+      const rad = 74 + lv * 18;
+      for (const e of enemies) {
+        if (Math.hypot(e.x - player.x, e.y - player.y) < rad) {
+          damageEnemy(e, (14 + lv * 9) * getDamageMult() * dt, '#d6f5ff');
+          e.slow = Math.max(e.slow, 0.35 + lv * 0.06);
+        }
+      }
+    }
+
+    // Cryo Extinguisher
+    if (player.gear.extinguisher && player.extCd <= 0) {
+      const lv = player.gear.extinguisher;
+      player.extCd = Math.max(2.6, 5.2 - lv * 0.6);
+      const rad = 135 + lv * 22;
+      for (let i = 0; i < 18; i++) spawnParticle(player.x, player.y, '#9be7ff', 4, rad * 1.4, 0.35);
+      for (const e of enemies) {
+        const dx = e.x - player.x;
+        const dy = e.y - player.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        if (dist < rad) {
+          damageEnemy(e, (18 + lv * 10) * getDamageMult(), '#9be7ff');
+          e.slow = Math.max(e.slow, 1.8);
+          moveWithCollisions(e, (dx / dist) * 52, (dy / dist) * 52, true);
+        }
+      }
+    }
+
+    // Mutation: Third Eye Beam
+    if (player.gear.eye && player.eyeCd <= 0) {
+      const lv = player.gear.eye;
+      const target = enemies
+        .filter((e) => Math.hypot(e.x - player.x, e.y - player.y) < 340 + lv * 30)
+        .sort((a, b) => Math.hypot(a.x - player.x, a.y - player.y) - Math.hypot(b.x - player.x, b.y - player.y))[0];
+      if (target) {
+        player.eyeCd = Math.max(0.28, 0.72 - lv * 0.09);
+        damageEnemy(target, (26 + lv * 14) * getDamageMult(), '#ff477e');
+        lightningArcs.push({
+          x1: player.x + Math.cos(elapsed * 2.5) * 24,
+          y1: player.y + Math.sin(elapsed * 2.5) * 24 - 12,
+          x2: target.x,
+          y2: target.y,
+          life: 0.16,
+          color: '#ff477e',
+        });
+      }
+    }
+
+    // Mutation: Ribcage Halo spikes
+    if (player.gear.spikes) {
+      const lv = player.gear.spikes;
+      const count = 2 + lv;
+      const orbitR = 46 + lv * 4;
+      for (let i = 0; i < count; i++) {
+        const a = player.spikeAngle + (i * Math.PI * 2) / count;
+        const sx = player.x + Math.cos(a) * orbitR;
+        const sy = player.y + Math.sin(a) * orbitR;
+        for (const e of enemies) {
+          if (Math.hypot(e.x - sx, e.y - sy) < e.r + 12) {
+            damageEnemy(e, (45 + lv * 20) * getDamageMult() * dt, '#ff9aa8');
+          }
+        }
+      }
+    }
+
+    // Sonar Waves update
+    for (let i = sonarWaves.length - 1; i >= 0; i--) {
+      const w = sonarWaves[i];
+      w.r += w.speed * dt;
+      for (const e of enemies) {
+        if (w.hitIds.has(e.id)) continue;
+        const d = Math.hypot(e.x - w.x, e.y - w.y);
+        if (Math.abs(d - w.r) < 28) {
+          w.hitIds.add(e.id);
+          e.sonarTimer = 2.8;
+          if (w.slowTime > 0) e.slow = Math.max(e.slow, w.slowTime);
+          if (w.damage > 0) damageEnemy(e, w.damage, '#b06cff');
+        }
+      }
+      if (stalker && Math.abs(Math.hypot(stalker.x - w.x, stalker.y - w.y) - w.r) < 34) {
+        stalker.sonarTimer = 2.8;
+      }
+      if (w.r >= w.maxR) sonarWaves.splice(i, 1);
+    }
+
+    // Enemy spawning
+    spawnTimer -= dt;
+    if (spawnTimer <= 0) {
+      const rate = Math.max(0.28, 1.35 - elapsed * 0.002 - player.corruption * 0.004);
+      spawnTimer = rate;
+      const batch = elapsed > 120 ? 3 : elapsed > 45 ? 2 : 1;
+      for (let i = 0; i < batch; i++) {
+        if (enemies.length < 110) spawnEnemy();
+      }
+    }
+
+    // Enemies update
+    for (let i = enemies.length - 1; i >= 0; i--) {
+      const e = enemies[i];
+      if (e.hp <= 0) {
+        enemies.splice(i, 1);
+        continue;
+      }
+      e.burnTimer = Math.max(0, e.burnTimer - dt);
+      e.sonarTimer = Math.max(0, e.sonarTimer - dt);
+      e.stun = Math.max(0, e.stun - dt);
+      e.slow = Math.max(0, e.slow - dt);
+      e.hitFlash = Math.max(0, e.hitFlash - dt);
+
+      if (e.stun <= 0) {
+        const dx = player.x - e.x;
+        const dy = player.y - e.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        let spd = e.speed;
+        if (e.type === 'leech' && isBlackout) spd *= 1.35;
+        if (e.slow > 0) spd *= 0.48;
+        moveWithCollisions(e, (dx / dist) * spd * dt, (dy / dist) * spd * dt, true);
+
+        // Enemies batter closed doors if pressed against one
+        for (const d of doors) {
+          if (!d.closed) continue;
+          const dDist = Math.hypot(e.x - (d.wx + TILE / 2), e.y - (d.wy + TILE / 2));
+          if (dDist < 54) {
+            d.hp -= 16 * dt;
+            if (d.hp <= 0) {
+              d.closed = false;
+              window.soundEngine.playDoor();
+              addFloatingText(d.wx + TILE / 2, d.wy + 12, 'DOOR BREACHED', '#ff475e');
+            }
+          }
+        }
+
+        // Player contact damage
+        if (dist < e.r + player.r && player.invuln <= 0) {
+          player.hp -= e.dmg;
+          player.invuln = 0.55;
+          cam.shake = Math.max(cam.shake, 9);
+          window.soundEngine.playHurt();
+          addFloatingText(player.x, player.y - 22, '-' + e.dmg, '#ff475e');
+          if (player.hp <= 0) {
+            endGame(false);
+            return;
+          }
+        }
+      }
+    }
+
+    // Blackout Stalker update
+    if (stalker) {
+      stalker.sonarTimer = Math.max(0, stalker.sonarTimer - dt);
+      const dx = player.x - stalker.x;
+      const dy = player.y - stalker.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      // Slightly slowed by direct flashlight beam
+      let diff = Math.atan2(stalker.y - player.y, stalker.x - player.x) - player.angle;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      const lit = dist < beamRange && Math.abs(diff) < beamHalfAng && hasLineOfSight(player.x, player.y, stalker.x, stalker.y);
+      const sSpd = stalker.speed * (lit ? 0.55 : 1);
+      moveWithCollisions(stalker, (dx / dist) * sSpd * dt, (dy / dist) * sSpd * dt, false);
+
+      // Heartbeat intensity based on proximity
+      const intensity = Math.max(0, Math.min(1, 1 - dist / 520));
+      window.soundEngine.playHeartbeat(intensity);
+
+      if (dist < stalker.r + player.r && player.invuln <= 0) {
+        player.hp -= 26;
+        player.invuln = 0.9;
+        cam.shake = 16;
+        window.soundEngine.playHurt();
+        addFloatingText(player.x, player.y - 28, '-26 STALKER', '#ff1e3c');
+        // Knock stalker back slightly so player can react
+        moveWithCollisions(stalker, -(dx / dist) * 110, -(dy / dist) * 110, false);
+        if (player.hp <= 0) {
+          endGame(false);
+          return;
+        }
+      }
+    }
+
+    // Ichor drops magnet + pickup
+    const magnetR = 95 + (player.gear.bloodrush || 0) * 35;
+    for (let i = ichorDrops.length - 1; i >= 0; i--) {
+      const d = ichorDrops[i];
+      d.phase += dt * 4;
+      const dx = player.x - d.x;
+      const dy = player.y - d.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      if (dist < magnetR) {
+        d.x += (dx / dist) * 290 * dt;
+        d.y += (dy / dist) * 290 * dt;
+      }
+      if (dist < player.r + d.r + 6) {
+        player.xp += d.val;
+        window.soundEngine.playPickup(d.val >= 10);
+        ichorDrops.splice(i, 1);
+        if (player.xp >= player.xpNext) {
+          player.xp -= player.xpNext;
+          player.level++;
+          player.xpNext = Math.round(player.xpNext * 1.38 + 10);
+          openLevelUp();
+          return;
+        }
+      }
+    }
+
+    // Particles / effects cleanup
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.life -= dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vx *= 0.94;
+      p.vy *= 0.94;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+      const f = floatingTexts[i];
+      f.life -= dt;
+      f.y -= 32 * dt;
+      if (f.life <= 0) floatingTexts.splice(i, 1);
+    }
+    for (let i = lightningArcs.length - 1; i >= 0; i--) {
+      lightningArcs[i].life -= dt;
+      if (lightningArcs[i].life <= 0) lightningArcs.splice(i, 1);
+    }
+    for (let i = strobeFlashes.length - 1; i >= 0; i--) {
+      strobeFlashes[i].life -= dt;
+      if (strobeFlashes[i].life <= 0) strobeFlashes.splice(i, 1);
+    }
+
+    updateHUD();
+  }
+
+  function updateHUD() {
+    hpBar.style.width = Math.max(0, (player.hp / player.maxHp) * 100) + '%';
+    hpText.textContent = `${Math.max(0, Math.ceil(player.hp))} / ${player.maxHp}`;
+    xpBar.style.width = Math.min(100, (player.xp / player.xpNext) * 100) + '%';
+    levelText.textContent = player.level;
+    clockText.textContent = formatClock(elapsed);
+    killsText.textContent = kills;
+    corruptionText.textContent = Math.round(player.corruption) + '%';
+    sonarText.textContent = player.sonarCd <= 0 ? 'READY' : player.sonarCd.toFixed(1) + 's';
+    sonarText.style.color = player.sonarCd <= 0 ? '#7df5d2' : '#7c918e';
+    powerText.textContent = isBlackout ? `OFF (${Math.ceil(blackoutTimer)}s)` : 'ONLINE';
+    powerText.className = isBlackout ? 'power-off' : 'power-on';
+    alertBanner.classList.toggle('hidden', !isBlackout);
+    corruptionVignette.style.opacity = (player.corruption / 100) * 0.72 + (isBlackout ? 0.25 : 0);
+  }
+
+  // Rendering
+  function render() {
+    const sx = (Math.random() - 0.5) * cam.shake;
+    const sy = (Math.random() - 0.5) * cam.shake;
+    const ox = -cam.x + sx;
+    const oy = -cam.y + sy;
+
+    ctx.fillStyle = '#070a0d';
+    ctx.fillRect(0, 0, width, height);
+
+    ctx.save();
+    ctx.translate(ox, oy);
+
+    // 1. Floor tiles
+    const startX = Math.max(0, Math.floor(cam.x / TILE) - 1);
+    const endX = Math.min(MAP_W - 1, Math.ceil((cam.x + width) / TILE) + 1);
+    const startY = Math.max(0, Math.floor(cam.y / TILE) - 1);
+    const endY = Math.min(MAP_H - 1, Math.ceil((cam.y + height) / TILE) + 1);
+
+    for (let y = startY; y <= endY; y++) {
+      for (let x = startX; x <= endX; x++) {
+        const tx = x * TILE;
+        const ty = y * TILE;
+        if (RAW_MAP[y][x] === '#') {
+          ctx.fillStyle = '#141a1e';
+          ctx.fillRect(tx, ty, TILE, TILE);
+          ctx.fillStyle = '#1f282e';
+          ctx.fillRect(tx + 2, ty + 2, TILE - 4, TILE - 12);
+          ctx.strokeStyle = '#0a0e11';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(tx, ty, TILE, TILE);
+        } else {
+          ctx.fillStyle = (x + y) % 2 === 0 ? '#11171b' : '#131a1f';
+          ctx.fillRect(tx, ty, TILE, TILE);
+          ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+          ctx.strokeRect(tx, ty, TILE, TILE);
+        }
+      }
+    }
+
+    // 2. Flooded puddles
+    for (const w of waters) {
+      ctx.fillStyle = 'rgba(30, 82, 95, 0.34)';
+      ctx.fillRect(w.wx, w.wy, TILE, TILE);
+      const rip = (Math.sin(elapsed * 2.2 + w.phase) + 1) * 0.5;
+      ctx.strokeStyle = `rgba(120, 210, 225, ${0.08 + rip * 0.1})`;
+      ctx.beginPath();
+      ctx.arc(w.wx + TILE / 2, w.wy + TILE / 2, 10 + rip * 16, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // 3. Ichor decals
+    for (const d of decals) {
+      ctx.fillStyle = `rgba(75, 22, 110, ${d.alpha})`;
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 4. Doors
+    for (const d of doors) {
+      ctx.fillStyle = d.closed ? '#5e3c2c' : 'rgba(94, 60, 44, 0.35)';
+      ctx.fillRect(d.wx + 6, d.wy + 20, TILE - 12, d.closed ? 24 : 8);
+      if (d.closed) {
+        ctx.strokeStyle = '#d4a373';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(d.wx + 6, d.wy + 20, TILE - 12, 24);
+      }
+    }
+
+    // 5. Breaker Boxes
+    for (const b of breakers) {
+      ctx.fillStyle = b.active ? '#f7c86a' : '#2b3438';
+      ctx.fillRect(b.wx - 14, b.wy - 14, 28, 28);
+      ctx.strokeStyle = b.active ? '#fff' : '#4a5a61';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(b.wx - 14, b.wy - 14, 28, 28);
+    }
+
+    // 6. Salt Circle Ward
+    if (player && player.gear.salt) {
+      const rad = 74 + player.gear.salt * 18;
+      ctx.strokeStyle = 'rgba(210, 245, 255, 0.55)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, rad, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // 7. Warning Beacons
+    for (const b of beacons) {
+      ctx.fillStyle = '#ff9f43';
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, 7, 0, Math.PI * 2);
+      ctx.fill();
+      if (!isBlackout) {
+        ctx.save();
+        ctx.translate(b.x, b.y);
+        ctx.rotate(b.angle);
+        const grad = ctx.createRadialGradient(0, 0, 4, 0, 0, b.range);
+        grad.addColorStop(0, 'rgba(255, 165, 65, 0.42)');
+        grad.addColorStop(1, 'rgba(255, 165, 65, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, b.range, -0.55, 0.55);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // 8. Ichor drops
+    for (const d of ichorDrops) {
+      const bob = Math.sin(d.phase) * 2;
+      ctx.fillStyle = d.val >= 10 ? '#c47dff' : '#8a5cff';
+      ctx.beginPath();
+      ctx.arc(d.x, d.y + bob, d.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 9. Enemies
+    for (const e of enemies) {
+      ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : e.color;
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
+      ctx.fill();
+      // Glowing eyes
+      ctx.fillStyle = e.burnTimer > 0 ? '#ffe066' : '#ff3d5a';
+      ctx.fillRect(e.x - 5, e.y - 3, 3, 3);
+      ctx.fillRect(e.x + 2, e.y - 3, 3, 3);
+    }
+
+    // 10. Stalker
+    if (stalker) {
+      ctx.fillStyle = '#09090d';
+      ctx.beginPath();
+      ctx.arc(stalker.x, stalker.y, stalker.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ff2240';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#ff1e3c';
+      ctx.fillRect(stalker.x - 9, stalker.y - 4, 6, 3);
+      ctx.fillRect(stalker.x + 3, stalker.y - 4, 6, 3);
+    }
+
+    // 11. Player & Mutations
+    if (player) {
+      // Ribcage Halo spikes
+      if (player.gear.spikes) {
+        const count = 2 + player.gear.spikes;
+        const orbitR = 46 + player.gear.spikes * 4;
+        ctx.fillStyle = '#ffe5ea';
+        for (let i = 0; i < count; i++) {
+          const a = player.spikeAngle + (i * Math.PI * 2) / count;
+          const px = player.x + Math.cos(a) * orbitR;
+          const py = player.y + Math.sin(a) * orbitR;
+          ctx.beginPath();
+          ctx.arc(px, py, 6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Security Guard body
+      ctx.save();
+      ctx.translate(player.x, player.y);
+      ctx.rotate(player.angle);
+      ctx.fillStyle = player.invuln > 0 && Math.floor(elapsed * 20) % 2 === 0 ? '#ff6b81' : '#3a6e7c';
+      ctx.beginPath();
+      ctx.arc(0, 0, player.r, 0, Math.PI * 2);
+      ctx.fill();
+      // Flashlight barrel
+      ctx.fillStyle = '#d8e4e8';
+      ctx.fillRect(6, -4, 14, 8);
+      ctx.restore();
+
+      // Floating Third Eye mutation
+      if (player.gear.eye) {
+        const ex = player.x + Math.cos(elapsed * 2.5) * 24;
+        const ey = player.y + Math.sin(elapsed * 2.5) * 24 - 12;
+        ctx.fillStyle = '#ff477e';
+        ctx.beginPath();
+        ctx.arc(ex, ey, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(ex, ey, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // 12. Particles, arcs & strobe cones
+    for (const p of particles) {
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    for (const a of lightningArcs) {
+      ctx.strokeStyle = a.color;
+      ctx.lineWidth = 3;
+      ctx.globalAlpha = Math.max(0, a.life / 0.16);
+      ctx.beginPath();
+      ctx.moveTo(a.x1, a.y1);
+      ctx.lineTo((a.x1 + a.x2) / 2 + (Math.random() - 0.5) * 18, (a.y1 + a.y2) / 2 + (Math.random() - 0.5) * 18);
+      ctx.lineTo(a.x2, a.y2);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
+    for (const s of strobeFlashes) {
+      ctx.save();
+      ctx.translate(s.x, s.y);
+      ctx.rotate(s.angle);
+      ctx.fillStyle = `rgba(255, 255, 255, ${s.life * 2.2})`;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, s.range, -s.halfAng, s.halfAng);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.restore();
+
+    // 13. DYNAMIC DARKNESS MASK
+    renderLighting(ox, oy);
+
+    // 14. Post-Darkness Diegetic Overlays (Sonar rings, tagged silhouettes, Breaker marker, floating text)
+    ctx.save();
+    ctx.translate(ox, oy);
+
+    for (const w of sonarWaves) {
+      const alpha = Math.max(0, 1 - w.r / w.maxR);
+      ctx.strokeStyle = w.isMutation ? `rgba(186, 104, 255, ${alpha * 0.9})` : `rgba(125, 245, 210, ${alpha * 0.9})`;
+      ctx.lineWidth = w.isMutation ? 4 : 2.5;
+      ctx.beginPath();
+      ctx.arc(w.x, w.y, w.r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Sonar-tagged enemy silhouettes visible through darkness & walls
+    for (const e of enemies) {
+      if (e.sonarTimer > 0) {
+        const a = Math.min(1, e.sonarTimer / 1.5);
+        ctx.strokeStyle = `rgba(125, 245, 210, ${a})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, e.r + 3, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = `rgba(255, 71, 94, ${a * 0.85})`;
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    if (stalker && (stalker.sonarTimer > 0 || Math.hypot(stalker.x - player.x, stalker.y - player.y) < 280)) {
+      const pulse = (Math.sin(elapsed * 12) + 1) * 0.5;
+      ctx.strokeStyle = `rgba(255, 30, 60, ${0.45 + pulse * 0.5})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(stalker.x, stalker.y, stalker.r + 6 + pulse * 6, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Breaker beacon marker during blackout
+    if (isBlackout && activeBreakerIdx >= 0) {
+      const b = breakers[activeBreakerIdx];
+      const pulse = (Math.sin(elapsed * 8) + 1) * 0.5;
+      ctx.strokeStyle = `rgba(247, 200, 106, ${0.55 + pulse * 0.45})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(b.wx, b.wy, 22 + pulse * 14, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#f7c86a';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('[E] BREAKER', b.wx, b.wy - 28);
+    }
+
+    // Floating texts
+    ctx.font = 'bold 13px monospace';
+    ctx.textAlign = 'center';
+    for (const f of floatingTexts) {
+      ctx.globalAlpha = Math.max(0, f.life / f.maxLife);
+      ctx.fillStyle = f.color;
+      ctx.fillText(f.text, f.x, f.y);
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.restore();
+  }
+
+  function renderLighting(ox, oy) {
+    lctx.globalCompositeOperation = 'source-over';
+    lctx.clearRect(0, 0, width, height);
+    const darkAlpha = isBlackout ? 0.96 : 0.89;
+    lctx.fillStyle = `rgba(2, 4, 7, ${Math.max(0.15, darkAlpha - globalStrobe)})`;
+    lctx.fillRect(0, 0, width, height);
+
+    if (!player) return;
+
+    lctx.globalCompositeOperation = 'destination-out';
+
+    // Ambient tiny circle around player
+    const px = player.x + ox;
+    const py = player.y + oy;
+    const ambR = isBlackout ? 72 : 112;
+    const ag = lctx.createRadialGradient(px, py, 8, px, py, ambR);
+    ag.addColorStop(0, 'rgba(0,0,0,1)');
+    ag.addColorStop(1, 'rgba(0,0,0,0)');
+    lctx.fillStyle = ag;
+    lctx.beginPath();
+    lctx.arc(px, py, ambR, 0, Math.PI * 2);
+    lctx.fill();
+
+    // Flashlight cone cutout
+    const beamLv = player.gear.beam || 1;
+    const beamRange = (265 + beamLv * 38) * (isBlackout ? 0.85 : 1) * flickerMult;
+    const beamHalfAng = 0.36 + beamLv * 0.05;
+    lctx.save();
+    lctx.translate(px, py);
+    lctx.rotate(player.angle);
+    const fg = lctx.createRadialGradient(0, 0, 10, 0, 0, beamRange);
+    fg.addColorStop(0, 'rgba(0,0,0,1)');
+    fg.addColorStop(0.75, 'rgba(0,0,0,0.9)');
+    fg.addColorStop(1, 'rgba(0,0,0,0)');
+    lctx.fillStyle = fg;
+    lctx.beginPath();
+    lctx.moveTo(0, 0);
+    lctx.arc(0, 0, beamRange, -beamHalfAng, beamHalfAng);
+    lctx.closePath();
+    lctx.fill();
+    lctx.restore();
+
+    // Warning Beacons cutout
+    if (!isBlackout) {
+      for (const b of beacons) {
+        const bx = b.x + ox;
+        const by = b.y + oy;
+        const bg = lctx.createRadialGradient(bx, by, 6, bx, by, b.range * 0.9);
+        bg.addColorStop(0, 'rgba(0,0,0,0.95)');
+        bg.addColorStop(1, 'rgba(0,0,0,0)');
+        lctx.fillStyle = bg;
+        lctx.beginPath();
+        lctx.arc(bx, by, b.range * 0.9, 0, Math.PI * 2);
+        lctx.fill();
+      }
+    }
+
+    // Emergency wall sconces (only when power grid is ONLINE)
+    if (!isBlackout) {
+      for (const s of sconces) {
+        const sx = s.wx + ox;
+        const sy = s.wy + oy;
+        const sg = lctx.createRadialGradient(sx, sy, 4, sx, sy, 90);
+        sg.addColorStop(0, 'rgba(0,0,0,0.65)');
+        sg.addColorStop(1, 'rgba(0,0,0,0)');
+        lctx.fillStyle = sg;
+        lctx.beginPath();
+        lctx.arc(sx, sy, 90, 0, Math.PI * 2);
+        lctx.fill();
+      }
+    }
+
+    ctx.drawImage(lightCanvas, 0, 0);
+  }
+
+  function loop(ts) {
+    if (!lastTime) lastTime = ts;
+    const dt = Math.min(0.05, (ts - lastTime) / 1000);
+    lastTime = ts;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  // Initial background map preview behind title screen
+  buildMap();
+  cam.x = 13.5 * TILE - width / 2;
+  cam.y = 9.5 * TILE - height / 2;
+  requestAnimationFrame(loop);
+})();
