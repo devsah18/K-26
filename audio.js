@@ -1,4 +1,4 @@
-// Procedural Web Audio engine for BLACKOUT WARD (no external audio assets required)
+// Procedural Web Audio engine for K-26 (no external audio assets required)
 class SoundEngine {
   constructor() {
     this.ctx = null;

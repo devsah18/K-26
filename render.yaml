@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: blackout-ward
+    name: k-26
     runtime: static
     staticPublishPath: .
     pullRequestPreviewsEnabled: false

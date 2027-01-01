@@ -1,4 +1,4 @@
-# BLACKOUT WARD
+# K-26
 
 A top-down 2D **Horror Survivors-like** playable directly in the browser (HTML5 Canvas + procedural Web Audio, zero dependencies).
 
