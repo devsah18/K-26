@@ -2028,3 +2028,57 @@ body.is-touch .gear-strip {
   width: 16px;
   height: 16px;
 }
+
+/* Sign-In Gate Modal */
+.auth-panel {
+  max-width: 420px;
+  padding: 20px 22px;
+  text-align: center;
+  max-height: 94dvh;
+  overflow-y: auto;
+}
+
+.auth-panel h2 span {
+  color: var(--crimson);
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.auth-form input {
+  width: 100%;
+  background: rgba(5, 9, 13, 0.94);
+  border: 1px solid rgba(125, 245, 210, 0.35);
+  color: #fff;
+  padding: 10px 12px;
+  font-size: 13px;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.auth-form input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 10px rgba(125, 245, 210, 0.25);
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0;
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.12);
+}

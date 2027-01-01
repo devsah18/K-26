@@ -393,6 +393,35 @@
         <button id="loadSyncBtn" type="button" class="btn-meta">LOAD</button>
       </div>
       <div id="syncStatusText" class="locker-toast"></div>
+      <div style="margin-top:10px;text-align:center;">
+        <button id="signOutBtn" type="button" class="btn-ghost" style="width:100%;">SIGN OUT / SWITCH ACCOUNT</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mandatory Sign-In Gate -->
+  <div id="authScreen" class="overlay hidden" style="z-index:60;">
+    <div class="panel auth-panel">
+      <div class="badge" style="margin-bottom:6px;">SECTOR 09 · ACCESS TERMINAL</div>
+      <h2 class="modal-title" style="margin-bottom:4px;">K-<span>26</span> SIGN IN</h2>
+      <p class="modal-sub" style="margin-bottom:14px;">Sign in to sync your progress, or continue as Guest.</p>
+
+      <div class="auth-form">
+        <input id="authEmail" type="email" placeholder="Email address" autocomplete="email" />
+        <input id="authPassword" type="password" placeholder="Password (min 6 chars)" autocomplete="current-password" />
+      </div>
+
+      <div class="meta-btn-row" style="margin-top:10px;width:100%;">
+        <button id="authSignInBtn" type="button" class="btn-primary" style="flex:1;padding:11px 12px;font-size:12px;">SIGN IN</button>
+        <button id="authSignUpBtn" type="button" class="btn-meta" style="flex:1;">CREATE ACCOUNT</button>
+      </div>
+
+      <div class="auth-divider"><span>OR</span></div>
+
+      <button id="authGoogleBtn" type="button" class="btn-meta" style="width:100%;margin-bottom:8px;">🔵 CONTINUE WITH GOOGLE</button>
+      <button id="authGuestBtn" type="button" class="btn-ghost" style="width:100%;">CONTINUE AS GUEST</button>
+
+      <div id="authStatusText" class="locker-toast"></div>
     </div>
   </div>
 

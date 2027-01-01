@@ -335,6 +335,86 @@
   // Public Supabase Leaderboard config (anon/publishable key only; RLS allows select & insert)
   const SUPABASE_URL = 'https://ukmzxtxaphzhgclrwifw.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_z0BoyA2dFAc-pDiCwftrIQ__bbIA1q_';
+  const AUTH_KEY = 'k26_auth_v1';
+
+  function loadAuth() {
+    try {
+      // Handle Google OAuth return fragment (#access_token=...)
+      if (window.location.hash && window.location.hash.includes('access_token=')) {
+        const params = new URLSearchParams(window.location.hash.slice(1));
+        const token = params.get('access_token');
+        if (token) {
+          const authObj = { mode: 'supabase', accessToken: token, email: 'Google User', userId: '' };
+          localStorage.setItem(AUTH_KEY, JSON.stringify(authObj));
+          history.replaceState(null, '', window.location.pathname + window.location.search);
+          return authObj;
+        }
+      }
+      const raw = localStorage.getItem(AUTH_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  let authSession = loadAuth();
+
+  function saveAuth(sess) {
+    authSession = sess;
+    try {
+      if (sess) localStorage.setItem(AUTH_KEY, JSON.stringify(sess));
+      else localStorage.removeItem(AUTH_KEY);
+    } catch {}
+  }
+
+  async function authSignUp(email, password) {
+    try {
+      const res = await fetch(`${SUPABASE_URL}/auth/v1/signup`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY },
+        body: JSON.stringify({ email, password }),
+      });
+      const data = await res.json();
+      if (!res.ok) return { ok: false, msg: data.msg || data.error_description || 'Sign-up failed.' };
+      if (data.access_token) {
+        saveAuth({ mode: 'supabase', email: (data.user && data.user.email) || email, userId: (data.user && data.user.id) || '', accessToken: data.access_token });
+        return { ok: true, msg: 'Account created & signed in!' };
+      }
+      return { ok: true, pendingConfirm: true, msg: 'Check your email to confirm your account, then Sign In!' };
+    } catch {
+      return { ok: false, msg: 'Offline — check your internet connection.' };
+    }
+  }
+
+  async function authSignIn(email, password) {
+    try {
+      const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY },
+        body: JSON.stringify({ email, password }),
+      });
+      const data = await res.json();
+      if (!res.ok) return { ok: false, msg: data.error_description || data.msg || 'Invalid email or password.' };
+      saveAuth({ mode: 'supabase', email: (data.user && data.user.email) || email, userId: (data.user && data.user.id) || '', accessToken: data.access_token });
+      return { ok: true, msg: 'Signed in!' };
+    } catch {
+      return { ok: false, msg: 'Offline — check your internet connection.' };
+    }
+  }
+
+  function authGoogle() {
+    const redirect = encodeURIComponent(window.location.origin + '/');
+    window.location.href = `${SUPABASE_URL}/auth/v1/authorize?provider=google&redirect_to=${redirect}`;
+  }
+
+  function authGuest() {
+    saveAuth({ mode: 'guest', email: 'Guest', userId: '', accessToken: '' });
+    return { ok: true };
+  }
+
+  function authSignOut() {
+    saveAuth(null);
+  }
 
   async function submitGlobalScore({ name, skin, mode, time, kills, corruption, victory }) {
     try {
@@ -632,6 +712,12 @@
     getSyncCode,
     uploadCloudSave,
     downloadCloudSave,
+    getAuth: () => authSession,
+    authSignUp,
+    authSignIn,
+    authGoogle,
+    authGuest,
+    authSignOut,
     recordRun,
     drawCharacter,
     drawSkinPreview,

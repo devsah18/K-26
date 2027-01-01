@@ -151,6 +151,81 @@
   const syncCodeInput = document.getElementById('syncCodeInput');
   const loadSyncBtn = document.getElementById('loadSyncBtn');
   const syncStatusText = document.getElementById('syncStatusText');
+  const signOutBtn = document.getElementById('signOutBtn');
+
+  // Mandatory Sign-In Gate UI
+  const authScreen = document.getElementById('authScreen');
+  const authEmail = document.getElementById('authEmail');
+  const authPassword = document.getElementById('authPassword');
+  const authSignInBtn = document.getElementById('authSignInBtn');
+  const authSignUpBtn = document.getElementById('authSignUpBtn');
+  const authGoogleBtn = document.getElementById('authGoogleBtn');
+  const authGuestBtn = document.getElementById('authGuestBtn');
+  const authStatusText = document.getElementById('authStatusText');
+
+  function ensureAuthGate() {
+    if (!meta.getAuth()) {
+      authScreen.classList.remove('hidden');
+    } else {
+      authScreen.classList.add('hidden');
+    }
+  }
+
+  authSignInBtn.addEventListener('click', async () => {
+    const email = authEmail.value.trim();
+    const pass = authPassword.value;
+    if (!email || pass.length < 6) {
+      authStatusText.textContent = 'Enter a valid email and password (6+ chars).';
+      return;
+    }
+    authStatusText.textContent = 'Signing in...';
+    const res = await meta.authSignIn(email, pass);
+    authStatusText.textContent = res.msg;
+    if (res.ok) {
+      window.soundEngine.init();
+      window.soundEngine.playPickup(true);
+      authScreen.classList.add('hidden');
+    }
+  });
+
+  authSignUpBtn.addEventListener('click', async () => {
+    const email = authEmail.value.trim();
+    const pass = authPassword.value;
+    if (!email || pass.length < 6) {
+      authStatusText.textContent = 'Enter a valid email and password (6+ chars).';
+      return;
+    }
+    authStatusText.textContent = 'Creating account...';
+    const res = await meta.authSignUp(email, pass);
+    authStatusText.textContent = res.msg;
+    if (res.ok && !res.pendingConfirm) {
+      window.soundEngine.init();
+      window.soundEngine.playLevelUp();
+      authScreen.classList.add('hidden');
+    }
+  });
+
+  authGoogleBtn.addEventListener('click', () => {
+    authStatusText.textContent = 'Redirecting to Google...';
+    meta.authGoogle();
+  });
+
+  authGuestBtn.addEventListener('click', () => {
+    window.soundEngine.init();
+    meta.authGuest();
+    authScreen.classList.add('hidden');
+  });
+
+  if (signOutBtn) {
+    signOutBtn.addEventListener('click', () => {
+      meta.authSignOut();
+      syncScreen.classList.add('hidden');
+      authStatusText.textContent = '';
+      ensureAuthGate();
+    });
+  }
+
+  ensureAuthGate();
 
   if (openSyncBtn) {
     openSyncBtn.addEventListener('click', () => {
