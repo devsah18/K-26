@@ -73,7 +73,8 @@
   const closeTutorialBtn = document.getElementById('closeTutorialBtn');
   const tutStepNum = document.getElementById('tutStepNum');
   const tutTitle = document.getElementById('tutTitle');
-  const tutIcon = document.getElementById('tutIcon');
+  const tutCanvas = document.getElementById('tutCanvas');
+  const tutCtx = tutCanvas.getContext('2d');
   const tutDesc = document.getElementById('tutDesc');
   const tutTip = document.getElementById('tutTip');
   const tutDots = document.getElementById('tutDots');
@@ -121,7 +122,6 @@
     const s = TUTORIAL_STEPS[tutIndex];
     tutStepNum.textContent = tutIndex + 1;
     tutTitle.textContent = s.title;
-    tutIcon.textContent = s.icon;
     tutDesc.textContent = s.desc;
     tutTip.textContent = s.tip;
 
@@ -2229,12 +2229,185 @@
     ctx.drawImage(lightCanvas, 0, 0);
   }
 
+  function renderTutorialDemo(sec) {
+    if (tutorialScreen.classList.contains('hidden')) return;
+    const c = tutCtx;
+    const w = tutCanvas.width;
+    const h = tutCanvas.height;
+    const skin = meta.getSkin();
+
+    // Ward floor background
+    c.fillStyle = '#090f14';
+    c.fillRect(0, 0, w, h);
+    c.strokeStyle = 'rgba(255,255,255,0.04)';
+    c.lineWidth = 1;
+    for (let x = 0; x < w; x += 32) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke(); }
+    for (let y = 0; y < h; y += 32) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); }
+
+    const drawMiniBeam = (px, py, ang, range, color) => {
+      c.save();
+      c.translate(px, py);
+      c.rotate(ang);
+      const g = c.createRadialGradient(8, 0, 4, 8, 0, range);
+      g.addColorStop(0, color + 'aa');
+      g.addColorStop(0.65, color + '33');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = g;
+      c.beginPath();
+      c.moveTo(8, 0);
+      c.arc(8, 0, range, -0.35, 0.35);
+      c.closePath();
+      c.fill();
+      c.restore();
+    };
+
+    if (tutIndex === 0) {
+      // Demo 1: Moving through flooded hallway loop
+      c.fillStyle = '#182127';
+      c.fillRect(0, 0, w, 24);
+      c.fillRect(0, h - 24, w, 24);
+      c.fillStyle = 'rgba(30,90,105,0.38)';
+      c.fillRect(150, 56, 110, 52);
+      const px = w * 0.5 + Math.sin(sec * 1.4) * 115;
+      const py = h * 0.5 + Math.sin(sec * 2.8) * 18;
+      const ang = Math.cos(sec * 1.4) >= 0 ? 0 : Math.PI;
+      drawMiniBeam(px, py, ang, 120, skin.spark);
+      meta.drawCharacter(c, px, py, 13, ang, skin, sec, false);
+      c.fillStyle = '#f7c86a';
+      c.font = 'bold 11px monospace';
+      c.textAlign = 'center';
+      c.fillText('STAY MOVING · SURVIVE 10:00', w / 2, 16);
+    } else if (tutIndex === 1) {
+      // Demo 2: Light burns enemies
+      const px = 115;
+      const py = h / 2;
+      const ang = Math.sin(sec * 1.8) * 0.22;
+      drawMiniBeam(px, py, ang, 235, skin.spark);
+      meta.drawCharacter(c, px, py, 13, ang, skin, sec, false);
+      for (let i = 0; i < 3; i++) {
+        const cycle = (sec * 0.55 + i * 0.33) % 1;
+        const ex = 365 - cycle * 150;
+        const ey = 54 + i * 28;
+        const burning = ex < 320;
+        c.fillStyle = burning && Math.floor(sec * 16) % 2 === 0 ? '#fff' : '#96b39f';
+        c.beginPath(); c.arc(ex, ey, 10, 0, Math.PI * 2); c.fill();
+        c.fillStyle = burning ? '#ffe066' : '#ff3d5a';
+        c.fillRect(ex - 4, ey - 2, 3, 3); c.fillRect(ex + 1, ey - 2, 3, 3);
+        if (burning) {
+          c.fillStyle = '#ffe066';
+          c.fillRect(ex - 12, ey - 17, 24 * (1 - cycle), 3);
+        }
+      }
+      c.fillStyle = '#7df5d2';
+      c.font = 'bold 11px monospace';
+      c.textAlign = 'center';
+      c.fillText('BEAM BURNS & SLOWS HORRORS', w / 2, 18);
+    } else if (tutIndex === 2) {
+      // Demo 3: Sonar ping reveals enemies behind wall
+      const px = 95;
+      const py = h / 2;
+      c.fillStyle = '#1d272e';
+      c.fillRect(210, 18, 22, h - 36);
+      const r = ((sec * 130) % 290) + 14;
+      const alpha = Math.max(0, 1 - r / 304);
+      c.strokeStyle = `rgba(125,245,210,${alpha})`;
+      c.lineWidth = 3;
+      c.beginPath(); c.arc(px, py, r, 0, Math.PI * 2); c.stroke();
+      meta.drawCharacter(c, px, py, 13, 0, skin, sec, false);
+      const hidden = [[290, 52], [335, 112], [360, 68]];
+      hidden.forEach(([hx, hy]) => {
+        const d = Math.hypot(hx - px, hy - py);
+        if (r > d) {
+          const glow = Math.max(0.25, 1 - (r - d) / 140);
+          c.strokeStyle = `rgba(125,245,210,${glow})`;
+          c.lineWidth = 2;
+          c.beginPath(); c.arc(hx, hy, 12, 0, Math.PI * 2); c.stroke();
+          c.fillStyle = `rgba(255,71,94,${glow})`;
+          c.beginPath(); c.arc(hx, hy, 4, 0, Math.PI * 2); c.fill();
+        }
+      });
+      c.fillStyle = '#7df5d2';
+      c.font = 'bold 11px monospace';
+      c.textAlign = 'center';
+      c.fillText('SONAR TAGS ENEMIES THROUGH WALLS', w / 2, 16);
+    } else if (tutIndex === 3) {
+      // Demo 4: Blackout, Stalker & Breaker restore
+      const phase = (sec * 0.4) % 1;
+      const blackout = phase < 0.72;
+      if (blackout) {
+        c.fillStyle = 'rgba(2,3,6,0.72)';
+        c.fillRect(0, 0, w, h);
+      } else {
+        c.fillStyle = 'rgba(247,200,106,0.22)';
+        c.fillRect(0, 0, w, h);
+      }
+      const px = 110 + (blackout ? phase * 185 : 185 * 0.72);
+      const py = h / 2;
+      meta.drawCharacter(c, px, py, 13, 0, skin, sec, false);
+      // Breaker Box
+      const bx = 335;
+      const by = h / 2;
+      const pulse = (Math.sin(sec * 10) + 1) * 0.5;
+      c.fillStyle = blackout ? '#f7c86a' : '#7df5d2';
+      c.fillRect(bx - 13, by - 13, 26, 26);
+      c.strokeStyle = `rgba(247,200,106,${0.4 + pulse * 0.6})`;
+      c.lineWidth = 2.5;
+      c.beginPath(); c.arc(bx, by, 18 + pulse * 10, 0, Math.PI * 2); c.stroke();
+      // Stalker chasing
+      if (blackout) {
+        const sx = 45 + phase * 145;
+        c.fillStyle = '#08080c';
+        c.beginPath(); c.arc(sx, py, 18, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = '#ff2240'; c.lineWidth = 2; c.stroke();
+        c.fillStyle = '#ff1e3c'; c.fillRect(sx - 6, py - 3, 4, 3); c.fillRect(sx + 2, py - 3, 4, 3);
+      }
+      c.fillStyle = blackout ? '#ff5d73' : '#7df5d2';
+      c.font = 'bold 11px monospace';
+      c.textAlign = 'center';
+      c.fillText(blackout ? 'BLACKOUT! REACH BREAKER [E]' : 'POWER RESTORED · +15 HP & +10 CR', w / 2, 18);
+    } else {
+      // Demo 5: Ichor, Medkit & orbiting mutation spikes
+      const px = w / 2;
+      const py = h / 2 + 4;
+      meta.drawCharacter(c, px, py, 14, sec * 0.7, skin, sec, false);
+      // Orbiting bone spikes
+      for (let i = 0; i < 4; i++) {
+        const a = sec * 3 + (i * Math.PI) / 2;
+        c.fillStyle = '#ffe5ea';
+        c.beginPath(); c.arc(px + Math.cos(a) * 34, py + Math.sin(a) * 34, 4.5, 0, Math.PI * 2); c.fill();
+      }
+      // Pulling Ichor shards
+      for (let i = 0; i < 4; i++) {
+        const p = (sec * 0.8 + i * 0.25) % 1;
+        const a = i * 1.6 + 0.4;
+        const d = 125 * (1 - p);
+        c.fillStyle = '#b47cff';
+        c.beginPath(); c.arc(px + Math.cos(a) * d, py + Math.sin(a) * d * 0.55, 5, 0, Math.PI * 2); c.fill();
+      }
+      // Glowing medkit
+      const mx = 340;
+      const my = h / 2 + Math.sin(sec * 3) * 4;
+      c.fillStyle = '#edf7f2';
+      c.fillRect(mx - 9, my - 8, 18, 16);
+      c.fillStyle = '#ff3b57';
+      c.fillRect(mx - 2, my - 5, 4, 10); c.fillRect(mx - 5, my - 2, 10, 4);
+      c.strokeStyle = '#5ef2a8'; c.lineWidth = 1.5;
+      c.beginPath(); c.arc(mx, my, 15, 0, Math.PI * 2); c.stroke();
+
+      c.fillStyle = '#f7c86a';
+      c.font = 'bold 11px monospace';
+      c.textAlign = 'center';
+      c.fillText('ICHOR · MEDKITS (+20 HP) · CREDITS', w / 2, 18);
+    }
+  }
+
   function loop(ts) {
     if (!lastTime) lastTime = ts;
     const dt = Math.min(0.05, (ts - lastTime) / 1000);
     lastTime = ts;
     update(dt);
     render();
+    renderTutorialDemo(ts * 0.001);
     requestAnimationFrame(loop);
   }
 
