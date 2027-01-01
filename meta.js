@@ -332,6 +332,64 @@
     return profile.missions.some((m) => !m.claimed && m.progress >= m.target);
   }
 
+  // Public Supabase Leaderboard config (anon/publishable key only; RLS allows select & insert)
+  const SUPABASE_URL = 'https://ukmzxtxaphzhgclrwifw.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_z0BoyA2dFAc-pDiCwftrIQ__bbIA1q_';
+
+  async function submitGlobalScore({ name, skin, mode, time, kills, corruption, victory }) {
+    try {
+      await fetch(`${SUPABASE_URL}/rest/v1/k26_leaderboard`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: SUPABASE_KEY,
+          Authorization: `Bearer ${SUPABASE_KEY}`,
+          Prefer: 'return=minimal',
+        },
+        body: JSON.stringify({
+          callsign: (name || 'GUARD-09').slice(0, 16),
+          skin,
+          mode,
+          time_sec: Math.max(0, Math.floor(time)),
+          kills: Math.max(0, Math.floor(kills)),
+          corruption: Math.max(0, Math.min(100, Math.round(corruption))),
+          victory: !!victory,
+        }),
+      });
+    } catch {
+      // Offline or blocked — local Record Book still saves the run
+    }
+  }
+
+  async function fetchGlobalLeaderboard() {
+    try {
+      const res = await fetch(
+        `${SUPABASE_URL}/rest/v1/k26_leaderboard?select=callsign,skin,mode,time_sec,kills,corruption,victory&order=time_sec.desc,kills.desc&limit=50`,
+        {
+          headers: {
+            apikey: SUPABASE_KEY,
+            Authorization: `Bearer ${SUPABASE_KEY}`,
+          },
+        }
+      );
+      if (!res.ok) return null;
+      const rows = await res.json();
+      return Array.isArray(rows)
+        ? rows.map((r) => ({
+            name: r.callsign,
+            skin: r.skin,
+            mode: r.mode,
+            time: r.time_sec,
+            kills: r.kills,
+            victory: r.victory,
+            isMe: r.callsign === profile.name,
+          }))
+        : null;
+    } catch {
+      return null;
+    }
+  }
+
   function recordRun({ time, kills, level, corruption, victory, blackoutsCleared, bossesKilled = 0, medkitsCollected = 0, mode = 'STANDARD', creditsEarned, xpEarned }) {
     profile.stats.runs++;
     if (victory) profile.stats.victories++;
@@ -356,6 +414,17 @@
       mode,
     });
     if (profile.history.length > 15) profile.history.length = 15;
+
+    // Submit score to live global Supabase leaderboard
+    submitGlobalScore({
+      name: profile.name,
+      skin: skin.name,
+      mode,
+      time,
+      kills,
+      corruption,
+      victory,
+    });
 
     const lvlInfo = addXpAndCredits(xpEarned, creditsEarned);
     const unlockedAch = updateMissionsAndAchievements({ time, kills, blackoutsCleared, bossesKilled, medkitsCollected });
@@ -483,6 +552,7 @@
     claimMission,
     hasClaimableMissions,
     getLeaderboard,
+    fetchGlobalLeaderboard,
     recordRun,
     drawCharacter,
     drawSkinPreview,

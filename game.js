@@ -1053,11 +1053,15 @@
     });
   }
 
-  function renderLeaderboard() {
-    const rows = meta.getLeaderboard();
+  async function renderLeaderboard() {
+    boardBody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#7df5d2;padding:18px;">Loading live global rankings...</td></tr>';
+    const globalRows = await meta.fetchGlobalLeaderboard();
+    const isGlobal = globalRows !== null;
+    const rows = isGlobal ? globalRows : meta.getLeaderboard();
+
     boardBody.innerHTML = '';
     if (!rows.length) {
-      boardBody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#7c918e;padding:18px;">No shifts recorded yet. Complete a shift to claim #1!</td></tr>';
+      boardBody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:#7c918e;padding:18px;">${isGlobal ? 'Global leaderboard is open! Finish a shift to claim #1 worldwide.' : 'Offline — complete a shift to save locally.'}</td></tr>`;
       return;
     }
     rows.forEach((r, idx) => {
