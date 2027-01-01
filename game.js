@@ -197,8 +197,7 @@
   }
 
   openTutorialBtn.addEventListener('click', () => {
-    window.soundEngine.init();
-    openTutorial(false);
+    startLiveTutorial();
   });
   closeTutorialBtn.addEventListener('click', () => finishTutorial(false));
   tutSkipBtn.addEventListener('click', () => finishTutorial(true));
@@ -871,7 +870,148 @@
     updateHUD();
   }
 
+  const tutLiveBanner = document.getElementById('tutLiveBanner');
+  const tutLiveStep = document.getElementById('tutLiveStep');
+  const tutLivePrompt = document.getElementById('tutLivePrompt');
+  const tutLiveHint = document.getElementById('tutLiveHint');
+  const tutLiveFill = document.getElementById('tutLiveFill');
+  const tutLiveSkipBtn = document.getElementById('tutLiveSkipBtn');
+
+  let liveTutorial = false;
+  let liveTutStage = 0; // 0: move, 1: burn dummy, 2: sonar, 3: breaker, 4: pickup
+  let liveTutMoved = 0;
+  let liveTutSonarUsed = false;
+  let liveTutBreakerDone = false;
+  let liveTutPicked = 0;
+
+  function updateLiveTutBanner() {
+    if (!liveTutorial) {
+      tutLiveBanner.classList.add('hidden');
+      return;
+    }
+    tutLiveBanner.classList.remove('hidden');
+    tutLiveStep.textContent = `TRAINING ${Math.min(5, liveTutStage + 1)} / 5`;
+    if (liveTutStage === 0) {
+      tutLivePrompt.textContent = 'MOVE AROUND';
+      tutLiveHint.textContent = touchActive ? 'Drag LEFT THUMBSTICK' : 'Press WASD / Arrow Keys';
+      tutLiveFill.style.width = Math.min(100, (liveTutMoved / 120) * 100) + '%';
+    } else if (liveTutStage === 1) {
+      tutLivePrompt.textContent = 'BURN THE HORROR';
+      tutLiveHint.textContent = touchActive ? 'Aim RIGHT THUMBSTICK at the target' : 'Aim MOUSE Flashlight at the target';
+      const e = enemies[0];
+      const pct = e ? Math.max(0, (1 - e.hp / e.maxHp) * 100) : 100;
+      tutLiveFill.style.width = pct + '%';
+    } else if (liveTutStage === 2) {
+      tutLivePrompt.textContent = 'SEND SONAR PING';
+      tutLiveHint.textContent = touchActive ? 'Tap SONAR button' : 'Press SPACEBAR';
+      tutLiveFill.style.width = liveTutSonarUsed ? '100%' : '10%';
+    } else if (liveTutStage === 3) {
+      tutLivePrompt.textContent = 'FLIP THE BREAKER';
+      tutLiveHint.textContent = touchActive ? 'Walk to yellow box & tap BREAKER' : 'Walk to yellow box & press E';
+      tutLiveFill.style.width = liveTutBreakerDone ? '100%' : '20%';
+    } else {
+      tutLivePrompt.textContent = 'GRAB ICHOR & MEDKIT';
+      tutLiveHint.textContent = 'Walk over the glowing pickups';
+      tutLiveFill.style.width = Math.min(100, (liveTutPicked / 2) * 100) + '%';
+    }
+  }
+
+  function advanceLiveTut(stage) {
+    liveTutStage = stage;
+    window.soundEngine.playPickup(true);
+    if (stage === 1) {
+      enemies = [{
+        id: nextEnemyId++,
+        type: 'crawler',
+        x: player.x + 150,
+        y: player.y,
+        hp: 45,
+        maxHp: 45,
+        speed: 0,
+        r: 16,
+        dmg: 0,
+        xp: 0,
+        color: '#89a894',
+        burnTimer: 0,
+        sonarTimer: 6,
+        stun: 0,
+        slow: 0,
+        hitFlash: 0,
+      }];
+      addFloatingText(player.x + 150, player.y - 26, 'SHINE LIGHT HERE', '#ffe066');
+    } else if (stage === 2) {
+      addFloatingText(player.x, player.y - 30, 'GOOD! NOW PRESS SONAR', '#7df5d2');
+    } else if (stage === 3) {
+      isBlackout = true;
+      blackoutTimer = 99;
+      activeBreakerIdx = 0;
+      const b = breakers[0];
+      b.x = Math.floor((player.x + 130) / TILE);
+      b.y = Math.floor(player.y / TILE);
+      b.wx = b.x * TILE + TILE / 2;
+      b.wy = b.y * TILE + TILE / 2;
+      if (isSolidTile(b.x, b.y, false)) {
+        b.x = Math.floor(player.x / TILE);
+        b.y = Math.floor(player.y / TILE) - 1;
+        b.wx = b.x * TILE + TILE / 2;
+        b.wy = b.y * TILE + TILE / 2;
+      }
+      breakers.forEach((br, idx) => (br.active = idx === 0));
+      addFloatingText(b.wx, b.wy - 28, 'HIT BREAKER [E]', '#f7c86a');
+    } else if (stage === 4) {
+      isBlackout = false;
+      breakers.forEach((br) => (br.active = false));
+      activeBreakerIdx = -1;
+      ichorDrops.push({ x: player.x + 70, y: player.y - 20, val: 5, r: 7, phase: 0 });
+      medkits.push({ x: player.x + 70, y: player.y + 30, r: 10, phase: 0 });
+      player.hp = Math.max(60, player.hp - 25);
+      addFloatingText(player.x + 70, player.y - 42, 'COLLECT BOTH', '#5ef2a8');
+    } else if (stage >= 5) {
+      liveTutorial = false;
+      tutLiveBanner.classList.add('hidden');
+      try { localStorage.setItem(TUTORIAL_KEY, '1'); } catch {}
+      addFloatingText(player.x, player.y - 34, 'TRAINING COMPLETE!', '#7df5d2');
+      window.soundEngine.playLevelUp();
+      setTimeout(() => launchShift(), 700);
+      return;
+    }
+    updateLiveTutBanner();
+  }
+
+  function startLiveTutorial() {
+    window.soundEngine.init();
+    tryLockLandscape();
+    resetGame();
+    resetSticks();
+    liveTutorial = true;
+    liveTutStage = 0;
+    liveTutMoved = 0;
+    liveTutSonarUsed = false;
+    liveTutBreakerDone = false;
+    liveTutPicked = 0;
+    enemies = [];
+    ichorDrops = [];
+    medkits = [];
+    titleScreen.classList.add('hidden');
+    endScreen.classList.add('hidden');
+    levelUpScreen.classList.add('hidden');
+    tutorialScreen.classList.add('hidden');
+    hud.classList.remove('hidden');
+    if (touchActive) touchControls.classList.remove('hidden');
+    gameState = 'playing';
+    updateLiveTutBanner();
+  }
+
+  tutLiveSkipBtn.addEventListener('click', () => {
+    liveTutorial = false;
+    tutLiveBanner.classList.add('hidden');
+    try { localStorage.setItem(TUTORIAL_KEY, '1'); } catch {}
+    launchShift();
+  });
+
   function launchShift() {
+    liveTutorial = false;
+    tutLiveBanner.classList.add('hidden');
     window.soundEngine.init();
     tryLockLandscape();
     resetGame();
@@ -890,7 +1030,7 @@
     let seen = false;
     try { seen = localStorage.getItem(TUTORIAL_KEY) === '1'; } catch {}
     if (!seen && gameState === 'title') {
-      openTutorial(true);
+      startLiveTutorial();
       return;
     }
     launchShift();
@@ -1443,6 +1583,10 @@
     if (!free) player.sonarCd = getSonarCooldown();
     window.soundEngine.playSonar(lungLv > 0);
     cam.shake = Math.max(cam.shake, lungLv > 0 ? 7 : 2.5);
+    if (liveTutorial && liveTutStage === 2) {
+      liveTutSonarUsed = true;
+      advanceLiveTut(3);
+    }
   }
 
   function interact() {
@@ -1544,6 +1688,11 @@
     cam.shake = 14;
 
     if (fromBreaker) {
+      if (liveTutorial && liveTutStage === 3) {
+        liveTutBreakerDone = true;
+        advanceLiveTut(4);
+        return;
+      }
       runCredits += 10;
       runXp += 50;
       runBlackouts++;
@@ -1839,24 +1988,26 @@
     }
 
     elapsed += dt;
-    if (currentMode !== 'ENDLESS' && elapsed >= WIN_TIME) {
+    if (!liveTutorial && currentMode !== 'ENDLESS' && elapsed >= WIN_TIME) {
       endGame(true);
       return;
     }
 
     // Boss Horror spawn schedule (02:30, 05:00, 07:30, ...)
-    if (!boss && elapsed >= nextBossAt) {
+    if (!liveTutorial && !boss && elapsed >= nextBossAt) {
       nextBossAt += 150;
       spawnBoss();
     }
 
     // Blackout scheduling
-    if (!isBlackout && elapsed >= nextBlackoutAt) {
-      tripBlackout();
-    } else if (isBlackout) {
-      blackoutTimer -= dt;
-      if (blackoutTimer <= 0) {
-        restorePower(false);
+    if (!liveTutorial) {
+      if (!isBlackout && elapsed >= nextBlackoutAt) {
+        tripBlackout();
+      } else if (isBlackout) {
+        blackoutTimer -= dt;
+        if (blackoutTimer <= 0) {
+          restorePower(false);
+        }
       }
     }
 
@@ -1918,6 +2069,17 @@
     }
     const moveSpd = player.speed * (1 + (player.gear.bloodrush || 0) * 0.18);
     moveWithCollisions(player, ix * moveSpd * dt, iy * moveSpd * dt, false);
+
+    if (liveTutorial) {
+      const movedNow = Math.hypot(ix, iy) * moveSpd * dt;
+      if (liveTutStage === 0) {
+        liveTutMoved += movedNow;
+        if (liveTutMoved >= 120) advanceLiveTut(1);
+      } else if (liveTutStage === 1 && enemies.length === 0) {
+        advanceLiveTut(2);
+      }
+      updateLiveTutBanner();
+    }
 
     // Water puddle splash sound-aggro!
     rippleTimer -= dt;
@@ -2287,14 +2449,16 @@
     }
 
     // Enemy spawning
-    spawnTimer -= dt;
-    if (spawnTimer <= 0) {
-      const dm = getDiffMultipliers();
-      const rate = Math.max(0.26, (1.35 - elapsed * 0.002 - player.corruption * 0.004) * dm.spawn);
-      spawnTimer = rate;
-      const batch = elapsed > 120 ? 3 : elapsed > 45 ? 2 : 1;
-      for (let i = 0; i < batch; i++) {
-        if (enemies.length < 110) spawnEnemy();
+    if (!liveTutorial) {
+      spawnTimer -= dt;
+      if (spawnTimer <= 0) {
+        const dm = getDiffMultipliers();
+        const rate = Math.max(0.26, (1.35 - elapsed * 0.002 - player.corruption * 0.004) * dm.spawn);
+        spawnTimer = rate;
+        const batch = elapsed > 120 ? 3 : elapsed > 45 ? 2 : 1;
+        for (let i = 0; i < batch; i++) {
+          if (enemies.length < 110) spawnEnemy();
+        }
       }
     }
 
@@ -2398,7 +2562,10 @@
         player.xp += d.val;
         window.soundEngine.playPickup(d.val >= 10);
         ichorDrops.splice(i, 1);
-        if (player.xp >= player.xpNext) {
+        if (liveTutorial && liveTutStage === 4) {
+          liveTutPicked++;
+          if (liveTutPicked >= 2) { advanceLiveTut(5); return; }
+        } else if (player.xp >= player.xpNext) {
           player.xp -= player.xpNext;
           player.level++;
           player.xpNext = Math.round(player.xpNext * 1.38 + 10);
@@ -2431,6 +2598,10 @@
           addFloatingText(m.x, m.y - 16, `+${Math.ceil(healed)} HP`, '#5ef2a8');
           for (let j = 0; j < 10; j++) spawnParticle(m.x, m.y, '#5ef2a8', 3, 95, 0.45);
           medkits.splice(i, 1);
+          if (liveTutorial && liveTutStage === 4) {
+            liveTutPicked++;
+            if (liveTutPicked >= 2) { advanceLiveTut(5); return; }
+          }
         }
       }
     }
