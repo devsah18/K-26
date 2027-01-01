@@ -1861,3 +1861,68 @@ body.is-touch .gear-strip {
 .hud-icon-btn:hover {
   border-color: var(--accent);
 }
+
+/* Cinematic Splash Intro (MADE BY DEV-26) */
+.splash-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: #030507;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 1;
+  transition: opacity 0.6s ease;
+}
+
+.splash-intro.fade-out {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.splash-content {
+  text-align: center;
+  animation: splashIn 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.splash-small {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.42em;
+  color: var(--accent);
+  opacity: 0.85;
+  margin-bottom: 8px;
+}
+
+.splash-brand {
+  font-size: clamp(42px, 9vw, 76px);
+  font-weight: 900;
+  letter-spacing: 0.18em;
+  color: #eef5f4;
+  text-shadow: 0 0 30px rgba(255, 255, 255, 0.18);
+  line-height: 1;
+}
+
+.splash-brand span {
+  color: var(--crimson);
+  text-shadow: 0 0 28px rgba(255, 71, 94, 0.65);
+}
+
+.splash-line {
+  width: 0;
+  height: 2px;
+  margin: 16px auto 0;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  animation: splashLine 1.5s ease 0.25s forwards;
+}
+
+@keyframes splashIn {
+  from { opacity: 0; transform: scale(0.94) translateY(8px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes splashLine {
+  from { width: 0; opacity: 0; }
+  to   { width: 200px; opacity: 1; }
+}

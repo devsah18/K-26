@@ -3342,6 +3342,19 @@
     requestAnimationFrame(loop);
   }
 
+  // Splash Intro (MADE BY DEV-26)
+  const splashIntro = document.getElementById('splashIntro');
+  if (splashIntro) {
+    const dismissSplash = () => {
+      if (splashIntro.classList.contains('fade-out')) return;
+      splashIntro.classList.add('fade-out');
+      setTimeout(() => splashIntro.remove(), 650);
+    };
+    splashIntro.addEventListener('click', dismissSplash);
+    splashIntro.addEventListener('touchstart', dismissSplash, { passive: true });
+    setTimeout(dismissSplash, 2200);
+  }
+
   // Initial background map preview behind title screen
   buildMap();
   cam.x = 13.5 * TILE - width / 2;
