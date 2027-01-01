@@ -253,35 +253,10 @@
   const touchInteractBtn = document.getElementById('touchInteractBtn');
   const dismissRotateBtn = document.getElementById('dismissRotateBtn');
   const forceLandscapeBtn = document.getElementById('forceLandscapeBtn');
+  const rotatePrompt = document.getElementById('rotatePrompt');
 
-  if (forceLandscapeBtn) {
-    forceLandscapeBtn.addEventListener('click', () => {
-      enableTouchMode();
-      const el = document.documentElement;
-      const lock = () => {
-        if (screen.orientation && typeof screen.orientation.lock === 'function') {
-          screen.orientation.lock('landscape').catch(() => {});
-        }
-      };
-      if (el.requestFullscreen && !document.fullscreenElement) {
-        el.requestFullscreen().then(lock).catch(lock);
-      } else if (el.webkitRequestFullscreen && !document.webkitFullscreenElement) {
-        try { el.webkitRequestFullscreen(); } catch {}
-        lock();
-      } else {
-        lock();
-      }
-    });
-  }
-
-  if (dismissRotateBtn) {
-    dismissRotateBtn.addEventListener('click', () => {
-      document.body.classList.add('allow-portrait');
-    });
-  }
-
-  function tryLockLandscape() {
-    if (!touchActive && window.innerWidth > 900) return;
+  function enterLandscapeFullscreen() {
+    enableTouchMode();
     const el = document.documentElement;
     const lock = () => {
       if (screen.orientation && typeof screen.orientation.lock === 'function') {
@@ -296,6 +271,32 @@
     } else {
       lock();
     }
+  }
+
+  if (forceLandscapeBtn) {
+    forceLandscapeBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      enterLandscapeFullscreen();
+    });
+  }
+
+  if (rotatePrompt) {
+    rotatePrompt.addEventListener('click', (e) => {
+      if (e.target === dismissRotateBtn) return;
+      enterLandscapeFullscreen();
+    });
+  }
+
+  if (dismissRotateBtn) {
+    dismissRotateBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      document.body.classList.add('allow-portrait');
+    });
+  }
+
+  function tryLockLandscape() {
+    if (!touchActive && window.innerWidth > 900) return;
+    enterLandscapeFullscreen();
   }
 
   const isTouchDevice =
