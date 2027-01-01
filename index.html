@@ -6,6 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#050709" />
+  <link rel="manifest" href="manifest.json" />
   <title>K-26</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
@@ -116,6 +117,16 @@
         <div><span>CORRUPTION</span><strong id="endCorr">0%</strong></div>
       </div>
       <button id="restartBtn" class="btn-primary">CLOCK IN AGAIN</button>
+    </div>
+  </div>
+
+  <!-- Rotate Device Overlay (mobile portrait) -->
+  <div id="rotatePrompt" class="rotate-prompt">
+    <div class="rotate-card">
+      <div class="rotate-icon">📱</div>
+      <h2>ROTATE TO LANDSCAPE</h2>
+      <p>K-26 is designed to be played horizontally on mobile for better visibility and thumbstick room.</p>
+      <button id="dismissRotateBtn" type="button" class="btn-ghost">Play in portrait anyway</button>
     </div>
   </div>
 

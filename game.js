@@ -43,6 +43,28 @@
   const aimKnob = document.getElementById('aimKnob');
   const touchSonarBtn = document.getElementById('touchSonarBtn');
   const touchInteractBtn = document.getElementById('touchInteractBtn');
+  const dismissRotateBtn = document.getElementById('dismissRotateBtn');
+
+  if (dismissRotateBtn) {
+    dismissRotateBtn.addEventListener('click', () => {
+      document.body.classList.add('allow-portrait');
+    });
+  }
+
+  function tryLockLandscape() {
+    if (!touchActive) return;
+    const el = document.documentElement;
+    const lock = () => {
+      if (screen.orientation && typeof screen.orientation.lock === 'function') {
+        screen.orientation.lock('landscape').catch(() => {});
+      }
+    };
+    if (el.requestFullscreen && !document.fullscreenElement) {
+      el.requestFullscreen().then(lock).catch(lock);
+    } else {
+      lock();
+    }
+  }
 
   const isTouchDevice =
     window.matchMedia('(pointer: coarse)').matches ||
@@ -456,6 +478,7 @@
 
   function startGame() {
     window.soundEngine.init();
+    tryLockLandscape();
     resetGame();
     resetSticks();
     titleScreen.classList.add('hidden');

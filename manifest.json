@@ -1,0 +1,10 @@
+{
+  "name": "K-26",
+  "short_name": "K-26",
+  "description": "A top-down 2D horror survivors-like set in a flooded, pitch-black quarantine complex.",
+  "start_url": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#050709",
+  "theme_color": "#050709"
+}
