@@ -1,0 +1,58 @@
+name: Build Standalone Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Bundle K-26 into www/
+        run: npm run build:www
+
+      - name: Generate native Android project with Capacitor
+        run: |
+          npx cap add android
+          npx cap sync android
+
+      - name: Lock native orientation to landscape & apply K-26 icon
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          sed -i 's/<activity/<activity android:screenOrientation="sensorLandscape"/g' "$MANIFEST"
+          for dir in android/app/src/main/res/mipmap-*; do
+            cp icon-512.png "$dir/ic_launcher.png"
+            cp icon-512.png "$dir/ic_launcher_round.png"
+            cp icon-512.png "$dir/ic_launcher_foreground.png"
+          done
+
+      - name: Build standalone APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Upload K-26.apk artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: K-26-standalone-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30

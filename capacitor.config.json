@@ -1,0 +1,11 @@
+{
+  "appId": "com.dev26.k26",
+  "appName": "K-26",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "backgroundColor": "#050709",
+  "android": {
+    "backgroundColor": "#050709",
+    "allowMixedContent": false
+  }
+}
