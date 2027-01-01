@@ -111,6 +111,19 @@
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
+  const LORE_NOTES = [
+    { id: 'log_01', title: 'LOG #01 — First Leak',       text: 'Basement valves burst at 02:14. Black ichor seeped up through the chapel floor drains.' },
+    { id: 'log_02', title: 'LOG #02 — Light Burns',      text: 'The things recoil from halogen bulbs. Standard night-shift torches actually sear their tissue.' },
+    { id: 'log_03', title: 'LOG #03 — Sonar Echo',       text: 'Motion pingers show their silhouettes right through concrete. Never walk a blind corner.' },
+    { id: 'log_04', title: 'LOG #04 — The Stalker',      text: 'When the breaker trips, it wakes. Do not fight it—restore power to force it back.' },
+    { id: 'log_05', title: 'LOG #05 — Ichor Mutations',  text: 'Guards who touched the shard grew stronger—and started hearing whispers through the walls.' },
+    { id: 'log_06', title: 'LOG #06 — The Welder',       text: 'Chief Foreman disappeared in Boiler 4. We heard his torch firing blindly in the dark.' },
+    { id: 'log_07', title: 'LOG #07 — Drowned Matron',   text: 'She stays inside the flooded wing. Every ripple brings more crawlers out of the grates.' },
+    { id: 'log_08', title: 'LOG #08 — Mimic Units',      text: 'Twice now a glowing breaker box wasn’t a breaker. Check your radar before touching one.' },
+    { id: 'log_09', title: 'LOG #09 — Shadow Dashers',   text: 'If you blink or turn your beam away, they move three times faster. Keep them pinned.' },
+    { id: 'log_10', title: 'LOG #10 — Project K-26',     text: 'Sector 09 was never a hospital. It was a lockbox. You are the last shift keeping it shut.' },
+  ];
+
   function defaultProfile() {
     return {
       name: 'GUARD-09',
@@ -125,6 +138,8 @@
       missionDate: '',
       missions: [],
       achievements: [],
+      lore: [],
+      lastFreeCapsuleDate: '',
       stats: {
         runs: 0,
         victories: 0,
@@ -151,6 +166,8 @@
         lab: parsed.lab || {},
         missions: Array.isArray(parsed.missions) ? parsed.missions : [],
         achievements: Array.isArray(parsed.achievements) ? parsed.achievements : [],
+        lore: Array.isArray(parsed.lore) ? parsed.lore : [],
+        lastFreeCapsuleDate: parsed.lastFreeCapsuleDate || '',
         stats: { ...defaultProfile().stats, ...(parsed.stats || {}) },
         ownedSkins: Array.isArray(parsed.ownedSkins) && parsed.ownedSkins.length ? parsed.ownedSkins : ['night_guard'],
         history: Array.isArray(parsed.history) ? parsed.history : [],
@@ -707,12 +724,57 @@
     drawCharacter(c, cx, cy, 17, 0, skin, 0, false);
   }
 
+  function unlockNextLore() {
+    const remaining = LORE_NOTES.filter((n) => !profile.lore.includes(n.id));
+    if (!remaining.length) return null;
+    const note = remaining[0];
+    profile.lore.push(note.id);
+    addXpAndCredits(35, 12);
+    return note;
+  }
+
+  function hasFreeCapsule() {
+    return profile.lastFreeCapsuleDate !== todayStr();
+  }
+
+  function openSupplyCapsule() {
+    const isFree = hasFreeCapsule();
+    if (!isFree && profile.credits < 50) {
+      return { ok: false, msg: 'Need 50 CR (or wait for tomorrow’s free drop).' };
+    }
+    if (isFree) {
+      profile.lastFreeCapsuleDate = todayStr();
+    } else {
+      profile.credits -= 50;
+    }
+
+    const roll = Math.random();
+    const eligibleSkins = SKINS.filter(
+      (s) => !profile.ownedSkins.includes(s.id) && ['common', 'uncommon', 'rare'].includes(s.rarity)
+    );
+    if (roll < 0.2 && eligibleSkins.length) {
+      const won = eligibleSkins[Math.floor(Math.random() * eligibleSkins.length)];
+      profile.ownedSkins.push(won.id);
+      saveProfile();
+      return { ok: true, kind: 'skin', skin: won, free: isFree, label: `NEW SKIN: ${won.name} (${RARITIES[won.rarity].label})!` };
+    }
+    if (roll < 0.62) {
+      const cr = [30, 45, 65, 90, 120][Math.floor(Math.random() * 5)];
+      addXpAndCredits(0, cr);
+      return { ok: true, kind: 'credits', amount: cr, free: isFree, label: `+${cr} CREDITS!` };
+    }
+    const xp = [75, 110, 150, 200][Math.floor(Math.random() * 4)];
+    const lvlInfo = addXpAndCredits(xp, 0);
+    return { ok: true, kind: 'xp', amount: xp, levelsGained: lvlInfo.levelsGained, free: isFree, label: `+${xp} ACCOUNT XP!` };
+  }
+
   window.k26Meta = {
     RARITIES,
     SKINS,
     DAILY_REWARDS,
     LAB_PERKS,
     ACHIEVEMENTS,
+    LORE_NOTES,
     getProfile: () => profile,
     getSkin,
     xpForNextLevel,
@@ -726,6 +788,9 @@
     ensureDailyMissions,
     claimMission,
     hasClaimableMissions,
+    unlockNextLore,
+    hasFreeCapsule,
+    openSupplyCapsule,
     getLeaderboard,
     fetchGlobalLeaderboard,
     getSyncCode,

@@ -163,6 +163,8 @@
             <button type="button" class="mode-pill active" data-mode="STANDARD">STANDARD</button>
             <button type="button" class="mode-pill" data-mode="HARDCORE">HARDCORE · 1.5×</button>
             <button type="button" class="mode-pill" data-mode="ENDLESS">ENDLESS · 1.2×</button>
+            <button type="button" class="mode-pill" data-mode="BOSS_RUSH">BOSS RUSH · 1.6×</button>
+            <button type="button" class="mode-pill" data-mode="BLACKOUT">BLACKOUT · 2.0×</button>
           </div>
           <div id="stdDiffRow" class="diff-row">
             <button type="button" class="diff-pill" data-diff="EASY">EASY · 0.8×</button>
@@ -177,6 +179,7 @@
               <button id="openMissionsBtn" type="button" class="btn-meta">🎯 MISSIONS <span id="missionDot" class="notify-dot hidden"></span></button>
               <button id="openLockerBtn" type="button" class="btn-meta">🧥 LOCKER (30)</button>
               <button id="openLabBtn" type="button" class="btn-meta">🧪 LAB</button>
+              <button id="openCapsuleBtn" type="button" class="btn-meta">🎲 DROP</button>
               <button id="openRecordsBtn" type="button" class="btn-meta">📒 RECORDS</button>
               <button id="openSyncBtn" type="button" class="btn-meta">☁️ SYNC</button>
               <button id="openTutorialBtn" type="button" class="btn-meta">❓ GUIDE</button>
@@ -274,6 +277,7 @@
       <div class="rarity-tabs" style="margin:6px 0 10px;">
         <button id="recTabHistory" type="button" class="rarity-tab active">MY SHIFTS</button>
         <button id="recTabBoard" type="button" class="rarity-tab">LEADERBOARD</button>
+        <button id="recTabLore" type="button" class="rarity-tab">LORE (0/10)</button>
       </div>
       <div id="historyWrap" class="history-wrap">
         <table class="history-table">
@@ -306,6 +310,24 @@
           <tbody id="boardBody"></tbody>
         </table>
       </div>
+      <div id="loreWrap" class="history-wrap hidden" style="padding:10px;"></div>
+    </div>
+  </div>
+
+  <!-- Mystery Supply Capsule Modal -->
+  <div id="capsuleScreen" class="overlay hidden">
+    <div class="panel end-panel" style="max-width:440px;">
+      <div class="meta-header">
+        <div>
+          <div class="badge" style="margin-bottom:4px;">MYSTERY SUPPLY DROP</div>
+          <h2 class="modal-title" style="margin-bottom:0;">SUPPLY CAPSULE</h2>
+        </div>
+        <button id="closeCapsuleBtn" type="button" class="btn-close">✕</button>
+      </div>
+      <div style="font-size:58px;margin:18px 0 8px;">🎁</div>
+      <p class="modal-sub" style="margin-bottom:14px;">Roll for bonus Credits, Account XP, or a random <strong>Common–Rare</strong> skin!</p>
+      <div id="capsuleResultText" class="locker-toast" style="font-size:15px;min-height:26px;margin-bottom:12px;"></div>
+      <button id="spinCapsuleBtn" type="button" class="btn-primary" style="width:100%;">OPEN FREE DAILY DROP</button>
     </div>
   </div>
 

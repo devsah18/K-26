@@ -116,9 +116,16 @@
 
   const recTabHistory = document.getElementById('recTabHistory');
   const recTabBoard = document.getElementById('recTabBoard');
+  const recTabLore = document.getElementById('recTabLore');
   const historyWrap = document.getElementById('historyWrap');
   const boardWrap = document.getElementById('boardWrap');
+  const loreWrap = document.getElementById('loreWrap');
   const boardBody = document.getElementById('boardBody');
+  const openCapsuleBtn = document.getElementById('openCapsuleBtn');
+  const capsuleScreen = document.getElementById('capsuleScreen');
+  const closeCapsuleBtn = document.getElementById('closeCapsuleBtn');
+  const spinCapsuleBtn = document.getElementById('spinCapsuleBtn');
+  const capsuleResultText = document.getElementById('capsuleResultText');
   const modePills = document.querySelectorAll('.mode-pill');
   const stdDiffRow = document.getElementById('stdDiffRow');
   const diffPills = document.querySelectorAll('.diff-pill');
@@ -404,6 +411,9 @@
   let bossProjectiles = [];
   let mimicBreaker = null;
   let supplyCrate = null;
+  let lorePickup = null;
+  let evoSolar = false;
+  let evoStorm = false;
   let spores = [];
   let hitstopTimer = 0;
   let lastShareText = '';
@@ -984,6 +994,29 @@
     hitstopTimer = 0;
     const cpos = findOpenSpawnNear(player.x, player.y, 380, 720);
     supplyCrate = { x: cpos.x, y: cpos.y, opened: false, phase: 0 };
+    const remainingLore = meta.LORE_NOTES.filter((n) => !(meta.getProfile().lore || []).includes(n.id));
+    if (remainingLore.length) {
+      const lpos = findOpenSpawnNear(player.x, player.y, 260, 620);
+      lorePickup = { x: lpos.x, y: lpos.y, collected: false };
+    } else {
+      lorePickup = null;
+    }
+    evoSolar = false;
+    evoStorm = false;
+    if (currentMode === 'BOSS_RUSH') {
+      player.gear.beam = 3;
+      player.gear.taser = 2;
+      player.gear.beacon = 1;
+      nextBossAt = 4;
+    } else {
+      nextBossAt = 150;
+    }
+    if (currentMode === 'BLACKOUT') {
+      isBlackout = true;
+      blackoutTimer = 9999;
+      const sp = findOpenSpawnNear(player.x, player.y, 380, 560);
+      stalker = { x: sp.x, y: sp.y, r: 22, speed: 158, sonarTimer: 2.5 };
+    }
     spores = Array.from({ length: 28 }, () => ({
       x: Math.random() * MAP_W * TILE,
       y: Math.random() * MAP_H * TILE,
@@ -1046,6 +1079,19 @@
     }
 
     updateGearStrip();
+    // Weapon Evolutions / Synergies!
+    if (!evoSolar && (player.gear.beam || 0) >= 4 && (player.gear.beacon || 0) >= 2) {
+      evoSolar = true;
+      window.soundEngine.playLevelUp();
+      globalStrobe = 0.7;
+      addFloatingText(player.x, player.y - 46, 'EVOLVED: ☀️ SOLAR ARRAY!', '#ffe066');
+    }
+    if (!evoStorm && (player.gear.taser || 0) >= 3 && (player.gear.sonar || 0) >= 2) {
+      evoStorm = true;
+      window.soundEngine.playLevelUp();
+      globalStrobe = 0.6;
+      addFloatingText(player.x, player.y - 46, 'EVOLVED: ⛈️ STORM COIL!', '#6ef7ff');
+    }
     updateHUD();
   }
 
@@ -1247,10 +1293,13 @@
 
   function getModeLabel() {
     if (currentMode === 'STANDARD') return `STD · ${stdDifficulty}`;
+    if (currentMode === 'BOSS_RUSH') return 'BOSS RUSH';
     return currentMode;
   }
 
   function getDiffMultipliers() {
+    if (currentMode === 'BLACKOUT') return { hp: 1.25, spd: 1.15, dmg: 1.25, reward: 2.0, spawn: 0.9 };
+    if (currentMode === 'BOSS_RUSH') return { hp: 1.15, spd: 1.1, dmg: 1.1, reward: 1.6, spawn: 1.4 };
     if (currentMode === 'HARDCORE') return { hp: 1.3, spd: 1.18, dmg: 1.25, reward: 1.5, spawn: 0.85 };
     if (currentMode === 'ENDLESS') return { hp: 1.05, spd: 1.05, dmg: 1.0, reward: 1.2, spawn: 0.92 };
     if (stdDifficulty === 'EASY') return { hp: 0.72, spd: 0.85, dmg: 0.7, reward: 0.8, spawn: 1.25 };
@@ -1414,19 +1463,67 @@
   });
   closeLabBtn.addEventListener('click', () => labScreen.classList.add('hidden'));
 
+  function renderLore() {
+    const p = meta.getProfile();
+    recTabLore.textContent = `LORE (${(p.lore || []).length}/10)`;
+    loreWrap.innerHTML = '';
+    meta.LORE_NOTES.forEach((n) => {
+      const unlocked = (p.lore || []).includes(n.id);
+      const div = document.createElement('div');
+      div.style.cssText = 'border:1px solid rgba(125,245,210,0.2);padding:9px 11px;margin-bottom:7px;background:rgba(10,16,22,0.88);' + (unlocked ? '' : 'opacity:0.5;');
+      div.innerHTML = `<div style="font-size:11px;font-weight:800;color:${unlocked ? '#f7c86a' : '#7c918e'};">${unlocked ? '📄 ' + n.title : '🔒 LOCKED SECTOR LOG'}</div><div style="font-size:11px;color:#cfe0de;margin-top:3px;">${unlocked ? n.text : 'Find glowing amber reports inside Sector 09.'}</div>`;
+      loreWrap.appendChild(div);
+    });
+  }
+
   recTabHistory.addEventListener('click', () => {
     recTabHistory.classList.add('active');
     recTabBoard.classList.remove('active');
+    recTabLore.classList.remove('active');
     historyWrap.classList.remove('hidden');
     boardWrap.classList.add('hidden');
+    loreWrap.classList.add('hidden');
   });
   recTabBoard.addEventListener('click', () => {
     recTabBoard.classList.add('active');
     recTabHistory.classList.remove('active');
+    recTabLore.classList.remove('active');
     boardWrap.classList.remove('hidden');
     historyWrap.classList.add('hidden');
+    loreWrap.classList.add('hidden');
     renderLeaderboard();
   });
+  recTabLore.addEventListener('click', () => {
+    recTabLore.classList.add('active');
+    recTabHistory.classList.remove('active');
+    recTabBoard.classList.remove('active');
+    loreWrap.classList.remove('hidden');
+    historyWrap.classList.add('hidden');
+    boardWrap.classList.add('hidden');
+    renderLore();
+  });
+
+  if (openCapsuleBtn) {
+    const syncCapsuleBtn = () => {
+      spinCapsuleBtn.textContent = meta.hasFreeCapsule() ? 'OPEN FREE DAILY DROP' : 'OPEN DROP (50 CR)';
+    };
+    openCapsuleBtn.addEventListener('click', () => {
+      window.soundEngine.init();
+      capsuleResultText.textContent = '';
+      syncCapsuleBtn();
+      capsuleScreen.classList.remove('hidden');
+    });
+    closeCapsuleBtn.addEventListener('click', () => capsuleScreen.classList.add('hidden'));
+    spinCapsuleBtn.addEventListener('click', () => {
+      const res = meta.openSupplyCapsule();
+      capsuleResultText.textContent = res.ok ? res.label : res.msg;
+      if (res.ok) {
+        window.soundEngine.playLevelUp();
+        syncProfileUI();
+      }
+      syncCapsuleBtn();
+    });
+  }
 
   callsignInput.addEventListener('input', () => {
     const clean = meta.setName(callsignInput.value);
@@ -1903,8 +2000,10 @@
     const t = elapsed;
     const roll = Math.random();
     let type = 'crawler';
-    if (t > 45 && roll > 0.78) type = 'leech';
-    else if (t > 20 && roll > 0.55) type = 'mannequin';
+    if (t > 65 && roll > 0.85) type = 'dasher';
+    else if (t > 45 && roll > 0.72) type = 'spitter';
+    else if (t > 35 && roll > 0.62) type = 'leech';
+    else if (t > 18 && roll > 0.48) type = 'mannequin';
 
     const dm = getDiffMultipliers();
     const diffScale = (1 + t / 210 + player.corruption * 0.008) * dm.hp;
@@ -1912,6 +2011,8 @@
       crawler: { hp: 36, speed: 92, r: 12, dmg: 10, xp: 6, color: '#89a894' },
       mannequin: { hp: 82, speed: 70, r: 15, dmg: 16, xp: 11, color: '#c8bfb0' },
       leech: { hp: 48, speed: 126, r: 11, dmg: 13, xp: 9, color: '#b05dff' },
+      spitter: { hp: 58, speed: 64, r: 13, dmg: 12, xp: 11, color: '#5eff8a' },
+      dasher: { hp: 62, speed: 118, r: 12, dmg: 15, xp: 12, color: '#38bdf8' },
     }[type];
 
     enemies.push({
@@ -2055,6 +2156,19 @@
       }
     }
     updateGearStrip();
+    // Weapon Evolutions / Synergies!
+    if (!evoSolar && (player.gear.beam || 0) >= 4 && (player.gear.beacon || 0) >= 2) {
+      evoSolar = true;
+      window.soundEngine.playLevelUp();
+      globalStrobe = 0.7;
+      addFloatingText(player.x, player.y - 46, 'EVOLVED: ☀️ SOLAR ARRAY!', '#ffe066');
+    }
+    if (!evoStorm && (player.gear.taser || 0) >= 3 && (player.gear.sonar || 0) >= 2) {
+      evoStorm = true;
+      window.soundEngine.playLevelUp();
+      globalStrobe = 0.6;
+      addFloatingText(player.x, player.y - 46, 'EVOLVED: ⛈️ STORM COIL!', '#6ef7ff');
+    }
     updateHUD();
   }
 
@@ -2175,14 +2289,14 @@
       return;
     }
 
-    // Boss Horror spawn schedule (02:30, 05:00, 07:30, ...)
+    // Boss Horror spawn schedule (02:30 normally, rapid back-to-back in BOSS RUSH!)
     if (!liveTutorial && !boss && elapsed >= nextBossAt) {
-      nextBossAt += 150;
+      nextBossAt += currentMode === 'BOSS_RUSH' ? 6 : 150;
       spawnBoss();
     }
 
-    // Blackout scheduling
-    if (!liveTutorial) {
+    // Blackout scheduling (permanent in BLACKOUT mode)
+    if (!liveTutorial && currentMode !== 'BLACKOUT') {
       if (!isBlackout && elapsed >= nextBlackoutAt) {
         tripBlackout();
       } else if (isBlackout) {
@@ -2349,11 +2463,11 @@
     player.eyeCd = Math.max(0, player.eyeCd - dt);
     player.spikeAngle += dt * 3.4;
 
-    // Auto-weapon logic
+    // Auto-weapon logic (boosted by Weapon Evolutions!)
     const beamLv = player.gear.beam || 1;
-    const beamRange = (255 + beamLv * 38) * (isBlackout ? 0.85 : 1);
-    const beamHalfAng = 0.34 + beamLv * 0.05;
-    const beamDps = (36 + beamLv * 18) * getDamageMult() * flickerMult;
+    const beamRange = (255 + beamLv * 38) * (evoSolar ? 1.32 : 1) * (isBlackout ? 0.85 : 1);
+    const beamHalfAng = (0.34 + beamLv * 0.05) * (evoSolar ? 1.25 : 1);
+    const beamDps = (36 + beamLv * 18) * (evoSolar ? 1.75 : 1) * getDamageMult() * flickerMult;
 
     // Flashlight burn (enemies + boss)
     for (const e of enemies) {
@@ -2464,16 +2578,16 @@
       }
     }
 
-    // Arc Taser
+    // Arc Taser (upgraded by STORM COIL evolution!)
     if (player.gear.taser && player.taserCd <= 0) {
       const lv = player.gear.taser;
-      const range = 250 + lv * 30;
+      const range = (250 + lv * 30) * (evoStorm ? 1.45 : 1);
       const targets = enemies
         .filter((e) => Math.hypot(e.x - player.x, e.y - player.y) < range && hasLineOfSight(player.x, player.y, e.x, e.y))
         .sort((a, b) => Math.hypot(a.x - player.x, a.y - player.y) - Math.hypot(b.x - player.x, b.y - player.y))
-        .slice(0, Math.min(3, lv));
+        .slice(0, evoStorm ? 5 : Math.min(3, lv));
       if (targets.length) {
-        player.taserCd = Math.max(0.45, 1.15 - lv * 0.14);
+        player.taserCd = Math.max(0.28, (1.15 - lv * 0.14) * (evoStorm ? 0.65 : 1));
         window.soundEngine.playTaser();
         let prevX = player.x;
         let prevY = player.y;
@@ -2664,6 +2778,23 @@
         const dist = Math.hypot(dx, dy) || 1;
         let spd = e.speed;
         if (e.type === 'leech' && isBlackout) spd *= 1.35;
+        if (e.type === 'dasher') {
+          // Freezes when lit by your beam, surges when you look away!
+          if (e.burnTimer > 0) spd *= 0.1;
+          else spd *= 1.95;
+        }
+        if (e.type === 'spitter') {
+          e.spitCd = (e.spitCd || 2.4) - dt;
+          if (dist < 260) spd = -spd * 0.35; // keep distance
+          if (e.spitCd <= 0 && dist < 360) {
+            e.spitCd = 3.0;
+            bossProjectiles.push({
+              x: e.x, y: e.y,
+              vx: (dx / dist) * 165, vy: (dy / dist) * 165,
+              life: 2.0, color: '#5eff8a', dmg: e.dmg,
+            });
+          }
+        }
         if (e.slow > 0) spd *= 0.48;
         moveWithCollisions(e, (dx / dist) * spd * dt, (dy / dist) * spd * dt, true);
 
@@ -2788,6 +2919,14 @@
           }
         }
       }
+    }
+
+    // Collectible Secret Lore Note pickup
+    if (lorePickup && !lorePickup.collected && Math.hypot(player.x - lorePickup.x, player.y - lorePickup.y) < player.r + 18) {
+      lorePickup.collected = true;
+      const note = meta.unlockNextLore();
+      window.soundEngine.playLevelUp();
+      addFloatingText(lorePickup.x, lorePickup.y - 22, note ? `📄 ${note.title} (+12 CR)` : 'LORE COLLECTED', '#f7c86a');
     }
 
     // Particles / effects cleanup
@@ -2982,6 +3121,19 @@
       ctx.strokeRect(supplyCrate.x - 14, supplyCrate.y - 12, 28, 24);
       ctx.fillStyle = '#f7c86a';
       ctx.fillRect(supplyCrate.x - 5, supplyCrate.y - 3, 10, 6);
+    }
+
+    // 5c. Secret Lore Note pickup
+    if (lorePickup && !lorePickup.collected) {
+      const bob = Math.sin(elapsed * 4) * 2.5;
+      ctx.fillStyle = '#fff3cf';
+      ctx.fillRect(lorePickup.x - 7, lorePickup.y - 9 + bob, 14, 18);
+      ctx.strokeStyle = '#f7c86a';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(lorePickup.x - 7, lorePickup.y - 9 + bob, 14, 18);
+      ctx.fillStyle = '#3a2d18';
+      ctx.fillRect(lorePickup.x - 4, lorePickup.y - 4 + bob, 8, 2);
+      ctx.fillRect(lorePickup.x - 4, lorePickup.y + bob, 8, 2);
     }
 
     // Bio-hazard drifting spores in Endless mode
@@ -3408,6 +3560,12 @@
       ctx.lineTo(cx - 3.5, cy);
       ctx.closePath();
       ctx.fill();
+    }
+
+    // Secret Lore Note (gold dot on radar)
+    if (lorePickup && !lorePickup.collected) {
+      ctx.fillStyle = '#fff3cf';
+      ctx.fillRect(lorePickup.x * sx - 2, lorePickup.y * sy - 2, 4, 4);
     }
 
     // Sonar-tagged enemies only (preserves horror suspense!)
