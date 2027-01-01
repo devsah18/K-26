@@ -2152,6 +2152,138 @@
     ctx.globalAlpha = 1;
 
     ctx.restore();
+
+    // 15. Diegetic Facility Radar / Minimap
+    if (gameState === 'playing' || gameState === 'levelup') {
+      renderMinimap();
+    }
+  }
+
+  function renderMinimap() {
+    const compact = width < 820 || height < 520;
+    const mw = compact ? 112 : 168;
+    const mh = Math.round(mw * (MAP_H / MAP_W));
+    const mx = compact ? 10 : width - mw - 22;
+    const my = compact ? 92 : 118;
+    const sx = mw / (MAP_W * TILE);
+    const sy = mh / (MAP_H * TILE);
+
+    ctx.save();
+    ctx.translate(mx, my);
+
+    // Backing panel
+    ctx.fillStyle = 'rgba(4, 8, 12, 0.84)';
+    ctx.fillRect(0, 0, mw, mh);
+
+    // Floor & walls
+    const tw = mw / MAP_W;
+    const th = mh / MAP_H;
+    for (let y = 0; y < MAP_H; y++) {
+      for (let x = 0; x < MAP_W; x++) {
+        const ch = RAW_MAP[y][x];
+        if (ch === '#') {
+          ctx.fillStyle = 'rgba(65, 92, 102, 0.72)';
+          ctx.fillRect(x * tw, y * th, tw + 0.4, th + 0.4);
+        } else if (ch === 'W') {
+          ctx.fillStyle = 'rgba(30, 95, 115, 0.45)';
+          ctx.fillRect(x * tw, y * th, tw + 0.4, th + 0.4);
+        }
+      }
+    }
+
+    // Doors
+    for (const d of doors) {
+      ctx.fillStyle = d.closed ? '#e9b872' : 'rgba(180, 140, 100, 0.32)';
+      ctx.fillRect(d.x * tw, d.y * th + th * 0.25, tw, th * 0.5);
+    }
+
+    // Breakers
+    for (const b of breakers) {
+      const bx = b.wx * sx;
+      const by = b.wy * sy;
+      if (b.active && isBlackout) {
+        const pulse = (Math.sin(elapsed * 9) + 1) * 0.5;
+        ctx.strokeStyle = `rgba(247, 200, 106, ${0.5 + pulse * 0.5})`;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(bx, by, 5 + pulse * 4, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#f7c86a';
+        ctx.fillRect(bx - 2.5, by - 2.5, 5, 5);
+      } else {
+        ctx.fillStyle = 'rgba(247, 200, 106, 0.48)';
+        ctx.fillRect(bx - 1.5, by - 1.5, 3, 3);
+      }
+    }
+
+    // Warning beacons
+    for (const b of beacons) {
+      ctx.fillStyle = '#ff9f43';
+      ctx.beginPath();
+      ctx.arc(b.x * sx, b.y * sy, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Medkits (green pulsing dots)
+    for (const m of medkits) {
+      const pulse = (Math.sin(elapsed * 5 + m.phase) + 1) * 0.5;
+      ctx.fillStyle = `rgba(94, 242, 168, ${0.65 + pulse * 0.35})`;
+      ctx.beginPath();
+      ctx.arc(m.x * sx, m.y * sy, compact ? 2 : 2.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Sonar-tagged enemies only (preserves horror suspense!)
+    for (const e of enemies) {
+      if (e.sonarTimer > 0) {
+        ctx.fillStyle = `rgba(255, 71, 94, ${Math.min(1, e.sonarTimer / 1.5)})`;
+        ctx.beginPath();
+        ctx.arc(e.x * sx, e.y * sy, 1.9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Blackout Stalker blip (when pinged or nearby)
+    if (stalker && player && (stalker.sonarTimer > 0 || Math.hypot(stalker.x - player.x, stalker.y - player.y) < 340)) {
+      const pulse = (Math.sin(elapsed * 12) + 1) * 0.5;
+      ctx.fillStyle = '#ff1e3c';
+      ctx.beginPath();
+      ctx.arc(stalker.x * sx, stalker.y * sy, 3 + pulse * 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Player + flashlight direction cone
+    if (player) {
+      const px = player.x * sx;
+      const py = player.y * sy;
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(player.angle);
+      ctx.fillStyle = 'rgba(125, 245, 210, 0.32)';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, compact ? 11 : 15, -0.45, 0.45);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(px, py, compact ? 2.4 : 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Border & tiny header label
+    ctx.strokeStyle = isBlackout ? 'rgba(255, 71, 94, 0.7)' : 'rgba(125, 245, 210, 0.42)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(0, 0, mw, mh);
+
+    ctx.fillStyle = isBlackout ? '#ff6b81' : 'rgba(125, 245, 210, 0.8)';
+    ctx.font = compact ? 'bold 8px monospace' : 'bold 9px monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText(isBlackout ? 'MAP · BLACKOUT' : 'SECTOR MAP', 4, mh + (compact ? 9 : 11));
+
+    ctx.restore();
   }
 
   function renderLighting(ox, oy) {
