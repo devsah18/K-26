@@ -66,6 +66,48 @@
     { day: 7, credits: 150, xp: 200 },
   ];
 
+  // Permanent Tech Lab Perks (Credits sink for real progression)
+  const LAB_PERKS = [
+    { id: 'hp',     name: 'Reinforced Vest',    icon: '🛡️', desc: '+12 Max HP per level',          max: 5, baseCost: 120, step: 90 },
+    { id: 'speed',  name: 'Combat Boots',       icon: '👢', desc: '+4% Move Speed per level',      max: 5, baseCost: 140, step: 110 },
+    { id: 'sonar',  name: 'Overclocked Sonar',  icon: '📡', desc: '-0.25s Sonar CD per level',     max: 5, baseCost: 160, step: 120 },
+    { id: 'beam',   name: 'High-Beam Battery',  icon: '🔋', desc: '+8% Flashlight DPS per level',  max: 5, baseCost: 180, step: 140 },
+    { id: 'hazard', name: 'Hazard Pay Contract',icon: '💼', desc: '+8% Credits Earned per level',  max: 5, baseCost: 220, step: 160 },
+  ];
+
+  const MISSION_POOL = [
+    { id: 'kills_60',    title: 'Clear the Hallway',    desc: 'Burn 60 horrors across your shifts',     stat: 'kills',     target: 60,  credits: 35, xp: 65 },
+    { id: 'kills_150',   title: 'Heavy Containment',    desc: 'Burn 150 horrors across your shifts',    stat: 'kills',     target: 150, credits: 65, xp: 120 },
+    { id: 'breaker_2',   title: 'Power Engineer',       desc: 'Restore 2 Breaker Boxes in blackouts',   stat: 'breakers',  target: 2,   credits: 45, xp: 80 },
+    { id: 'medkit_2',    title: 'Field Scavenger',      desc: 'Collect 2 First-Aid Medkits',            stat: 'medkits',   target: 2,   credits: 30, xp: 55 },
+    { id: 'boss_1',      title: 'Apex Hunter',          desc: 'Defeat 1 Boss Horror',                   stat: 'bosses',    target: 1,   credits: 70, xp: 130 },
+    { id: 'survive_180', title: 'Night Watch',          desc: 'Survive 03:00 in a single shift',        stat: 'bestTime',  target: 180, credits: 40, xp: 75 },
+    { id: 'runs_2',      title: 'Double Shift',         desc: 'Complete 2 shifts today',                stat: 'runs',      target: 2,   credits: 30, xp: 60 },
+  ];
+
+  const ACHIEVEMENTS = [
+    { id: 'first_shift',  name: 'Clocked In',         desc: 'Finish your first shift',               credits: 20,  xp: 40,  check: (p) => p.stats.runs >= 1 },
+    { id: 'kills_100',    name: 'Exterminator',       desc: 'Reach 100 best kills in one shift',     credits: 45,  xp: 80,  check: (p) => p.stats.bestKills >= 100 },
+    { id: 'kills_250',    name: 'Ward Cleaner',       desc: 'Reach 250 best kills in one shift',     credits: 90,  xp: 160, check: (p) => p.stats.bestKills >= 250 },
+    { id: 'breaker_5',    name: 'Grid Keeper',        desc: 'Restore 5 Breaker Boxes total',         credits: 50,  xp: 90,  check: (p) => p.stats.blackoutsCleared >= 5 },
+    { id: 'boss_1',       name: 'Boss Slayer',        desc: 'Defeat your first Boss Horror',         credits: 75,  xp: 140, check: (p) => (p.stats.bossesKilled || 0) >= 1 },
+    { id: 'boss_5',       name: 'Warden Breaker',     desc: 'Defeat 5 Boss Horrors total',           credits: 150, xp: 260, check: (p) => (p.stats.bossesKilled || 0) >= 5 },
+    { id: 'win_1',        name: 'Saw the Dawn',       desc: 'Survive to 10:00 and win a shift',      credits: 100, xp: 200, check: (p) => p.stats.victories >= 1 },
+    { id: 'skins_3',      name: 'Sharp Dressed',      desc: 'Own 3 different skins',                 credits: 40,  xp: 75,  check: (p) => p.ownedSkins.length >= 3 },
+    { id: 'skins_10',     name: 'Armory Collector',   desc: 'Own 10 different skins',                credits: 120, xp: 220, check: (p) => p.ownedSkins.length >= 10 },
+    { id: 'acct_5',       name: 'Uncommon Clearance', desc: 'Reach Account LV 5',                    credits: 35,  xp: 60,  check: (p) => p.level >= 5 },
+    { id: 'acct_10',      name: 'Rare Clearance',     desc: 'Reach Account LV 10',                   credits: 75,  xp: 120, check: (p) => p.level >= 10 },
+    { id: 'lab_3',        name: 'Field Upgraded',     desc: 'Buy 3 Tech Lab perk levels',            credits: 50,  xp: 90,  check: (p) => Object.values(p.lab || {}).reduce((a, b) => a + b, 0) >= 3 },
+  ];
+
+  const RIVAL_LEADERBOARD = [
+    { name: 'SECTOR-01', skin: 'Red Sector',      time: 812, kills: 412, mode: 'ENDLESS' },
+    { name: 'VEX-77',    skin: 'Abyss Diver',     time: 600, kills: 298, mode: 'HARDCORE' },
+    { name: 'KAI_NOVA',  skin: 'Chapel Exorcist', time: 600, kills: 241, mode: 'STANDARD' },
+    { name: 'ECHO-4',    skin: 'Hazmat Bio-Unit', time: 465, kills: 174, mode: 'HARDCORE' },
+    { name: 'MIRA-09',   skin: 'Night Guard',     time: 318, kills: 109, mode: 'STANDARD' },
+  ];
+
   function todayStr() {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -87,6 +129,10 @@
       equippedSkin: 'night_guard',
       dailyStreak: 0,
       lastDailyDate: '',
+      lab: {},
+      missionDate: '',
+      missions: [],
+      achievements: [],
       stats: {
         runs: 0,
         victories: 0,
@@ -95,6 +141,8 @@
         bestLevel: 1,
         totalCredits: 25,
         blackoutsCleared: 0,
+        bossesKilled: 0,
+        medkitsCollected: 0,
       },
       history: [],
     };
@@ -108,6 +156,9 @@
       return {
         ...defaultProfile(),
         ...parsed,
+        lab: parsed.lab || {},
+        missions: Array.isArray(parsed.missions) ? parsed.missions : [],
+        achievements: Array.isArray(parsed.achievements) ? parsed.achievements : [],
         stats: { ...defaultProfile().stats, ...(parsed.stats || {}) },
         ownedSkins: Array.isArray(parsed.ownedSkins) && parsed.ownedSkins.length ? parsed.ownedSkins : ['night_guard'],
         history: Array.isArray(parsed.history) ? parsed.history : [],
@@ -209,13 +260,91 @@
     return { ok: true, action: 'bought', skin };
   }
 
-  function recordRun({ time, kills, level, corruption, victory, blackoutsCleared, creditsEarned, xpEarned }) {
+  function ensureDailyMissions() {
+    const today = todayStr();
+    if (profile.missionDate === today && profile.missions.length === 3) return profile.missions;
+    const shuffled = [...MISSION_POOL].sort(() => Math.random() - 0.5).slice(0, 3);
+    profile.missionDate = today;
+    profile.missions = shuffled.map((m) => ({ ...m, progress: 0, claimed: false }));
+    saveProfile();
+    return profile.missions;
+  }
+
+  function updateMissionsAndAchievements({ time, kills, blackoutsCleared, bossesKilled, medkitsCollected }) {
+    ensureDailyMissions();
+    for (const m of profile.missions) {
+      if (m.claimed) continue;
+      if (m.stat === 'kills') m.progress = Math.min(m.target, m.progress + kills);
+      else if (m.stat === 'breakers') m.progress = Math.min(m.target, m.progress + blackoutsCleared);
+      else if (m.stat === 'bosses') m.progress = Math.min(m.target, m.progress + bossesKilled);
+      else if (m.stat === 'medkits') m.progress = Math.min(m.target, m.progress + medkitsCollected);
+      else if (m.stat === 'runs') m.progress = Math.min(m.target, m.progress + 1);
+      else if (m.stat === 'bestTime') m.progress = Math.min(m.target, Math.max(m.progress, Math.floor(time)));
+    }
+    const newlyUnlocked = [];
+    for (const a of ACHIEVEMENTS) {
+      if (!profile.achievements.includes(a.id) && a.check(profile)) {
+        profile.achievements.push(a.id);
+        addXpAndCredits(a.xp, a.credits);
+        newlyUnlocked.push(a);
+      }
+    }
+    saveProfile();
+    return newlyUnlocked;
+  }
+
+  function claimMission(id) {
+    ensureDailyMissions();
+    const m = profile.missions.find((x) => x.id === id);
+    if (!m || m.claimed || m.progress < m.target) return null;
+    m.claimed = true;
+    const lvlInfo = addXpAndCredits(m.xp, m.credits);
+    return { mission: m, ...lvlInfo };
+  }
+
+  function buyLabPerk(perkId) {
+    const perk = LAB_PERKS.find((p) => p.id === perkId);
+    if (!perk) return { ok: false, msg: 'Perk not found' };
+    const lv = profile.lab[perkId] || 0;
+    if (lv >= perk.max) return { ok: false, msg: 'Already maxed!' };
+    const cost = perk.baseCost + lv * perk.step;
+    if (profile.credits < cost) return { ok: false, msg: `Need ${cost - profile.credits} more cr` };
+    profile.credits -= cost;
+    profile.lab[perkId] = lv + 1;
+    saveProfile();
+    return { ok: true, perk, level: lv + 1 };
+  }
+
+  function getLabCost(perk) {
+    const lv = profile.lab[perk.id] || 0;
+    return perk.baseCost + lv * perk.step;
+  }
+
+  function getLeaderboard() {
+    const myBest = profile.history.length
+      ? [...profile.history].sort((a, b) => b.time - a.time || b.kills - a.kills).slice(0, 5)
+      : [];
+    const combined = [
+      ...myBest.map((h) => ({ name: h.name, skin: h.skin, time: h.time, kills: h.kills, mode: h.mode || 'STANDARD', isMe: true })),
+      ...RIVAL_LEADERBOARD.map((r) => ({ ...r, isMe: false })),
+    ];
+    return combined.sort((a, b) => b.time - a.time || b.kills - a.kills).slice(0, 10);
+  }
+
+  function hasClaimableMissions() {
+    ensureDailyMissions();
+    return profile.missions.some((m) => !m.claimed && m.progress >= m.target);
+  }
+
+  function recordRun({ time, kills, level, corruption, victory, blackoutsCleared, bossesKilled = 0, medkitsCollected = 0, mode = 'STANDARD', creditsEarned, xpEarned }) {
     profile.stats.runs++;
     if (victory) profile.stats.victories++;
     profile.stats.bestTime = Math.max(profile.stats.bestTime, time);
     profile.stats.bestKills = Math.max(profile.stats.bestKills, kills);
     profile.stats.bestLevel = Math.max(profile.stats.bestLevel, level);
     profile.stats.blackoutsCleared += blackoutsCleared;
+    profile.stats.bossesKilled = (profile.stats.bossesKilled || 0) + bossesKilled;
+    profile.stats.medkitsCollected = (profile.stats.medkitsCollected || 0) + medkitsCollected;
 
     const skin = getSkin();
     profile.history.unshift({
@@ -228,11 +357,13 @@
       level,
       corruption: Math.round(corruption),
       victory,
+      mode,
     });
     if (profile.history.length > 15) profile.history.length = 15;
 
     const lvlInfo = addXpAndCredits(xpEarned, creditsEarned);
-    return lvlInfo;
+    const unlockedAch = updateMissionsAndAchievements({ time, kills, blackoutsCleared, bossesKilled, medkitsCollected });
+    return { ...lvlInfo, unlockedAch };
   }
 
   // Reusable mini-character sprite renderer (works both on shop cards and in-game!)
@@ -340,6 +471,8 @@
     RARITIES,
     SKINS,
     DAILY_REWARDS,
+    LAB_PERKS,
+    ACHIEVEMENTS,
     getProfile: () => profile,
     getSkin,
     xpForNextLevel,
@@ -348,6 +481,12 @@
     getNextDailyIndex,
     claimDaily,
     buyOrEquipSkin,
+    buyLabPerk,
+    getLabCost,
+    ensureDailyMissions,
+    claimMission,
+    hasClaimableMissions,
+    getLeaderboard,
     recordRun,
     drawCharacter,
     drawSkinPreview,

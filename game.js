@@ -13,7 +13,11 @@
   const xpBar = document.getElementById('xpBar');
   const levelText = document.getElementById('levelText');
   const clockText = document.getElementById('clockText');
+  const shiftLabel = document.getElementById('shiftLabel');
   const alertBanner = document.getElementById('alertBanner');
+  const bossBarWrap = document.getElementById('bossBarWrap');
+  const bossNameText = document.getElementById('bossNameText');
+  const bossHpBar = document.getElementById('bossHpBar');
   const killsText = document.getElementById('killsText');
   const corruptionText = document.getElementById('corruptionText');
   const sonarText = document.getElementById('sonarText');
@@ -47,6 +51,28 @@
   const dailyDot = document.getElementById('dailyDot');
   const openLockerBtn = document.getElementById('openLockerBtn');
   const openRecordsBtn = document.getElementById('openRecordsBtn');
+  const openMissionsBtn = document.getElementById('openMissionsBtn');
+  const missionDot = document.getElementById('missionDot');
+  const openLabBtn = document.getElementById('openLabBtn');
+
+  const missionsScreen = document.getElementById('missionsScreen');
+  const closeMissionsBtn = document.getElementById('closeMissionsBtn');
+  const missionsList = document.getElementById('missionsList');
+  const achCountText = document.getElementById('achCountText');
+  const achievementsGrid = document.getElementById('achievementsGrid');
+
+  const labScreen = document.getElementById('labScreen');
+  const closeLabBtn = document.getElementById('closeLabBtn');
+  const labCreditsText = document.getElementById('labCreditsText');
+  const labGrid = document.getElementById('labGrid');
+  const labToast = document.getElementById('labToast');
+
+  const recTabHistory = document.getElementById('recTabHistory');
+  const recTabBoard = document.getElementById('recTabBoard');
+  const historyWrap = document.getElementById('historyWrap');
+  const boardWrap = document.getElementById('boardWrap');
+  const boardBody = document.getElementById('boardBody');
+  const modePills = document.querySelectorAll('.mode-pill');
 
   const lockerScreen = document.getElementById('lockerScreen');
   const closeLockerBtn = document.getElementById('closeLockerBtn');
@@ -182,11 +208,21 @@
 
   const meta = window.k26Meta;
   let activeRarityFilter = 'all';
+  let currentMode = 'STANDARD'; // STANDARD | HARDCORE | ENDLESS
   let runCredits = 0;
   let runKillCredits = 0;
   let runNormalKills = 0;
   let runXp = 0;
   let runBlackouts = 0;
+  let runBosses = 0;
+  let runMedkits = 0;
+  let blackoutCount = 0;
+  let nextBossAt = 150;
+  let boss = null;
+  let bossProjectiles = [];
+  let mimicBreaker = null;
+  let rippleTimer = 0;
+  let noiseRings = [];
 
   const startBtn = document.getElementById('startBtn');
   const restartBtn = document.getElementById('restartBtn');
@@ -702,17 +738,20 @@
 
   function resetGame() {
     buildMap();
+    const lab = meta.getProfile().lab || {};
+    const bonusHp = (lab.hp || 0) * 12;
+    const bonusSpeedMult = 1 + (lab.speed || 0) * 0.04;
     player = {
       x: 13.5 * TILE,
       y: 9.5 * TILE,
       r: 14,
       angle: 0,
-      hp: 100,
-      maxHp: 100,
+      hp: 100 + bonusHp,
+      maxHp: 100 + bonusHp,
       xp: 0,
       xpNext: 22,
       level: 1,
-      speed: 205,
+      speed: Math.round(205 * bonusSpeedMult),
       corruption: 0,
       invuln: 0,
       sonarCd: 0,
@@ -727,6 +766,10 @@
 
     enemies = [];
     stalker = null;
+    boss = null;
+    bossProjectiles = [];
+    mimicBreaker = null;
+    noiseRings = [];
     ichorDrops = [];
     medkits = [];
     particles = [];
@@ -744,6 +787,11 @@
     runNormalKills = 0;
     runXp = 0;
     runBlackouts = 0;
+    runBosses = 0;
+    runMedkits = 0;
+    blackoutCount = 0;
+    nextBossAt = 150;
+    rippleTimer = 0;
     spawnTimer = 0.6;
     medkitSpawnTimer = 18;
     healAccum = 0;
@@ -822,6 +870,14 @@
   startBtn.addEventListener('click', startGame);
   restartBtn.addEventListener('click', startGame);
 
+  // Mode selector pills
+  modePills.forEach((pill) => {
+    pill.addEventListener('click', () => {
+      currentMode = pill.dataset.mode || 'STANDARD';
+      modePills.forEach((p) => p.classList.toggle('active', p === pill));
+    });
+  });
+
   // Meta UI helpers
   function syncProfileUI() {
     const p = meta.getProfile();
@@ -834,9 +890,138 @@
     creditsText.textContent = p.credits;
     lockerLevelText.textContent = p.level;
     lockerCreditsText.textContent = p.credits;
+    labCreditsText.textContent = p.credits;
     recCallsign.textContent = p.name;
     dailyDot.classList.toggle('hidden', !meta.canClaimDaily());
+    missionDot.classList.toggle('hidden', !meta.hasClaimableMissions());
   }
+
+  function renderMissions() {
+    const p = meta.getProfile();
+    const missions = meta.ensureDailyMissions();
+    missionsList.innerHTML = '';
+    missions.forEach((m) => {
+      const done = m.progress >= m.target;
+      const row = document.createElement('div');
+      row.className = 'mission-row' + (done && !m.claimed ? ' done' : '');
+      const pct = Math.min(100, (m.progress / m.target) * 100);
+      row.innerHTML = `
+        <div class="mission-info">
+          <div class="mission-title">${m.title} <span style="color:#f7c86a;font-size:11px;">+${m.credits} CR · +${m.xp} XP</span></div>
+          <div class="mission-desc">${m.desc} (${Math.min(m.target, m.progress)} / ${m.target})</div>
+          <div class="mission-prog"><div style="width:${pct}%"></div></div>
+        </div>
+      `;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'skin-action-btn ' + (m.claimed ? 'equipped' : done ? 'buy' : 'locked');
+      btn.style.marginTop = '0';
+      btn.style.minWidth = '86px';
+      btn.textContent = m.claimed ? 'CLAIMED' : done ? 'CLAIM' : 'IN PROG';
+      btn.disabled = !done || m.claimed;
+      btn.addEventListener('click', () => {
+        const res = meta.claimMission(m.id);
+        if (!res) return;
+        window.soundEngine.playLevelUp();
+        syncProfileUI();
+        renderMissions();
+      });
+      row.appendChild(btn);
+      missionsList.appendChild(row);
+    });
+
+    achCountText.textContent = `${p.achievements.length} / ${meta.ACHIEVEMENTS.length}`;
+    achievementsGrid.innerHTML = '';
+    meta.ACHIEVEMENTS.forEach((a) => {
+      const unlocked = p.achievements.includes(a.id);
+      const card = document.createElement('div');
+      card.className = 'ach-card' + (unlocked ? ' unlocked' : '');
+      card.innerHTML = `
+        <div class="ach-name">${unlocked ? '🏆 ' : '🔒 '}${a.name}</div>
+        <div class="ach-desc">${a.desc}</div>
+        <div class="ach-reward">+${a.credits} CR · +${a.xp} XP</div>
+      `;
+      achievementsGrid.appendChild(card);
+    });
+  }
+
+  function renderLab() {
+    const p = meta.getProfile();
+    labCreditsText.textContent = p.credits;
+    labGrid.innerHTML = '';
+    meta.LAB_PERKS.forEach((perk) => {
+      const lv = p.lab[perk.id] || 0;
+      const maxed = lv >= perk.max;
+      const cost = meta.getLabCost(perk);
+      const card = document.createElement('div');
+      card.className = 'lab-card';
+      card.innerHTML = `
+        <div class="lab-top"><span>${perk.icon} ${perk.name}</span><span style="color:#f7c86a;">LV ${lv}/${perk.max}</span></div>
+        <div class="lab-desc">${perk.desc}</div>
+      `;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'skin-action-btn ' + (maxed ? 'equipped' : 'buy');
+      btn.textContent = maxed ? 'MAXED' : `UPGRADE · ${cost} CR`;
+      btn.disabled = maxed;
+      btn.addEventListener('click', () => {
+        const res = meta.buyLabPerk(perk.id);
+        labToast.textContent = res.ok ? `Upgraded ${res.perk.name} to LV ${res.level}!` : res.msg;
+        if (res.ok) window.soundEngine.playPickup(true);
+        syncProfileUI();
+        renderLab();
+      });
+      card.appendChild(btn);
+      labGrid.appendChild(card);
+    });
+  }
+
+  function renderLeaderboard() {
+    const rows = meta.getLeaderboard();
+    boardBody.innerHTML = '';
+    rows.forEach((r, idx) => {
+      const tr = document.createElement('tr');
+      if (r.isMe) tr.className = 'me-row';
+      tr.innerHTML = `
+        <td>#${idx + 1}</td>
+        <td>${r.name}${r.isMe ? ' (YOU)' : ''}</td>
+        <td>${r.skin}</td>
+        <td>${r.mode}</td>
+        <td>${formatClock(r.time)}</td>
+        <td>${r.kills}</td>
+      `;
+      boardBody.appendChild(tr);
+    });
+  }
+
+  openMissionsBtn.addEventListener('click', () => {
+    window.soundEngine.init();
+    renderMissions();
+    missionsScreen.classList.remove('hidden');
+  });
+  closeMissionsBtn.addEventListener('click', () => missionsScreen.classList.add('hidden'));
+
+  openLabBtn.addEventListener('click', () => {
+    window.soundEngine.init();
+    labToast.textContent = '';
+    renderLab();
+    labScreen.classList.remove('hidden');
+  });
+  closeLabBtn.addEventListener('click', () => labScreen.classList.add('hidden'));
+
+  recTabHistory.addEventListener('click', () => {
+    recTabHistory.classList.add('active');
+    recTabBoard.classList.remove('active');
+    historyWrap.classList.remove('hidden');
+    boardWrap.classList.add('hidden');
+  });
+  recTabBoard.addEventListener('click', () => {
+    recTabBoard.classList.add('active');
+    recTabHistory.classList.remove('active');
+    boardWrap.classList.remove('hidden');
+    historyWrap.classList.add('hidden');
+    renderLeaderboard();
+  });
 
   callsignInput.addEventListener('input', () => {
     const clean = meta.setName(callsignInput.value);
@@ -980,9 +1165,9 @@
         <td>${h.date}</td>
         <td>${h.name}</td>
         <td style="color:${rColor};font-weight:700;">${h.skin}</td>
+        <td>${h.mode || 'STANDARD'}</td>
         <td>${formatClock(h.time)}</td>
         <td>${h.kills}</td>
-        <td>${h.corruption}%</td>
         <td class="${h.victory ? 'win-tag' : 'loss-tag'}">${h.victory ? 'DAWN' : 'LOST'}</td>
       `;
       historyBody.appendChild(tr);
@@ -1041,12 +1226,60 @@
   // Mechanics
   function getSonarCooldown() {
     const lv = player.gear.sonar || 0;
-    return Math.max(1.6, 4.2 - lv * 0.5);
+    const labSonar = (meta.getProfile().lab || {}).sonar || 0;
+    return Math.max(1.2, 4.2 - lv * 0.5 - labSonar * 0.25);
   }
 
   function getDamageMult() {
     const br = player.gear.bloodrush || 0;
-    return 1 + br * 0.25;
+    const labBeam = (meta.getProfile().lab || {}).beam || 0;
+    return 1 + br * 0.25 + labBeam * 0.08;
+  }
+
+  function spawnBoss() {
+    const bosses = [
+      { name: 'THE WELDER', color: '#ff8a3d', hp: 520, speed: 66, dmg: 22, r: 24, kind: 'welder' },
+      { name: 'DROWNED MATRON', color: '#38bdf8', hp: 780, speed: 58, dmg: 24, r: 26, kind: 'matron' },
+      { name: 'SECTOR ZERO WARDEN', color: '#ff2e63', hp: 1120, speed: 78, dmg: 28, r: 28, kind: 'warden' },
+    ];
+    const idx = runBosses % bosses.length;
+    const base = bosses[idx];
+    const scale = (currentMode === 'HARDCORE' ? 1.35 : 1) * (1 + Math.floor(runBosses / 3) * 0.45);
+    const pos = findOpenSpawnNear(player.x, player.y, 340, 520);
+    boss = {
+      ...base,
+      x: pos.x,
+      y: pos.y,
+      hp: Math.round(base.hp * scale),
+      maxHp: Math.round(base.hp * scale),
+      attackCd: 2.2,
+      hitFlash: 0,
+      sonarTimer: 3,
+      burnTimer: 0,
+    };
+    window.soundEngine.playBreakerTrip();
+    cam.shake = 12;
+    addFloatingText(player.x, player.y - 44, `BOSS: ${boss.name}`, boss.color);
+  }
+
+  function castLightPolygon(ox, oy, angle, halfAng, range, rays = 36) {
+    const pts = [];
+    for (let i = 0; i <= rays; i++) {
+      const a = angle - halfAng + (i / rays) * (halfAng * 2);
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      let hitD = range;
+      for (let d = 12; d <= range; d += 12) {
+        const tx = Math.floor((ox + ca * d) / TILE);
+        const ty = Math.floor((oy + sa * d) / TILE);
+        if (isSolidTile(tx, ty, false)) {
+          hitD = d;
+          break;
+        }
+      }
+      pts.push({ x: ox + ca * hitD, y: oy + sa * hitD });
+    }
+    return pts;
   }
 
   function triggerSonar(free = false) {
@@ -1102,7 +1335,8 @@
 
   function tripBlackout() {
     isBlackout = true;
-    blackoutTimer = 25;
+    blackoutCount++;
+    blackoutTimer = currentMode === 'HARDCORE' ? 28 : 25;
     // Relocate the active Breaker Box to a fresh random open spot away from the player
     activeBreakerIdx = Math.floor(Math.random() * breakers.length);
     const bpos = findOpenSpawnNear(player.x, player.y, 280, 720);
@@ -1115,16 +1349,24 @@
         b.wy = b.y * TILE + TILE / 2;
       }
     });
+    // 55% chance after the first blackout to spawn a fake Mimic Breaker!
+    if (blackoutCount >= 2 && Math.random() < 0.55) {
+      const mpos = findOpenSpawnNear(player.x, player.y, 220, 560);
+      mimicBreaker = { x: mpos.x, y: mpos.y, pulse: 0 };
+    } else {
+      mimicBreaker = null;
+    }
     window.soundEngine.playBreakerTrip();
     cam.shake = 12;
 
     // Spawn unkillable Stalker
     const sp = findOpenSpawnNear(player.x, player.y, 380, 560);
+    const modeBoost = currentMode === 'HARDCORE' ? 28 : 0;
     stalker = {
       x: sp.x,
       y: sp.y,
       r: 22,
-      speed: 148 + Math.min(45, elapsed * 0.08 + player.corruption * 0.35),
+      speed: 148 + modeBoost + Math.min(45, elapsed * 0.08 + player.corruption * 0.35),
       sonarTimer: 2.2,
     };
     addFloatingText(player.x, player.y - 36, 'POWER FAILURE', '#ff475e');
@@ -1132,6 +1374,7 @@
 
   function restorePower(fromBreaker = false) {
     isBlackout = false;
+    mimicBreaker = null;
     breakers.forEach((b) => (b.active = false));
     activeBreakerIdx = -1;
     nextBlackoutAt = elapsed + Math.max(48, 68 - player.corruption * 0.12);
@@ -1341,11 +1584,16 @@
     hud.classList.add('hidden');
 
     const mins = Math.floor(elapsed / 60);
+    const labHazard = (meta.getProfile().lab || {}).hazard || 0;
+    const modeMult = currentMode === 'HARDCORE' ? 1.5 : currentMode === 'ENDLESS' ? 1.2 : 1.0;
+    const hazardMult = 1 + labHazard * 0.08;
     const timeCredits = mins * 4;
     const victoryCredits = victory ? 60 : 0;
     const breakerCredits = runCredits;
-    const totalCredits = runKillCredits + timeCredits + breakerCredits + victoryCredits;
-    const totalXp = runXp + mins * 35 + (victory ? 250 : 0);
+    const bossCredits = runBosses * 20;
+    const rawCredits = runKillCredits + timeCredits + breakerCredits + bossCredits + victoryCredits;
+    const totalCredits = Math.round(rawCredits * modeMult * hazardMult);
+    const totalXp = Math.round((runXp + mins * 35 + runBosses * 90 + (victory ? 250 : 0)) * modeMult);
     const lvlInfo = meta.recordRun({
       time: elapsed,
       kills,
@@ -1353,15 +1601,19 @@
       corruption: player.corruption,
       victory,
       blackoutsCleared: runBlackouts,
+      bossesKilled: runBosses,
+      medkitsCollected: runMedkits,
+      mode: currentMode,
       creditsEarned: totalCredits,
       xpEarned: totalXp,
     });
     syncProfileUI();
 
     endRewardRow.innerHTML = `
-      <span class="reward-chip" title="Kills +${runKillCredits} · Time +${timeCredits} · Breakers +${breakerCredits} · Dawn +${victoryCredits}">● +${totalCredits + lvlInfo.bonusCredits} CR</span>
+      <span class="reward-chip" title="Kills +${runKillCredits} · Time +${timeCredits} · Breakers +${breakerCredits} · Bosses +${bossCredits} · Dawn +${victoryCredits}">● +${totalCredits + lvlInfo.bonusCredits} CR</span>
       <span class="reward-chip xp">+${totalXp} ACCT XP</span>
       ${lvlInfo.levelsGained > 0 ? `<span class="reward-chip lvlup">LEVEL UP! LV ${meta.getProfile().level} (+${lvlInfo.bonusCredits} CR)</span>` : ''}
+      ${lvlInfo.unlockedAch && lvlInfo.unlockedAch.length ? `<span class="reward-chip xp">🏆 ${lvlInfo.unlockedAch.length} ACHIEVEMENT${lvlInfo.unlockedAch.length > 1 ? 'S' : ''}!</span>` : ''}
     `;
 
     endBadge.textContent = victory ? 'DAWN REACHED · POWER RESTORED' : 'SHIFT TERMINATED';
@@ -1418,9 +1670,15 @@
     if (gameState !== 'playing') return;
 
     elapsed += dt;
-    if (elapsed >= WIN_TIME) {
+    if (currentMode !== 'ENDLESS' && elapsed >= WIN_TIME) {
       endGame(true);
       return;
+    }
+
+    // Boss Horror spawn schedule (02:30, 05:00, 07:30, ...)
+    if (!boss && elapsed >= nextBossAt) {
+      nextBossAt += 150;
+      spawnBoss();
     }
 
     // Blackout scheduling
@@ -1492,6 +1750,57 @@
     const moveSpd = player.speed * (1 + (player.gear.bloodrush || 0) * 0.18);
     moveWithCollisions(player, ix * moveSpd * dt, iy * moveSpd * dt, false);
 
+    // Water puddle splash sound-aggro!
+    rippleTimer -= dt;
+    const ptx = Math.floor(player.x / TILE);
+    const pty = Math.floor(player.y / TILE);
+    if ((ix || iy) && currentMap[pty] && currentMap[pty][ptx] === 'W' && rippleTimer <= 0) {
+      rippleTimer = 0.55;
+      noiseRings.push({ x: player.x, y: player.y, r: 8, maxR: 130, life: 0.65 });
+      for (const e of enemies) {
+        if (Math.hypot(e.x - player.x, e.y - player.y) < 280) {
+          e.sonarTimer = Math.max(e.sonarTimer, 0.7);
+        }
+      }
+    }
+
+    // Noise rings fade
+    for (let i = noiseRings.length - 1; i >= 0; i--) {
+      noiseRings[i].r += 160 * dt;
+      noiseRings[i].life -= dt;
+      if (noiseRings[i].life <= 0) noiseRings.splice(i, 1);
+    }
+
+    // Mimic Breaker ambush check during blackouts
+    if (isBlackout && mimicBreaker && Math.hypot(player.x - mimicBreaker.x, player.y - mimicBreaker.y) < 62) {
+      const mx = mimicBreaker.x;
+      const my = mimicBreaker.y;
+      mimicBreaker = null;
+      window.soundEngine.playHurt();
+      cam.shake = 14;
+      addFloatingText(mx, my - 22, 'MIMIC BREAKER!', '#ff3b5c');
+      for (let i = 0; i < 3; i++) {
+        enemies.push({
+          id: nextEnemyId++,
+          type: 'leech',
+          x: mx + (Math.random() - 0.5) * 40,
+          y: my + (Math.random() - 0.5) * 40,
+          hp: 65,
+          maxHp: 65,
+          speed: 142,
+          r: 12,
+          dmg: 14,
+          xp: 12,
+          color: '#ff477e',
+          burnTimer: 0,
+          sonarTimer: 2,
+          stun: 0,
+          slow: 0,
+          hitFlash: 0,
+        });
+      }
+    }
+
     // Aim flashlight (right touch stick / one-handed move follow / mouse)
     mouse.worldX = mouse.x + cam.x;
     mouse.worldY = mouse.y + cam.y;
@@ -1532,7 +1841,7 @@
     const beamHalfAng = 0.34 + beamLv * 0.05;
     const beamDps = (36 + beamLv * 18) * getDamageMult() * flickerMult;
 
-    // Flashlight burn
+    // Flashlight burn (enemies + boss)
     for (const e of enemies) {
       const dx = e.x - player.x;
       const dy = e.y - player.y;
@@ -1546,6 +1855,94 @@
           e.burnTimer = 0.25;
           e.slow = Math.max(e.slow, 0.25);
         }
+      }
+    }
+
+    if (boss) {
+      boss.hitFlash = Math.max(0, boss.hitFlash - dt);
+      boss.burnTimer = Math.max(0, boss.burnTimer - dt);
+      boss.sonarTimer = Math.max(0, boss.sonarTimer - dt);
+      const bdx = boss.x - player.x;
+      const bdy = boss.y - player.y;
+      const bdist = Math.hypot(bdx, bdy) || 1;
+      if (bdist <= beamRange) {
+        let diff = Math.atan2(bdy, bdx) - player.angle;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        if (Math.abs(diff) <= beamHalfAng && hasLineOfSight(player.x, player.y, boss.x, boss.y)) {
+          boss.hp -= beamDps * dt;
+          boss.hitFlash = 0.08;
+          boss.burnTimer = 0.2;
+        }
+      }
+      // Move boss toward player
+      moveWithCollisions(boss, (-bdx / bdist) * boss.speed * dt, (-bdy / bdist) * boss.speed * dt, false);
+      // Boss special attacks
+      boss.attackCd -= dt;
+      if (boss.attackCd <= 0) {
+        if (boss.kind === 'welder') {
+          boss.attackCd = 2.6;
+          const baseA = Math.atan2(-bdy, -bdx);
+          for (const off of [-0.28, 0, 0.28]) {
+            bossProjectiles.push({
+              x: boss.x, y: boss.y,
+              vx: Math.cos(baseA + off) * 210, vy: Math.sin(baseA + off) * 210,
+              life: 2.2, color: '#ff9f43', dmg: 14,
+            });
+          }
+        } else if (boss.kind === 'matron') {
+          boss.attackCd = 4.0;
+          for (let k = 0; k < 2; k++) spawnEnemy();
+        } else {
+          boss.attackCd = 2.4;
+          const baseA = Math.atan2(-bdy, -bdx);
+          for (let k = 0; k < 6; k++) {
+            const a = baseA + (k * Math.PI) / 3;
+            bossProjectiles.push({
+              x: boss.x, y: boss.y,
+              vx: Math.cos(a) * 195, vy: Math.sin(a) * 195,
+              life: 2.1, color: '#ff3b6b', dmg: 16,
+            });
+          }
+        }
+      }
+      if (bdist < boss.r + player.r && player.invuln <= 0) {
+        player.hp -= boss.dmg;
+        player.invuln = 0.7;
+        cam.shake = 12;
+        window.soundEngine.playHurt();
+        addFloatingText(player.x, player.y - 24, `-${boss.dmg}`, '#ff475e');
+        if (player.hp <= 0) { endGame(false); return; }
+      }
+      if (boss.hp <= 0) {
+        runBosses++;
+        window.soundEngine.playLevelUp();
+        medkits.push({ x: boss.x, y: boss.y, r: 10, phase: 0 });
+        for (let k = 0; k < 5; k++) {
+          ichorDrops.push({ x: boss.x + (Math.random() - 0.5) * 40, y: boss.y + (Math.random() - 0.5) * 40, val: 14, r: 7, phase: k });
+        }
+        addFloatingText(boss.x, boss.y - 24, `${boss.name} DEFEATED · +20 CR`, '#f7c86a');
+        boss = null;
+      }
+    }
+
+    // Update boss projectiles
+    for (let i = bossProjectiles.length - 1; i >= 0; i--) {
+      const pr = bossProjectiles[i];
+      pr.life -= dt;
+      pr.x += pr.vx * dt;
+      pr.y += pr.vy * dt;
+      if (pr.life <= 0 || isSolidTile(Math.floor(pr.x / TILE), Math.floor(pr.y / TILE), false)) {
+        bossProjectiles.splice(i, 1);
+        continue;
+      }
+      if (Math.hypot(pr.x - player.x, pr.y - player.y) < player.r + 7 && player.invuln <= 0) {
+        player.hp -= pr.dmg;
+        player.invuln = 0.55;
+        cam.shake = 8;
+        window.soundEngine.playHurt();
+        bossProjectiles.splice(i, 1);
+        if (player.hp <= 0) { endGame(false); return; }
       }
     }
 
@@ -1853,6 +2250,7 @@
       m.phase += dt * 3.5;
       if (Math.hypot(player.x - m.x, player.y - m.y) < player.r + m.r + 8) {
         if (player.hp < player.maxHp) {
+          runMedkits++;
           const healed = Math.min(20, player.maxHp - player.hp);
           player.hp = Math.min(player.maxHp, player.hp + 20);
           window.soundEngine.playHeal();
@@ -1897,6 +2295,7 @@
     xpBar.style.width = Math.min(100, (player.xp / player.xpNext) * 100) + '%';
     levelText.textContent = player.level;
     clockText.textContent = formatClock(elapsed);
+    shiftLabel.textContent = currentMode === 'ENDLESS' ? 'ENDLESS NIGHT · 1.2×' : currentMode === 'HARDCORE' ? 'HARDCORE · 10:00 · 1.5×' : 'SHIFT SURVIVAL · 10:00 TO DAWN';
     killsText.textContent = kills;
     corruptionText.textContent = Math.round(player.corruption) + '%';
     sonarText.textContent = player.sonarCd <= 0 ? 'READY' : player.sonarCd.toFixed(1) + 's';
@@ -1904,6 +2303,13 @@
     powerText.textContent = isBlackout ? `OFF (${Math.ceil(blackoutTimer)}s)` : 'ONLINE';
     powerText.className = isBlackout ? 'power-off' : 'power-on';
     alertBanner.classList.toggle('hidden', !isBlackout);
+    if (boss) {
+      bossBarWrap.classList.remove('hidden');
+      bossNameText.textContent = boss.name;
+      bossHpBar.style.width = Math.max(0, (boss.hp / boss.maxHp) * 100) + '%';
+    } else {
+      bossBarWrap.classList.add('hidden');
+    }
     corruptionVignette.style.opacity = (player.corruption / 100) * 0.72 + (isBlackout ? 0.25 : 0);
 
     // Update mobile touch action buttons
@@ -2091,7 +2497,7 @@
       ctx.fillRect(e.x + 2, e.y - 3, 3, 3);
     }
 
-    // 10. Stalker
+    // 10. Stalker & Boss Horrors
     if (stalker) {
       ctx.fillStyle = '#09090d';
       ctx.beginPath();
@@ -2103,6 +2509,44 @@
       ctx.fillStyle = '#ff1e3c';
       ctx.fillRect(stalker.x - 9, stalker.y - 4, 6, 3);
       ctx.fillRect(stalker.x + 3, stalker.y - 4, 6, 3);
+    }
+
+    if (boss) {
+      ctx.fillStyle = boss.hitFlash > 0 ? '#fff' : boss.color;
+      ctx.beginPath();
+      ctx.arc(boss.x, boss.y, boss.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#140b0e';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(boss.x - 8, boss.y - 5, 5, 4);
+      ctx.fillRect(boss.x + 3, boss.y - 5, 5, 4);
+    }
+
+    for (const pr of bossProjectiles) {
+      ctx.fillStyle = pr.color;
+      ctx.beginPath();
+      ctx.arc(pr.x, pr.y, 6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Mimic fake breaker
+    if (isBlackout && mimicBreaker) {
+      ctx.fillStyle = '#d9a441';
+      ctx.fillRect(mimicBreaker.x - 13, mimicBreaker.y - 13, 26, 26);
+      ctx.strokeStyle = '#ff6b81';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(mimicBreaker.x - 13, mimicBreaker.y - 13, 26, 26);
+    }
+
+    // Water splash noise rings
+    for (const nr of noiseRings) {
+      ctx.strokeStyle = `rgba(110, 225, 255, ${Math.max(0, nr.life)})`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(nr.x, nr.y, nr.r, 0, Math.PI * 2);
+      ctx.stroke();
     }
 
     // 11. Player & Mutations
@@ -2127,23 +2571,20 @@
       const hurtFlash = player.invuln > 0 && Math.floor(elapsed * 20) % 2 === 0;
       meta.drawCharacter(ctx, player.x, player.y, player.r, player.angle, skin, elapsed, hurtFlash);
 
-      // Subtle tinted flashlight beam glow in world space
+      // Subtle raycasted tinted flashlight beam glow in world space
       const beamLv = player.gear.beam || 1;
       const beamRange = (255 + beamLv * 38) * (isBlackout ? 0.85 : 1) * flickerMult;
       const beamHalfAng = 0.34 + beamLv * 0.05;
-      ctx.save();
-      ctx.translate(player.x, player.y);
-      ctx.rotate(player.angle);
-      const tGrad = ctx.createRadialGradient(10, 0, 8, 10, 0, beamRange);
+      const beamPts = castLightPolygon(player.x, player.y, player.angle, beamHalfAng, beamRange, 36);
+      const tGrad = ctx.createRadialGradient(player.x, player.y, 10, player.x, player.y, beamRange);
       tGrad.addColorStop(0, skin.beam);
       tGrad.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = tGrad;
       ctx.beginPath();
-      ctx.moveTo(10, 0);
-      ctx.arc(10, 0, beamRange, -beamHalfAng, beamHalfAng);
+      ctx.moveTo(player.x, player.y);
+      for (const pt of beamPts) ctx.lineTo(pt.x, pt.y);
       ctx.closePath();
       ctx.fill();
-      ctx.restore();
 
       // Floating Third Eye mutation
       if (player.gear.eye) {
@@ -2433,24 +2874,21 @@
     lctx.arc(px, py, ambR, 0, Math.PI * 2);
     lctx.fill();
 
-    // Flashlight cone cutout
+    // True raycasted flashlight cone cutout (walls & closed doors block light!)
     const beamLv = player.gear.beam || 1;
     const beamRange = (265 + beamLv * 38) * (isBlackout ? 0.85 : 1) * flickerMult;
     const beamHalfAng = 0.36 + beamLv * 0.05;
-    lctx.save();
-    lctx.translate(px, py);
-    lctx.rotate(player.angle);
-    const fg = lctx.createRadialGradient(0, 0, 10, 0, 0, beamRange);
+    const conePts = castLightPolygon(player.x, player.y, player.angle, beamHalfAng, beamRange, 40);
+    const fg = lctx.createRadialGradient(px, py, 10, px, py, beamRange);
     fg.addColorStop(0, 'rgba(0,0,0,1)');
-    fg.addColorStop(0.75, 'rgba(0,0,0,0.9)');
+    fg.addColorStop(0.75, 'rgba(0,0,0,0.92)');
     fg.addColorStop(1, 'rgba(0,0,0,0)');
     lctx.fillStyle = fg;
     lctx.beginPath();
-    lctx.moveTo(0, 0);
-    lctx.arc(0, 0, beamRange, -beamHalfAng, beamHalfAng);
+    lctx.moveTo(px, py);
+    for (const pt of conePts) lctx.lineTo(pt.x + ox, pt.y + oy);
     lctx.closePath();
     lctx.fill();
-    lctx.restore();
 
     // Warning Beacons cutout
     if (!isBlackout) {

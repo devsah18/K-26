@@ -1420,3 +1420,202 @@ body.is-touch .gear-strip {
   font-size: 12px;
   letter-spacing: 0.14em;
 }
+
+/* Difficulty Modes */
+.mode-row {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.mode-pill {
+  background: rgba(12, 20, 25, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  padding: 7px 14px;
+  cursor: pointer;
+}
+
+.mode-pill.active {
+  color: #031511;
+  background: var(--accent);
+  border-color: var(--accent);
+  box-shadow: 0 0 14px rgba(125, 245, 210, 0.35);
+}
+
+.mode-pill[data-mode="HARDCORE"].active {
+  color: #fff;
+  background: var(--crimson);
+  border-color: #ff7a8b;
+  box-shadow: 0 0 14px rgba(255, 71, 94, 0.45);
+}
+
+.mode-pill[data-mode="ENDLESS"].active {
+  color: #1a1004;
+  background: var(--amber);
+  border-color: #ffe099;
+  box-shadow: 0 0 14px rgba(247, 200, 106, 0.4);
+}
+
+/* Boss Health Bar */
+.boss-bar-wrap {
+  margin-top: 8px;
+  width: min(320px, 60vw);
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.boss-name {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.18em;
+  color: #ff7a8b;
+  margin-bottom: 3px;
+  text-shadow: 0 0 10px rgba(255, 45, 75, 0.65);
+}
+
+.boss-hp-outer {
+  height: 11px;
+  border-color: rgba(255, 71, 94, 0.65);
+}
+
+.boss-hp-fill {
+  background: linear-gradient(90deg, #7a0f24, #ff2e55, #ff8a3d);
+}
+
+/* Missions, Achievements & Tech Lab */
+.sub-section-title {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: var(--amber);
+  margin: 12px 0 8px;
+}
+
+.missions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mission-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: rgba(12, 20, 26, 0.9);
+  border: 1px solid rgba(125, 245, 210, 0.22);
+  padding: 10px 12px;
+}
+
+.mission-row.done {
+  border-color: var(--amber);
+}
+
+.mission-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.mission-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.mission-desc {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.mission-prog {
+  margin-top: 5px;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.mission-prog > div {
+  height: 100%;
+  background: linear-gradient(90deg, #0ea5e9, #7df5d2);
+}
+
+.ach-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 8px;
+}
+
+.ach-card {
+  background: rgba(10, 16, 21, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 9px 10px;
+  opacity: 0.62;
+}
+
+.ach-card.unlocked {
+  opacity: 1;
+  border-color: var(--amber);
+  background: rgba(34, 24, 6, 0.45);
+}
+
+.ach-name {
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.ach-desc {
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.ach-reward {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--amber);
+  margin-top: 4px;
+}
+
+.lab-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+  text-align: left;
+}
+
+.lab-card {
+  background: rgba(11, 18, 24, 0.92);
+  border: 1px solid rgba(125, 245, 210, 0.25);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lab-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 800;
+  color: #fff;
+}
+
+.lab-desc {
+  font-size: 11px;
+  color: var(--muted);
+  flex: 1;
+}
+
+.me-row {
+  background: rgba(125, 245, 210, 0.1);
+  font-weight: 700;
+}

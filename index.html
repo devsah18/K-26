@@ -34,6 +34,12 @@
         <div id="clockText" class="clock">00:00</div>
         <div id="shiftLabel" class="shift-label">SHIFT SURVIVAL · 10:00 TO DAWN</div>
         <div id="alertBanner" class="alert-banner hidden">BLACKOUT — FIND THE BREAKER</div>
+        <div id="bossBarWrap" class="boss-bar-wrap hidden">
+          <div id="bossNameText" class="boss-name">THE WELDER</div>
+          <div class="bar-wrap boss-hp-outer">
+            <div id="bossHpBar" class="bar-fill boss-hp-fill"></div>
+          </div>
+        </div>
       </div>
 
       <div class="hud-right">
@@ -111,11 +117,18 @@
         <div class="feat"><b>🧬 MUTATIONS</b><span>Accept cursed ichor for power—at a cost.</span></div>
         <div class="feat"><b>⚡ BLACKOUTS</b><span>When the breaker trips, hide from the Stalker.</span></div>
       </div>
+      <div class="mode-row">
+        <button type="button" class="mode-pill active" data-mode="STANDARD">STANDARD</button>
+        <button type="button" class="mode-pill" data-mode="HARDCORE">HARDCORE · 1.5×</button>
+        <button type="button" class="mode-pill" data-mode="ENDLESS">ENDLESS · 1.2×</button>
+      </div>
       <div class="title-actions">
         <button id="startBtn" class="btn-primary">CLOCK IN (START SHIFT)</button>
         <div class="meta-btn-row">
           <button id="openDailyBtn" type="button" class="btn-meta">🎁 DAILY <span id="dailyDot" class="notify-dot hidden"></span></button>
+          <button id="openMissionsBtn" type="button" class="btn-meta">🎯 MISSIONS <span id="missionDot" class="notify-dot hidden"></span></button>
           <button id="openLockerBtn" type="button" class="btn-meta">🧥 LOCKER (30)</button>
+          <button id="openLabBtn" type="button" class="btn-meta">🧪 LAB</button>
           <button id="openRecordsBtn" type="button" class="btn-meta">📒 RECORDS</button>
           <button id="openTutorialBtn" type="button" class="btn-meta">❓ GUIDE</button>
         </div>
@@ -162,6 +175,41 @@
     </div>
   </div>
 
+  <!-- Missions & Achievements Modal -->
+  <div id="missionsScreen" class="overlay hidden">
+    <div class="panel meta-panel">
+      <div class="meta-header">
+        <div>
+          <div class="badge" style="margin-bottom:4px;">DAILY CONTRACTS &amp; BADGES</div>
+          <h2 class="modal-title" style="margin-bottom:0;">MISSIONS &amp; ACHIEVEMENTS</h2>
+        </div>
+        <button id="closeMissionsBtn" type="button" class="btn-close">✕</button>
+      </div>
+      <div class="sub-section-title">DAILY SHIFT CONTRACTS</div>
+      <div id="missionsList" class="missions-list"></div>
+      <div class="sub-section-title" style="margin-top:16px;">ACHIEVEMENTS (<span id="achCountText">0 / 12</span>)</div>
+      <div id="achievementsGrid" class="ach-grid"></div>
+    </div>
+  </div>
+
+  <!-- Tech Lab Modal -->
+  <div id="labScreen" class="overlay hidden">
+    <div class="panel meta-panel daily-panel">
+      <div class="meta-header">
+        <div>
+          <div class="badge" style="margin-bottom:4px;">PERMANENT UPGRADES</div>
+          <h2 class="modal-title" style="margin-bottom:0;">SECTOR TECH LAB</h2>
+        </div>
+        <div class="meta-header-right">
+          <span class="mini-stat credits-inline">● <strong id="labCreditsText">25</strong> CR</span>
+          <button id="closeLabBtn" type="button" class="btn-close">✕</button>
+        </div>
+      </div>
+      <div id="labGrid" class="lab-grid"></div>
+      <div id="labToast" class="locker-toast"></div>
+    </div>
+  </div>
+
   <!-- Record Book Modal -->
   <div id="recordsScreen" class="overlay hidden">
     <div class="panel meta-panel">
@@ -172,21 +220,40 @@
         </div>
         <button id="closeRecordsBtn" type="button" class="btn-close">✕</button>
       </div>
-      <div id="recordBests" class="end-stats" style="margin:16px 0;"></div>
-      <div class="history-wrap">
+      <div id="recordBests" class="end-stats" style="margin:12px 0;"></div>
+      <div class="rarity-tabs" style="margin:6px 0 10px;">
+        <button id="recTabHistory" type="button" class="rarity-tab active">MY SHIFTS</button>
+        <button id="recTabBoard" type="button" class="rarity-tab">LEADERBOARD</button>
+      </div>
+      <div id="historyWrap" class="history-wrap">
         <table class="history-table">
           <thead>
             <tr>
               <th>DATE</th>
               <th>UNIT</th>
               <th>SKIN</th>
+              <th>MODE</th>
               <th>TIME</th>
               <th>KILLS</th>
-              <th>CORR</th>
               <th>RESULT</th>
             </tr>
           </thead>
           <tbody id="historyBody"></tbody>
+        </table>
+      </div>
+      <div id="boardWrap" class="history-wrap hidden">
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>CALLSIGN</th>
+              <th>SKIN</th>
+              <th>MODE</th>
+              <th>TIME</th>
+              <th>KILLS</th>
+            </tr>
+          </thead>
+          <tbody id="boardBody"></tbody>
         </table>
       </div>
     </div>
