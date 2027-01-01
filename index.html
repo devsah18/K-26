@@ -2,7 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#050709" />
   <title>K-26</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
@@ -44,6 +47,29 @@
       <div id="gearStrip" class="gear-strip"></div>
       <div class="controls-hint">
         <kbd>WASD</kbd> Move &nbsp;·&nbsp; <kbd>MOUSE</kbd> Aim Light &nbsp;·&nbsp; <kbd>SPACE</kbd> Sonar Ping &nbsp;·&nbsp; <kbd>E</kbd> Door / Breaker
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile Touch Controls -->
+  <div id="touchControls" class="touch-controls hidden">
+    <div id="moveZone" class="stick-zone move-zone">
+      <div class="stick-base">
+        <div id="moveKnob" class="stick-knob"></div>
+      </div>
+      <span class="stick-label">MOVE</span>
+    </div>
+
+    <div class="touch-right-cluster">
+      <div class="touch-actions">
+        <button id="touchInteractBtn" type="button" class="touch-btn interact-btn">DOOR</button>
+        <button id="touchSonarBtn" type="button" class="touch-btn sonar-btn ready">SONAR</button>
+      </div>
+      <div id="aimZone" class="stick-zone aim-zone">
+        <div class="stick-base">
+          <div id="aimKnob" class="stick-knob aim-knob"></div>
+        </div>
+        <span class="stick-label">LIGHT</span>
       </div>
     </div>
   </div>

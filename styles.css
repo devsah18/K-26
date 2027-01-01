@@ -20,17 +20,24 @@
 html, body {
   width: 100%;
   height: 100%;
+  height: 100dvh;
   overflow: hidden;
   background: var(--bg);
   color: var(--text);
   font-family: 'Segoe UI', system-ui, -apple-system, monospace;
+  touch-action: none;
+  overscroll-behavior: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
 }
 
 #gameCanvas {
   display: block;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   cursor: crosshair;
+  touch-action: none;
 }
 
 .scanlines {
@@ -470,4 +477,315 @@ kbd {
 .end-stats strong {
   font-size: 22px;
   color: var(--amber);
+}
+
+/* Mobile Touch Controls */
+.touch-controls {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 12;
+  padding: 0 max(18px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+
+.stick-zone {
+  pointer-events: auto;
+  position: relative;
+  width: 126px;
+  height: 126px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+}
+
+.stick-base {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(16, 26, 32, 0.25) 0%, rgba(16, 26, 32, 0.55) 100%);
+  border: 2px solid rgba(125, 245, 210, 0.34);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.45);
+}
+
+.aim-zone .stick-base {
+  border-color: rgba(247, 200, 106, 0.38);
+}
+
+.stick-knob {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, rgba(155, 255, 225, 0.85), rgba(32, 148, 122, 0.65));
+  border: 2px solid rgba(220, 255, 245, 0.75);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+  transform: translate3d(0, 0, 0);
+  will-change: transform;
+}
+
+.aim-knob {
+  background: radial-gradient(circle at 35% 35%, rgba(255, 232, 165, 0.9), rgba(200, 140, 42, 0.7));
+  border-color: rgba(255, 242, 200, 0.8);
+}
+
+.stick-label {
+  position: absolute;
+  bottom: -14px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: rgba(220, 235, 232, 0.55);
+  pointer-events: none;
+}
+
+.touch-right-cluster {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.touch-actions {
+  display: flex;
+  gap: 10px;
+  pointer-events: auto;
+}
+
+.touch-btn {
+  min-width: 68px;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: 22px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #e8f5f2;
+  background: rgba(10, 18, 22, 0.78);
+  border: 1.5px solid rgba(125, 245, 210, 0.42);
+  touch-action: none;
+  cursor: pointer;
+  transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.touch-btn:active {
+  transform: scale(0.93);
+}
+
+.sonar-btn.ready {
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: 0 0 14px rgba(125, 245, 210, 0.25);
+}
+
+.sonar-btn.cooling {
+  opacity: 0.55;
+  color: var(--muted);
+  border-color: rgba(124, 145, 142, 0.4);
+}
+
+.interact-btn.active {
+  border-color: var(--amber);
+  color: #161005;
+  background: rgba(247, 200, 106, 0.92);
+  box-shadow: 0 0 16px rgba(247, 200, 106, 0.45);
+}
+
+.interact-btn.dim {
+  opacity: 0.45;
+}
+
+body.is-touch .controls-hint {
+  display: none;
+}
+
+body.is-touch .hud-bottom {
+  justify-content: center;
+  margin-bottom: 152px;
+}
+
+body.is-touch .gear-strip {
+  justify-content: center;
+}
+
+/* Responsive Mobile Layouts */
+@media (max-width: 820px) {
+  .hud {
+    padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  }
+
+  .hud-top {
+    gap: 8px;
+    align-items: flex-start;
+  }
+
+  .hud-left {
+    width: 118px;
+  }
+
+  .stat-label {
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    margin-bottom: 2px;
+  }
+
+  .bar-wrap {
+    height: 13px;
+  }
+
+  .xp-wrap {
+    height: 6px;
+  }
+
+  .bar-text {
+    font-size: 9px;
+  }
+
+  .clock {
+    font-size: 20px;
+    letter-spacing: 0.08em;
+  }
+
+  .shift-label {
+    font-size: 8px;
+    letter-spacing: 0.1em;
+  }
+
+  .alert-banner {
+    font-size: 9px;
+    padding: 3px 8px;
+    letter-spacing: 0.08em;
+    margin-top: 4px;
+  }
+
+  .hud-right {
+    width: 112px;
+    padding: 5px 7px;
+    gap: 2px;
+  }
+
+  .stat-row {
+    font-size: 9px;
+    letter-spacing: 0.04em;
+  }
+
+  .gear-pill {
+    padding: 3px 6px;
+    font-size: 9px;
+    gap: 4px;
+  }
+
+  .gear-pill .lvl {
+    font-size: 8px;
+  }
+
+  .overlay {
+    padding: 12px;
+    overflow-y: auto;
+    align-items: flex-start;
+  }
+
+  .panel {
+    margin: auto 0;
+    padding: 20px 16px;
+  }
+
+  .game-title {
+    font-size: 38px;
+    letter-spacing: 0.12em;
+    margin-bottom: 8px;
+  }
+
+  .subtitle {
+    font-size: 13px;
+    margin-bottom: 16px;
+  }
+
+  .feature-grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+
+  .feat {
+    padding: 9px 11px;
+  }
+
+  .btn-primary {
+    width: 100%;
+    padding: 13px 18px;
+    font-size: 13px;
+  }
+
+  .modal-title {
+    font-size: 22px;
+  }
+
+  .modal-sub {
+    font-size: 12px;
+    margin-bottom: 14px;
+  }
+
+  .cards-row {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .upgrade-card {
+    padding: 13px 14px;
+    gap: 4px;
+  }
+
+  .card-icon {
+    font-size: 22px;
+    margin: 0;
+  }
+
+  .end-stats {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin: 16px 0 20px;
+  }
+
+  .end-stats strong {
+    font-size: 18px;
+  }
+}
+
+/* Short landscape phones */
+@media (max-height: 500px) {
+  .stick-zone {
+    width: 104px;
+    height: 104px;
+  }
+
+  .stick-base {
+    width: 92px;
+    height: 92px;
+  }
+
+  .stick-knob {
+    width: 40px;
+    height: 40px;
+  }
+
+  .touch-btn {
+    height: 36px;
+    min-width: 58px;
+    font-size: 10px;
+  }
+
+  body.is-touch .hud-bottom {
+    margin-bottom: 6px;
+  }
+
+  .cards-row {
+    grid-template-columns: repeat(3, 1fr);
+  }
 }

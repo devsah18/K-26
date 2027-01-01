@@ -35,6 +35,151 @@
   const startBtn = document.getElementById('startBtn');
   const restartBtn = document.getElementById('restartBtn');
 
+  // Touch control elements
+  const touchControls = document.getElementById('touchControls');
+  const moveZone = document.getElementById('moveZone');
+  const moveKnob = document.getElementById('moveKnob');
+  const aimZone = document.getElementById('aimZone');
+  const aimKnob = document.getElementById('aimKnob');
+  const touchSonarBtn = document.getElementById('touchSonarBtn');
+  const touchInteractBtn = document.getElementById('touchInteractBtn');
+
+  const isTouchDevice =
+    window.matchMedia('(pointer: coarse)').matches ||
+    'ontouchstart' in window ||
+    navigator.maxTouchPoints > 0;
+  let touchActive = isTouchDevice;
+  if (touchActive) document.body.classList.add('is-touch');
+
+  const moveStick = { id: null, dx: 0, dy: 0, active: false };
+  const aimStick = { id: null, dx: 0, dy: 0, active: false, angle: 0, lastUsed: -10 };
+
+  function resetSticks() {
+    moveStick.id = null;
+    moveStick.dx = 0;
+    moveStick.dy = 0;
+    moveStick.active = false;
+    moveKnob.style.transform = 'translate3d(0, 0, 0)';
+    aimStick.id = null;
+    aimStick.dx = 0;
+    aimStick.dy = 0;
+    aimStick.active = false;
+    aimKnob.style.transform = 'translate3d(0, 0, 0)';
+  }
+
+  function updateStickPosition(zone, knob, stick, touch, maxDist = 34) {
+    const rect = zone.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    let dx = touch.clientX - cx;
+    let dy = touch.clientY - cy;
+    const dist = Math.hypot(dx, dy);
+    if (dist > maxDist) {
+      dx = (dx / dist) * maxDist;
+      dy = (dy / dist) * maxDist;
+    }
+    stick.dx = dx / maxDist;
+    stick.dy = dy / maxDist;
+    knob.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+    return dist;
+  }
+
+  function enableTouchMode() {
+    if (!touchActive) {
+      touchActive = true;
+      document.body.classList.add('is-touch');
+      if (gameState === 'playing') touchControls.classList.remove('hidden');
+    }
+  }
+
+  window.addEventListener('touchstart', enableTouchMode, { passive: true, once: true });
+
+  moveZone.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    enableTouchMode();
+    if (moveStick.id !== null) return;
+    const t = e.changedTouches[0];
+    moveStick.id = t.identifier;
+    moveStick.active = true;
+    updateStickPosition(moveZone, moveKnob, moveStick, t);
+  }, { passive: false });
+
+  moveZone.addEventListener('touchmove', (e) => {
+    e.preventDefault();
+    for (const t of e.changedTouches) {
+      if (t.identifier === moveStick.id) {
+        updateStickPosition(moveZone, moveKnob, moveStick, t);
+      }
+    }
+  }, { passive: false });
+
+  const endMove = (e) => {
+    for (const t of e.changedTouches) {
+      if (t.identifier === moveStick.id) {
+        moveStick.id = null;
+        moveStick.dx = 0;
+        moveStick.dy = 0;
+        moveStick.active = false;
+        moveKnob.style.transform = 'translate3d(0, 0, 0)';
+      }
+    }
+  };
+  moveZone.addEventListener('touchend', endMove);
+  moveZone.addEventListener('touchcancel', endMove);
+
+  aimZone.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    enableTouchMode();
+    if (aimStick.id !== null) return;
+    const t = e.changedTouches[0];
+    aimStick.id = t.identifier;
+    aimStick.active = true;
+    aimStick.lastUsed = elapsed;
+    const dist = updateStickPosition(aimZone, aimKnob, aimStick, t);
+    if (dist > 6) aimStick.angle = Math.atan2(aimStick.dy, aimStick.dx);
+  }, { passive: false });
+
+  aimZone.addEventListener('touchmove', (e) => {
+    e.preventDefault();
+    for (const t of e.changedTouches) {
+      if (t.identifier === aimStick.id) {
+        aimStick.lastUsed = elapsed;
+        const dist = updateStickPosition(aimZone, aimKnob, aimStick, t);
+        if (dist > 6) aimStick.angle = Math.atan2(aimStick.dy, aimStick.dx);
+      }
+    }
+  }, { passive: false });
+
+  const endAim = (e) => {
+    for (const t of e.changedTouches) {
+      if (t.identifier === aimStick.id) {
+        aimStick.id = null;
+        aimStick.dx = 0;
+        aimStick.dy = 0;
+        aimStick.active = false;
+        aimKnob.style.transform = 'translate3d(0, 0, 0)';
+      }
+    }
+  };
+  aimZone.addEventListener('touchend', endAim);
+  aimZone.addEventListener('touchcancel', endAim);
+
+  touchSonarBtn.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    if (gameState === 'playing') triggerSonar(false);
+  }, { passive: false });
+  touchSonarBtn.addEventListener('click', () => {
+    if (gameState === 'playing') triggerSonar(false);
+  });
+
+  touchInteractBtn.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    if (gameState === 'playing') interact();
+  }, { passive: false });
+  touchInteractBtn.addEventListener('click', () => {
+    if (gameState === 'playing') interact();
+  });
+
   // Constants
   const TILE = 64;
   const MAP_W = 28;
@@ -312,10 +457,12 @@
   function startGame() {
     window.soundEngine.init();
     resetGame();
+    resetSticks();
     titleScreen.classList.add('hidden');
     endScreen.classList.add('hidden');
     levelUpScreen.classList.add('hidden');
     hud.classList.remove('hidden');
+    if (touchActive) touchControls.classList.remove('hidden');
     gameState = 'playing';
     triggerSonar(true);
   }
@@ -521,6 +668,8 @@
 
   function openLevelUp() {
     gameState = 'levelup';
+    resetSticks();
+    touchControls.classList.add('hidden');
     window.soundEngine.playLevelUp();
 
     const pool = UPGRADES.filter((u) => (player.gear[u.id] || 0) < u.max);
@@ -550,6 +699,7 @@
       card.addEventListener('click', () => {
         applyUpgrade(u);
         levelUpScreen.classList.add('hidden');
+        if (touchActive) touchControls.classList.remove('hidden');
         gameState = 'playing';
       });
       upgradeCards.appendChild(card);
@@ -589,6 +739,8 @@
 
   function endGame(victory) {
     gameState = victory ? 'victory' : 'gameover';
+    resetSticks();
+    touchControls.classList.add('hidden');
     hud.classList.add('hidden');
     endBadge.textContent = victory ? 'DAWN REACHED · POWER RESTORED' : 'SHIFT TERMINATED';
     endTitle.textContent = victory ? 'YOU SURVIVED THE WARD' : 'LOST IN THE DARK';
@@ -671,14 +823,17 @@
     // Sound ambient
     window.soundEngine.updateAmbient(isBlackout, player.corruption);
 
-    // Player movement
+    // Player movement (keyboard + mobile virtual stick)
     let ix = 0;
     let iy = 0;
     if (keys['w'] || keys['arrowup']) iy -= 1;
     if (keys['s'] || keys['arrowdown']) iy += 1;
     if (keys['a'] || keys['arrowleft']) ix -= 1;
     if (keys['d'] || keys['arrowright']) ix += 1;
-    if (ix || iy) {
+    if (moveStick.active && (Math.abs(moveStick.dx) > 0.08 || Math.abs(moveStick.dy) > 0.08)) {
+      ix = moveStick.dx;
+      iy = moveStick.dy;
+    } else if (ix || iy) {
       const len = Math.hypot(ix, iy);
       ix /= len;
       iy /= len;
@@ -686,10 +841,22 @@
     const moveSpd = player.speed * (1 + (player.gear.bloodrush || 0) * 0.18);
     moveWithCollisions(player, ix * moveSpd * dt, iy * moveSpd * dt, false);
 
-    // Aim flashlight toward mouse
+    // Aim flashlight (right touch stick / one-handed move follow / mouse)
     mouse.worldX = mouse.x + cam.x;
     mouse.worldY = mouse.y + cam.y;
-    player.angle = Math.atan2(mouse.worldY - player.y, mouse.worldX - player.x);
+    if (touchActive) {
+      if (aimStick.active && Math.hypot(aimStick.dx, aimStick.dy) > 0.15) {
+        player.angle = aimStick.angle;
+      } else if (elapsed - aimStick.lastUsed > 0.65 && Math.hypot(ix, iy) > 0.25) {
+        const targetAng = Math.atan2(iy, ix);
+        let diff = targetAng - player.angle;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        player.angle += diff * Math.min(1, dt * 8);
+      }
+    } else {
+      player.angle = Math.atan2(mouse.worldY - player.y, mouse.worldX - player.x);
+    }
 
     // Smooth camera
     const targetCamX = player.x - width / 2;
@@ -1061,6 +1228,42 @@
     powerText.className = isBlackout ? 'power-off' : 'power-on';
     alertBanner.classList.toggle('hidden', !isBlackout);
     corruptionVignette.style.opacity = (player.corruption / 100) * 0.72 + (isBlackout ? 0.25 : 0);
+
+    // Update mobile touch action buttons
+    if (touchActive) {
+      if (player.sonarCd <= 0) {
+        touchSonarBtn.textContent = 'SONAR';
+        touchSonarBtn.className = 'touch-btn sonar-btn ready';
+      } else {
+        touchSonarBtn.textContent = player.sonarCd.toFixed(1) + 's';
+        touchSonarBtn.className = 'touch-btn sonar-btn cooling';
+      }
+
+      let nearBreaker = false;
+      if (isBlackout && activeBreakerIdx >= 0) {
+        const b = breakers[activeBreakerIdx];
+        if (Math.hypot(player.x - b.wx, player.y - b.wy) < 88) nearBreaker = true;
+      }
+      let nearDoor = null;
+      let bestDist = 78;
+      for (const d of doors) {
+        const dist = Math.hypot(player.x - (d.wx + TILE / 2), player.y - (d.wy + TILE / 2));
+        if (dist < bestDist) {
+          bestDist = dist;
+          nearDoor = d;
+        }
+      }
+      if (nearBreaker) {
+        touchInteractBtn.textContent = 'BREAKER';
+        touchInteractBtn.className = 'touch-btn interact-btn active';
+      } else if (nearDoor) {
+        touchInteractBtn.textContent = nearDoor.closed ? 'OPEN' : 'SEAL';
+        touchInteractBtn.className = 'touch-btn interact-btn active';
+      } else {
+        touchInteractBtn.textContent = 'DOOR';
+        touchInteractBtn.className = 'touch-btn interact-btn dim';
+      }
+    }
   }
 
   // Rendering
