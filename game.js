@@ -67,6 +67,119 @@
   const recordBests = document.getElementById('recordBests');
   const historyBody = document.getElementById('historyBody');
 
+  // Tutorial UI elements
+  const tutorialScreen = document.getElementById('tutorialScreen');
+  const openTutorialBtn = document.getElementById('openTutorialBtn');
+  const closeTutorialBtn = document.getElementById('closeTutorialBtn');
+  const tutStepNum = document.getElementById('tutStepNum');
+  const tutTitle = document.getElementById('tutTitle');
+  const tutIcon = document.getElementById('tutIcon');
+  const tutDesc = document.getElementById('tutDesc');
+  const tutTip = document.getElementById('tutTip');
+  const tutDots = document.getElementById('tutDots');
+  const tutPrevBtn = document.getElementById('tutPrevBtn');
+  const tutSkipBtn = document.getElementById('tutSkipBtn');
+  const tutNextBtn = document.getElementById('tutNextBtn');
+
+  const TUTORIAL_KEY = 'k26_tutorial_seen_v1';
+  const TUTORIAL_STEPS = [
+    {
+      title: 'SURVIVE UNTIL DAWN',
+      icon: '🕒',
+      desc: 'You are trapped inside Sector 09—a dark, flooded quarantine ward. Stay alive for 10:00 until the power grid reboots.',
+      tip: 'PC: WASD / Arrows to move  ·  Mobile: Left Thumbstick',
+    },
+    {
+      title: 'LIGHT IS YOUR WEAPON',
+      icon: '🔦',
+      desc: 'Your flashlight cone doesn’t just reveal horrors—it burns and slows them down. Keep moving through the looping hallways!',
+      tip: 'PC: Mouse to aim  ·  Mobile: Right Thumbstick',
+    },
+    {
+      title: 'SONAR FINDS THE HIDDEN',
+      icon: '📡',
+      desc: 'Trigger Sonar to send a glowing pulse through walls and murky water. It tags nearby monsters so nothing ambushes you.',
+      tip: 'PC: Press SPACE  ·  Mobile: Tap SONAR',
+    },
+    {
+      title: 'BLACKOUTS & THE STALKER',
+      icon: '⚡',
+      desc: 'Every ~55 seconds the lights die and the unkillable Stalker hunts you. Seal doors to stall hordes and flip the lit Breaker Box to banish it.',
+      tip: 'PC: Press E  ·  Mobile: Tap DOOR / BREAKER  (+15 HP & +25 CR!)',
+    },
+    {
+      title: 'HEAL, MUTATE & UNLOCK SKINS',
+      icon: '🧬',
+      desc: 'Collect purple Ichor to level up. Security Gear keeps you safe; Mutations are stronger but raise Corruption. Grab green Medkits (+20 HP) and earn Credits + Account XP for 30 Skins!',
+      tip: 'Check DAILY, LOCKER, and RECORDS on the menu anytime.',
+    },
+  ];
+  let tutIndex = 0;
+  let tutLaunchAfter = false;
+
+  function renderTutorial() {
+    const s = TUTORIAL_STEPS[tutIndex];
+    tutStepNum.textContent = tutIndex + 1;
+    tutTitle.textContent = s.title;
+    tutIcon.textContent = s.icon;
+    tutDesc.textContent = s.desc;
+    tutTip.textContent = s.tip;
+
+    tutDots.innerHTML = '';
+    TUTORIAL_STEPS.forEach((_, idx) => {
+      const dot = document.createElement('div');
+      dot.className = 'tut-dot' + (idx === tutIndex ? ' active' : '');
+      dot.addEventListener('click', () => {
+        tutIndex = idx;
+        renderTutorial();
+      });
+      tutDots.appendChild(dot);
+    });
+
+    tutPrevBtn.style.visibility = tutIndex === 0 ? 'hidden' : 'visible';
+    const isLast = tutIndex === TUTORIAL_STEPS.length - 1;
+    tutNextBtn.textContent = isLast ? (tutLaunchAfter ? 'START SHIFT →' : 'GOT IT ✓') : 'NEXT →';
+  }
+
+  function openTutorial(launchAfter = false) {
+    tutIndex = 0;
+    tutLaunchAfter = launchAfter;
+    renderTutorial();
+    tutorialScreen.classList.remove('hidden');
+  }
+
+  function finishTutorial(startAfter = false) {
+    try { localStorage.setItem(TUTORIAL_KEY, '1'); } catch {}
+    tutorialScreen.classList.add('hidden');
+    if (startAfter && tutLaunchAfter) {
+      tutLaunchAfter = false;
+      launchShift();
+    } else {
+      tutLaunchAfter = false;
+    }
+  }
+
+  openTutorialBtn.addEventListener('click', () => {
+    window.soundEngine.init();
+    openTutorial(false);
+  });
+  closeTutorialBtn.addEventListener('click', () => finishTutorial(false));
+  tutSkipBtn.addEventListener('click', () => finishTutorial(true));
+  tutPrevBtn.addEventListener('click', () => {
+    if (tutIndex > 0) {
+      tutIndex--;
+      renderTutorial();
+    }
+  });
+  tutNextBtn.addEventListener('click', () => {
+    if (tutIndex < TUTORIAL_STEPS.length - 1) {
+      tutIndex++;
+      renderTutorial();
+    } else {
+      finishTutorial(true);
+    }
+  });
+
   const meta = window.k26Meta;
   let activeRarityFilter = 'all';
   let runCredits = 0;
@@ -541,7 +654,7 @@
     updateHUD();
   }
 
-  function startGame() {
+  function launchShift() {
     window.soundEngine.init();
     tryLockLandscape();
     resetGame();
@@ -553,6 +666,17 @@
     if (touchActive) touchControls.classList.remove('hidden');
     gameState = 'playing';
     triggerSonar(true);
+  }
+
+  function startGame() {
+    window.soundEngine.init();
+    let seen = false;
+    try { seen = localStorage.getItem(TUTORIAL_KEY) === '1'; } catch {}
+    if (!seen && gameState === 'title') {
+      openTutorial(true);
+      return;
+    }
+    launchShift();
   }
 
   // Input listeners

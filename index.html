@@ -117,6 +117,7 @@
           <button id="openDailyBtn" type="button" class="btn-meta">🎁 DAILY <span id="dailyDot" class="notify-dot hidden"></span></button>
           <button id="openLockerBtn" type="button" class="btn-meta">🧥 LOCKER (30)</button>
           <button id="openRecordsBtn" type="button" class="btn-meta">📒 RECORDS</button>
+          <button id="openTutorialBtn" type="button" class="btn-meta">❓ GUIDE</button>
         </div>
       </div>
       <div class="micro-note">Audio recommended · Headphones on · Click to start</div>
@@ -220,6 +221,33 @@
           <button id="endOpenLockerBtn" type="button" class="btn-meta">🧥 LOCKER</button>
           <button id="endOpenRecordsBtn" type="button" class="btn-meta">📒 RECORDS</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Beginner Tutorial Modal -->
+  <div id="tutorialScreen" class="overlay hidden">
+    <div class="panel tutorial-panel">
+      <div class="meta-header">
+        <div>
+          <div class="badge" style="margin-bottom:4px;">FIELD MANUAL · STEP <span id="tutStepNum">1</span> / 5</div>
+          <h2 id="tutTitle" class="modal-title" style="margin-bottom:0;">SURVIVE UNTIL DAWN</h2>
+        </div>
+        <button id="closeTutorialBtn" type="button" class="btn-close">✕</button>
+      </div>
+
+      <div class="tut-body">
+        <div id="tutIcon" class="tut-icon">🕒</div>
+        <p id="tutDesc" class="tut-desc"></p>
+        <div id="tutTip" class="tut-tip"></div>
+      </div>
+
+      <div id="tutDots" class="tut-dots"></div>
+
+      <div class="tut-nav">
+        <button id="tutPrevBtn" type="button" class="btn-meta">← BACK</button>
+        <button id="tutSkipBtn" type="button" class="btn-ghost">SKIP</button>
+        <button id="tutNextBtn" type="button" class="btn-primary tut-next-btn">NEXT →</button>
       </div>
     </div>
   </div>
