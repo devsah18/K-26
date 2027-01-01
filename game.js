@@ -73,6 +73,8 @@
   const boardWrap = document.getElementById('boardWrap');
   const boardBody = document.getElementById('boardBody');
   const modePills = document.querySelectorAll('.mode-pill');
+  const stdDiffRow = document.getElementById('stdDiffRow');
+  const diffPills = document.querySelectorAll('.diff-pill');
 
   const lockerScreen = document.getElementById('lockerScreen');
   const closeLockerBtn = document.getElementById('closeLockerBtn');
@@ -209,6 +211,7 @@
   const meta = window.k26Meta;
   let activeRarityFilter = 'all';
   let currentMode = 'STANDARD'; // STANDARD | HARDCORE | ENDLESS
+  let stdDifficulty = 'MEDIUM'; // EASY | MEDIUM | HARD
   let runCredits = 0;
   let runKillCredits = 0;
   let runNormalKills = 0;
@@ -870,11 +873,33 @@
   startBtn.addEventListener('click', startGame);
   restartBtn.addEventListener('click', startGame);
 
+  function getModeLabel() {
+    if (currentMode === 'STANDARD') return `STD · ${stdDifficulty}`;
+    return currentMode;
+  }
+
+  function getDiffMultipliers() {
+    if (currentMode === 'HARDCORE') return { hp: 1.3, spd: 1.18, dmg: 1.25, reward: 1.5, spawn: 0.85 };
+    if (currentMode === 'ENDLESS') return { hp: 1.05, spd: 1.05, dmg: 1.0, reward: 1.2, spawn: 0.92 };
+    if (stdDifficulty === 'EASY') return { hp: 0.72, spd: 0.85, dmg: 0.7, reward: 0.8, spawn: 1.25 };
+    if (stdDifficulty === 'HARD') return { hp: 1.25, spd: 1.12, dmg: 1.2, reward: 1.25, spawn: 0.85 };
+    return { hp: 1.0, spd: 1.0, dmg: 1.0, reward: 1.0, spawn: 1.0 };
+  }
+
   // Mode selector pills
   modePills.forEach((pill) => {
     pill.addEventListener('click', () => {
       currentMode = pill.dataset.mode || 'STANDARD';
       modePills.forEach((p) => p.classList.toggle('active', p === pill));
+      stdDiffRow.classList.toggle('hidden', currentMode !== 'STANDARD');
+    });
+  });
+
+  // Standard difficulty pills (Easy / Medium / Hard)
+  diffPills.forEach((pill) => {
+    pill.addEventListener('click', () => {
+      stdDifficulty = pill.dataset.diff || 'MEDIUM';
+      diffPills.forEach((p) => p.classList.toggle('active', p === pill));
     });
   });
 
@@ -1414,7 +1439,8 @@
     if (t > 45 && roll > 0.78) type = 'leech';
     else if (t > 20 && roll > 0.55) type = 'mannequin';
 
-    const diffScale = 1 + t / 210 + player.corruption * 0.008;
+    const dm = getDiffMultipliers();
+    const diffScale = (1 + t / 210 + player.corruption * 0.008) * dm.hp;
     const stats = {
       crawler: { hp: 36, speed: 92, r: 12, dmg: 10, xp: 6, color: '#89a894' },
       mannequin: { hp: 82, speed: 70, r: 15, dmg: 16, xp: 11, color: '#c8bfb0' },
@@ -1428,9 +1454,9 @@
       y: pos.y,
       hp: Math.round(stats.hp * diffScale),
       maxHp: Math.round(stats.hp * diffScale),
-      speed: stats.speed * (1 + Math.min(0.45, t / 650)),
+      speed: stats.speed * dm.spd * (1 + Math.min(0.45, t / 650)),
       r: stats.r,
-      dmg: stats.dmg,
+      dmg: Math.max(4, Math.round(stats.dmg * dm.dmg)),
       xp: stats.xp,
       color: stats.color,
       burnTimer: 0,
@@ -1585,7 +1611,7 @@
 
     const mins = Math.floor(elapsed / 60);
     const labHazard = (meta.getProfile().lab || {}).hazard || 0;
-    const modeMult = currentMode === 'HARDCORE' ? 1.5 : currentMode === 'ENDLESS' ? 1.2 : 1.0;
+    const modeMult = getDiffMultipliers().reward;
     const hazardMult = 1 + labHazard * 0.08;
     const timeCredits = mins * 4;
     const victoryCredits = victory ? 60 : 0;
@@ -1603,7 +1629,7 @@
       blackoutsCleared: runBlackouts,
       bossesKilled: runBosses,
       medkitsCollected: runMedkits,
-      mode: currentMode,
+      mode: getModeLabel(),
       creditsEarned: totalCredits,
       xpEarned: totalXp,
     });
@@ -2116,7 +2142,8 @@
     // Enemy spawning
     spawnTimer -= dt;
     if (spawnTimer <= 0) {
-      const rate = Math.max(0.28, 1.35 - elapsed * 0.002 - player.corruption * 0.004);
+      const dm = getDiffMultipliers();
+      const rate = Math.max(0.26, (1.35 - elapsed * 0.002 - player.corruption * 0.004) * dm.spawn);
       spawnTimer = rate;
       const batch = elapsed > 120 ? 3 : elapsed > 45 ? 2 : 1;
       for (let i = 0; i < batch; i++) {
@@ -2295,7 +2322,11 @@
     xpBar.style.width = Math.min(100, (player.xp / player.xpNext) * 100) + '%';
     levelText.textContent = player.level;
     clockText.textContent = formatClock(elapsed);
-    shiftLabel.textContent = currentMode === 'ENDLESS' ? 'ENDLESS NIGHT · 1.2×' : currentMode === 'HARDCORE' ? 'HARDCORE · 10:00 · 1.5×' : 'SHIFT SURVIVAL · 10:00 TO DAWN';
+    shiftLabel.textContent = currentMode === 'ENDLESS'
+      ? 'ENDLESS NIGHT · 1.2×'
+      : currentMode === 'HARDCORE'
+        ? 'HARDCORE · 10:00 · 1.5×'
+        : `STANDARD (${stdDifficulty}) · 10:00`;
     killsText.textContent = kills;
     corruptionText.textContent = Math.round(player.corruption) + '%';
     sonarText.textContent = player.sonarCd <= 0 ? 'READY' : player.sonarCd.toFixed(1) + 's';
@@ -2485,7 +2516,7 @@
       ctx.fillRect(m.x - 5, m.y - 2 + bob, 10, 4);
     }
 
-    // 9. Enemies
+    // 9. Enemies + health bars above every enemy
     for (const e of enemies) {
       ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : e.color;
       ctx.beginPath();
@@ -2495,6 +2526,17 @@
       ctx.fillStyle = e.burnTimer > 0 ? '#ffe066' : '#ff3d5a';
       ctx.fillRect(e.x - 5, e.y - 3, 3, 3);
       ctx.fillRect(e.x + 2, e.y - 3, 3, 3);
+
+      // Health bar above enemy
+      const bw = Math.max(22, e.r * 2);
+      const bh = 3.5;
+      const bx = e.x - bw / 2;
+      const by = e.y - e.r - 8;
+      const hpRatio = Math.max(0, Math.min(1, e.hp / e.maxHp));
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+      ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
+      ctx.fillStyle = hpRatio > 0.55 ? '#4ade80' : hpRatio > 0.25 ? '#facc15' : '#ff475e';
+      ctx.fillRect(bx, by, bw * hpRatio, bh);
     }
 
     // 10. Stalker & Boss Horrors

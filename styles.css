@@ -1462,6 +1462,44 @@ body.is-touch .gear-strip {
   box-shadow: 0 0 14px rgba(247, 200, 106, 0.4);
 }
 
+.diff-row {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+  margin-top: -6px;
+}
+
+.diff-pill {
+  background: rgba(10, 16, 20, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  padding: 5px 11px;
+  cursor: pointer;
+}
+
+.diff-pill.active[data-diff="EASY"] {
+  color: #052110;
+  background: #4ade80;
+  border-color: #86efac;
+}
+
+.diff-pill.active[data-diff="MEDIUM"] {
+  color: #041d29;
+  background: #38bdf8;
+  border-color: #7dd3fc;
+}
+
+.diff-pill.active[data-diff="HARD"] {
+  color: #fff;
+  background: #f97316;
+  border-color: #fdba74;
+}
+
 /* Boss Health Bar */
 .boss-bar-wrap {
   margin-top: 8px;
