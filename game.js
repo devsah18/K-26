@@ -31,6 +31,47 @@
   const endKills = document.getElementById('endKills');
   const endLevel = document.getElementById('endLevel');
   const endCorr = document.getElementById('endCorr');
+  const endRewardRow = document.getElementById('endRewardRow');
+  const endToMenuBtn = document.getElementById('endToMenuBtn');
+  const endOpenLockerBtn = document.getElementById('endOpenLockerBtn');
+  const endOpenRecordsBtn = document.getElementById('endOpenRecordsBtn');
+
+  // Meta UI elements
+  const hudCallsign = document.getElementById('hudCallsign');
+  const callsignInput = document.getElementById('callsignInput');
+  const acctLevelText = document.getElementById('acctLevelText');
+  const acctXpText = document.getElementById('acctXpText');
+  const acctXpBar = document.getElementById('acctXpBar');
+  const creditsText = document.getElementById('creditsText');
+  const openDailyBtn = document.getElementById('openDailyBtn');
+  const dailyDot = document.getElementById('dailyDot');
+  const openLockerBtn = document.getElementById('openLockerBtn');
+  const openRecordsBtn = document.getElementById('openRecordsBtn');
+
+  const lockerScreen = document.getElementById('lockerScreen');
+  const closeLockerBtn = document.getElementById('closeLockerBtn');
+  const lockerLevelText = document.getElementById('lockerLevelText');
+  const lockerCreditsText = document.getElementById('lockerCreditsText');
+  const rarityTabs = document.getElementById('rarityTabs');
+  const skinsGrid = document.getElementById('skinsGrid');
+  const lockerToast = document.getElementById('lockerToast');
+
+  const dailyScreen = document.getElementById('dailyScreen');
+  const closeDailyBtn = document.getElementById('closeDailyBtn');
+  const dailyGrid = document.getElementById('dailyGrid');
+  const claimDailyBtn = document.getElementById('claimDailyBtn');
+
+  const recordsScreen = document.getElementById('recordsScreen');
+  const closeRecordsBtn = document.getElementById('closeRecordsBtn');
+  const recCallsign = document.getElementById('recCallsign');
+  const recordBests = document.getElementById('recordBests');
+  const historyBody = document.getElementById('historyBody');
+
+  const meta = window.k26Meta;
+  let activeRarityFilter = 'all';
+  let runCredits = 0;
+  let runXp = 0;
+  let runBlackouts = 0;
 
   const startBtn = document.getElementById('startBtn');
   const restartBtn = document.getElementById('restartBtn');
@@ -469,6 +510,9 @@
 
     elapsed = 0;
     kills = 0;
+    runCredits = 0;
+    runXp = 0;
+    runBlackouts = 0;
     spawnTimer = 0.6;
     medkitSpawnTimer = 18;
     healAccum = 0;
@@ -535,6 +579,222 @@
 
   startBtn.addEventListener('click', startGame);
   restartBtn.addEventListener('click', startGame);
+
+  // Meta UI helpers
+  function syncProfileUI() {
+    const p = meta.getProfile();
+    const need = meta.xpForNextLevel(p.level);
+    callsignInput.value = p.name;
+    hudCallsign.textContent = p.name;
+    acctLevelText.textContent = p.level;
+    acctXpText.textContent = `${p.xp} / ${need} XP`;
+    acctXpBar.style.width = Math.min(100, (p.xp / need) * 100) + '%';
+    creditsText.textContent = p.credits;
+    lockerLevelText.textContent = p.level;
+    lockerCreditsText.textContent = p.credits;
+    recCallsign.textContent = p.name;
+    dailyDot.classList.toggle('hidden', !meta.canClaimDaily());
+  }
+
+  callsignInput.addEventListener('input', () => {
+    const clean = meta.setName(callsignInput.value);
+    hudCallsign.textContent = clean;
+    recCallsign.textContent = clean;
+  });
+
+  function renderLocker() {
+    const p = meta.getProfile();
+    lockerLevelText.textContent = p.level;
+    lockerCreditsText.textContent = p.credits;
+
+    rarityTabs.innerHTML = '';
+    const tabs = [
+      { id: 'all', label: 'ALL (30)', color: '#7df5d2' },
+      ...Object.entries(meta.RARITIES).map(([id, r]) => ({
+        id,
+        label: `${r.label} · LV ${r.unlockLv}`,
+        color: r.color,
+      })),
+    ];
+    tabs.forEach((t) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'rarity-tab' + (activeRarityFilter === t.id ? ' active' : '');
+      btn.style.setProperty('--tab-color', t.color);
+      btn.textContent = t.label;
+      btn.addEventListener('click', () => {
+        activeRarityFilter = t.id;
+        renderLocker();
+      });
+      rarityTabs.appendChild(btn);
+    });
+
+    skinsGrid.innerHTML = '';
+    const list = activeRarityFilter === 'all'
+      ? meta.SKINS
+      : meta.SKINS.filter((s) => s.rarity === activeRarityFilter);
+
+    list.forEach((skin) => {
+      const rInfo = meta.RARITIES[skin.rarity];
+      const owned = p.ownedSkins.includes(skin.id);
+      const equipped = p.equippedSkin === skin.id;
+      const unlocked = p.level >= rInfo.unlockLv || owned;
+
+      const card = document.createElement('div');
+      card.className = 'skin-card' + (equipped ? ' equipped' : '') + (!unlocked ? ' locked' : '');
+      card.style.setProperty('--rarity-color', rInfo.color);
+
+      const preview = document.createElement('canvas');
+      preview.className = 'skin-preview';
+      preview.width = 180;
+      preview.height = 84;
+      meta.drawSkinPreview(preview, skin);
+
+      const rar = document.createElement('div');
+      rar.className = 'skin-rarity';
+      rar.textContent = `${rInfo.label} · LV ${rInfo.unlockLv}`;
+
+      const name = document.createElement('div');
+      name.className = 'skin-name';
+      name.textContent = skin.name;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      if (equipped) {
+        btn.className = 'skin-action-btn equipped';
+        btn.textContent = 'EQUIPPED';
+      } else if (owned) {
+        btn.className = 'skin-action-btn equip';
+        btn.textContent = 'EQUIP';
+      } else if (!unlocked) {
+        btn.className = 'skin-action-btn locked';
+        btn.textContent = `LOCKED (LV ${rInfo.unlockLv})`;
+      } else {
+        btn.className = 'skin-action-btn buy';
+        btn.textContent = `BUY · ${skin.price} CR`;
+      }
+
+      btn.addEventListener('click', () => {
+        if (equipped) return;
+        const res = meta.buyOrEquipSkin(skin.id);
+        lockerToast.textContent = res.ok
+          ? (res.action === 'bought' ? `Unlocked & equipped ${res.skin.name}!` : `Equipped ${res.skin.name}`)
+          : res.msg;
+        if (res.ok) window.soundEngine.playPickup(res.action === 'bought');
+        syncProfileUI();
+        renderLocker();
+      });
+
+      card.appendChild(preview);
+      card.appendChild(rar);
+      card.appendChild(name);
+      card.appendChild(btn);
+      skinsGrid.appendChild(card);
+    });
+  }
+
+  function renderDaily() {
+    const canClaim = meta.canClaimDaily();
+    const activeIdx = meta.getNextDailyIndex();
+    const p = meta.getProfile();
+    dailyGrid.innerHTML = '';
+
+    meta.DAILY_REWARDS.forEach((d, idx) => {
+      const card = document.createElement('div');
+      const isClaimed = idx < activeIdx || (!canClaim && idx === activeIdx && p.dailyStreak > 0);
+      const isToday = canClaim && idx === activeIdx;
+      card.className = 'daily-card' + (isClaimed ? ' claimed' : '') + (isToday ? ' today' : '');
+      card.innerHTML = `
+        <div class="daily-day">DAY ${d.day}</div>
+        <div class="daily-cr">+${d.credits} CR</div>
+        <div class="daily-xp">+${d.xp} XP</div>
+      `;
+      dailyGrid.appendChild(card);
+    });
+
+    claimDailyBtn.disabled = !canClaim;
+    claimDailyBtn.textContent = canClaim ? "CLAIM TODAY'S REWARD" : 'CLAIMED FOR TODAY';
+    claimDailyBtn.style.opacity = canClaim ? '1' : '0.55';
+  }
+
+  function renderRecords() {
+    const p = meta.getProfile();
+    recCallsign.textContent = p.name;
+    recordBests.innerHTML = `
+      <div><span>BEST TIME</span><strong>${formatClock(p.stats.bestTime)}</strong></div>
+      <div><span>MOST KILLS</span><strong>${p.stats.bestKills}</strong></div>
+      <div><span>TOTAL RUNS</span><strong>${p.stats.runs}</strong></div>
+      <div><span>VICTORIES</span><strong>${p.stats.victories}</strong></div>
+    `;
+    historyBody.innerHTML = '';
+    if (!p.history.length) {
+      historyBody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#7c918e;padding:18px;">No shifts logged yet. Clock in to start your record book!</td></tr>';
+      return;
+    }
+    p.history.forEach((h) => {
+      const tr = document.createElement('tr');
+      const rColor = (meta.RARITIES[h.rarity] || { color: '#ccc' }).color;
+      tr.innerHTML = `
+        <td>${h.date}</td>
+        <td>${h.name}</td>
+        <td style="color:${rColor};font-weight:700;">${h.skin}</td>
+        <td>${formatClock(h.time)}</td>
+        <td>${h.kills}</td>
+        <td>${h.corruption}%</td>
+        <td class="${h.victory ? 'win-tag' : 'loss-tag'}">${h.victory ? 'DAWN' : 'LOST'}</td>
+      `;
+      historyBody.appendChild(tr);
+    });
+  }
+
+  openLockerBtn.addEventListener('click', () => {
+    window.soundEngine.init();
+    lockerToast.textContent = '';
+    renderLocker();
+    lockerScreen.classList.remove('hidden');
+  });
+  closeLockerBtn.addEventListener('click', () => lockerScreen.classList.add('hidden'));
+
+  openDailyBtn.addEventListener('click', () => {
+    window.soundEngine.init();
+    renderDaily();
+    dailyScreen.classList.remove('hidden');
+  });
+  closeDailyBtn.addEventListener('click', () => dailyScreen.classList.add('hidden'));
+
+  claimDailyBtn.addEventListener('click', () => {
+    const res = meta.claimDaily();
+    if (!res) return;
+    window.soundEngine.playLevelUp();
+    syncProfileUI();
+    renderDaily();
+    claimDailyBtn.textContent = `CLAIMED +${res.reward.credits} CR · +${res.reward.xp} XP`;
+  });
+
+  openRecordsBtn.addEventListener('click', () => {
+    window.soundEngine.init();
+    renderRecords();
+    recordsScreen.classList.remove('hidden');
+  });
+  closeRecordsBtn.addEventListener('click', () => recordsScreen.classList.add('hidden'));
+
+  endToMenuBtn.addEventListener('click', () => {
+    endScreen.classList.add('hidden');
+    syncProfileUI();
+    titleScreen.classList.remove('hidden');
+    gameState = 'title';
+  });
+  endOpenLockerBtn.addEventListener('click', () => {
+    lockerToast.textContent = '';
+    renderLocker();
+    lockerScreen.classList.remove('hidden');
+  });
+  endOpenRecordsBtn.addEventListener('click', () => {
+    renderRecords();
+    recordsScreen.classList.remove('hidden');
+  });
+
+  syncProfileUI();
 
   // Mechanics
   function getSonarCooldown() {
@@ -628,10 +888,13 @@
     cam.shake = 14;
 
     if (fromBreaker) {
+      runCredits += 25;
+      runXp += 50;
+      runBlackouts++;
       const healed = Math.min(15, player.maxHp - player.hp);
       player.hp = Math.min(player.maxHp, player.hp + 15);
       window.soundEngine.playHeal();
-      addFloatingText(player.x, player.y - 40, healed > 0 ? `+${Math.ceil(healed)} HP · GRID RESTORED` : 'GRID RESTORED', '#7df5d2');
+      addFloatingText(player.x, player.y - 40, healed > 0 ? `+${Math.ceil(healed)} HP · +25 CR` : 'GRID RESTORED · +25 CR', '#7df5d2');
     } else {
       addFloatingText(player.x, player.y - 40, 'GRID RESTORED', '#f7c86a');
     }
@@ -692,6 +955,9 @@
     }
     if (e.hp <= 0) {
       kills++;
+      const isTough = e.type === 'mannequin' || e.type === 'leech';
+      runCredits += isTough ? 3 : 1;
+      runXp += isTough ? 5 : 2;
       window.soundEngine.playKill();
       decals.push({ x: e.x, y: e.y, r: e.r * (0.9 + Math.random() * 0.6), alpha: 0.48 });
       if (decals.length > 90) decals.shift();
@@ -815,6 +1081,28 @@
     resetSticks();
     touchControls.classList.add('hidden');
     hud.classList.add('hidden');
+
+    const mins = Math.floor(elapsed / 60);
+    const totalCredits = runCredits + mins * 10 + (victory ? 150 : 0);
+    const totalXp = runXp + mins * 35 + (victory ? 250 : 0);
+    const lvlInfo = meta.recordRun({
+      time: elapsed,
+      kills,
+      level: player.level,
+      corruption: player.corruption,
+      victory,
+      blackoutsCleared: runBlackouts,
+      creditsEarned: totalCredits,
+      xpEarned: totalXp,
+    });
+    syncProfileUI();
+
+    endRewardRow.innerHTML = `
+      <span class="reward-chip">● +${totalCredits + lvlInfo.bonusCredits} CR</span>
+      <span class="reward-chip xp">+${totalXp} ACCT XP</span>
+      ${lvlInfo.levelsGained > 0 ? `<span class="reward-chip lvlup">LEVEL UP! LV ${meta.getProfile().level}</span>` : ''}
+    `;
+
     endBadge.textContent = victory ? 'DAWN REACHED · POWER RESTORED' : 'SHIFT TERMINATED';
     endTitle.textContent = victory ? 'YOU SURVIVED THE WARD' : 'LOST IN THE DARK';
     endTitle.style.color = victory ? '#7df5d2' : '#ff475e';
@@ -993,7 +1281,7 @@
         while (diff > Math.PI) diff -= Math.PI * 2;
         while (diff < -Math.PI) diff += Math.PI * 2;
         if (Math.abs(diff) <= beamHalfAng && hasLineOfSight(player.x, player.y, e.x, e.y)) {
-          damageEnemy(e, beamDps * dt, '#ffe18a');
+          damageEnemy(e, beamDps * dt, meta.getSkin().spark);
           e.burnTimer = 0.25;
           e.slow = Math.max(e.slow, 0.25);
         }
@@ -1573,17 +1861,27 @@
         }
       }
 
-      // Security Guard body
+      // Equipped Skin character render
+      const skin = meta.getSkin();
+      const hurtFlash = player.invuln > 0 && Math.floor(elapsed * 20) % 2 === 0;
+      meta.drawCharacter(ctx, player.x, player.y, player.r, player.angle, skin, elapsed, hurtFlash);
+
+      // Subtle tinted flashlight beam glow in world space
+      const beamLv = player.gear.beam || 1;
+      const beamRange = (255 + beamLv * 38) * (isBlackout ? 0.85 : 1) * flickerMult;
+      const beamHalfAng = 0.34 + beamLv * 0.05;
       ctx.save();
       ctx.translate(player.x, player.y);
       ctx.rotate(player.angle);
-      ctx.fillStyle = player.invuln > 0 && Math.floor(elapsed * 20) % 2 === 0 ? '#ff6b81' : '#3a6e7c';
+      const tGrad = ctx.createRadialGradient(10, 0, 8, 10, 0, beamRange);
+      tGrad.addColorStop(0, skin.beam);
+      tGrad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = tGrad;
       ctx.beginPath();
-      ctx.arc(0, 0, player.r, 0, Math.PI * 2);
+      ctx.moveTo(10, 0);
+      ctx.arc(10, 0, beamRange, -beamHalfAng, beamHalfAng);
+      ctx.closePath();
       ctx.fill();
-      // Flashlight barrel
-      ctx.fillStyle = '#d8e4e8';
-      ctx.fillRect(6, -4, 14, 8);
       ctx.restore();
 
       // Floating Third Eye mutation

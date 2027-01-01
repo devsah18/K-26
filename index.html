@@ -19,7 +19,7 @@
   <div id="hud" class="hud hidden">
     <div class="hud-top">
       <div class="hud-left">
-        <div class="stat-label">VITALS</div>
+        <div class="stat-label"><span id="hudCallsign">GUARD-09</span> · VITALS</div>
         <div class="bar-wrap hp-wrap">
           <div id="hpBar" class="bar-fill hp-fill"></div>
           <span id="hpText" class="bar-text">100 / 100</span>
@@ -78,6 +78,27 @@
   <!-- Title Overlay -->
   <div id="titleScreen" class="overlay">
     <div class="panel title-panel">
+      <div class="profile-bar">
+        <div class="name-box">
+          <label for="callsignInput">CALLSIGN</label>
+          <input id="callsignInput" type="text" maxlength="16" placeholder="GUARD-09" />
+        </div>
+        <div class="acct-xp-box">
+          <div class="acct-xp-top">
+            <span>ACCT LV <strong id="acctLevelText">1</strong></span>
+            <span id="acctXpText">0 / 90 XP</span>
+          </div>
+          <div class="bar-wrap xp-wrap">
+            <div id="acctXpBar" class="bar-fill acct-xp-fill"></div>
+          </div>
+        </div>
+        <div class="credits-pill">
+          <span class="coin-dot">●</span>
+          <strong id="creditsText">100</strong>
+          <small>CR</small>
+        </div>
+      </div>
+
       <div class="badge">SECTOR 09 · NIGHT SHIFT</div>
       <h1 class="game-title">K-<span>26</span></h1>
       <p class="subtitle">
@@ -90,8 +111,83 @@
         <div class="feat"><b>🧬 MUTATIONS</b><span>Accept cursed ichor for power—at a cost.</span></div>
         <div class="feat"><b>⚡ BLACKOUTS</b><span>When the breaker trips, hide from the Stalker.</span></div>
       </div>
-      <button id="startBtn" class="btn-primary">CLOCK IN (START SHIFT)</button>
+      <div class="title-actions">
+        <button id="startBtn" class="btn-primary">CLOCK IN (START SHIFT)</button>
+        <div class="meta-btn-row">
+          <button id="openDailyBtn" type="button" class="btn-meta">🎁 DAILY <span id="dailyDot" class="notify-dot hidden"></span></button>
+          <button id="openLockerBtn" type="button" class="btn-meta">🧥 LOCKER (30)</button>
+          <button id="openRecordsBtn" type="button" class="btn-meta">📒 RECORDS</button>
+        </div>
+      </div>
       <div class="micro-note">Audio recommended · Headphones on · Click to start</div>
+    </div>
+  </div>
+
+  <!-- Locker / Skin Shop Modal -->
+  <div id="lockerScreen" class="overlay hidden">
+    <div class="panel meta-panel">
+      <div class="meta-header">
+        <div>
+          <div class="badge" style="margin-bottom:4px;">ARMORY LOCKER · 30 SKINS</div>
+          <h2 class="modal-title" style="margin-bottom:0;">SELECT OR BUY SKIN</h2>
+        </div>
+        <div class="meta-header-right">
+          <span class="mini-stat">LV <strong id="lockerLevelText">1</strong></span>
+          <span class="mini-stat credits-inline">● <strong id="lockerCreditsText">100</strong> CR</span>
+          <button id="closeLockerBtn" type="button" class="btn-close">✕</button>
+        </div>
+      </div>
+      <div id="rarityTabs" class="rarity-tabs"></div>
+      <div id="skinsGrid" class="skins-grid"></div>
+      <div id="lockerToast" class="locker-toast"></div>
+    </div>
+  </div>
+
+  <!-- Daily Rewards Modal -->
+  <div id="dailyScreen" class="overlay hidden">
+    <div class="panel meta-panel daily-panel">
+      <div class="meta-header">
+        <div>
+          <div class="badge" style="margin-bottom:4px;">7-DAY SHIFT STREAK</div>
+          <h2 class="modal-title" style="margin-bottom:0;">DAILY REWARDS</h2>
+        </div>
+        <button id="closeDailyBtn" type="button" class="btn-close">✕</button>
+      </div>
+      <p class="modal-sub" style="margin:10px 0 18px;">Check in every day for bonus Credits and Account XP to unlock higher skin tiers.</p>
+      <div id="dailyGrid" class="daily-grid"></div>
+      <div style="margin-top:18px;">
+        <button id="claimDailyBtn" type="button" class="btn-primary">CLAIM TODAY'S REWARD</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Record Book Modal -->
+  <div id="recordsScreen" class="overlay hidden">
+    <div class="panel meta-panel">
+      <div class="meta-header">
+        <div>
+          <div class="badge" style="margin-bottom:4px;">PERSONNEL LOG · <span id="recCallsign">GUARD-09</span></div>
+          <h2 class="modal-title" style="margin-bottom:0;">RECORD BOOK</h2>
+        </div>
+        <button id="closeRecordsBtn" type="button" class="btn-close">✕</button>
+      </div>
+      <div id="recordBests" class="end-stats" style="margin:16px 0;"></div>
+      <div class="history-wrap">
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th>DATE</th>
+              <th>UNIT</th>
+              <th>SKIN</th>
+              <th>TIME</th>
+              <th>KILLS</th>
+              <th>CORR</th>
+              <th>RESULT</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody"></tbody>
+        </table>
+      </div>
     </div>
   </div>
 
@@ -110,13 +206,21 @@
     <div class="panel end-panel">
       <div id="endBadge" class="badge">SHIFT TERMINATED</div>
       <h2 id="endTitle" class="modal-title">LOST IN THE DARK</h2>
+      <div id="endRewardRow" class="end-reward-row"></div>
       <div class="end-stats">
         <div><span>SURVIVED</span><strong id="endTime">00:00</strong></div>
         <div><span>HOSTILES BURNED</span><strong id="endKills">0</strong></div>
-        <div><span>LEVEL</span><strong id="endLevel">1</strong></div>
+        <div><span>RUN LEVEL</span><strong id="endLevel">1</strong></div>
         <div><span>CORRUPTION</span><strong id="endCorr">0%</strong></div>
       </div>
-      <button id="restartBtn" class="btn-primary">CLOCK IN AGAIN</button>
+      <div class="title-actions">
+        <button id="restartBtn" class="btn-primary">CLOCK IN AGAIN</button>
+        <div class="meta-btn-row">
+          <button id="endToMenuBtn" type="button" class="btn-meta">MAIN MENU</button>
+          <button id="endOpenLockerBtn" type="button" class="btn-meta">🧥 LOCKER</button>
+          <button id="endOpenRecordsBtn" type="button" class="btn-meta">📒 RECORDS</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -131,6 +235,7 @@
   </div>
 
   <script src="audio.js"></script>
+  <script src="meta.js"></script>
   <script src="game.js"></script>
 </body>
 </html>
