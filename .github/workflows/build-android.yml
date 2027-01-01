@@ -37,11 +37,13 @@ jobs:
       - name: Lock native orientation to landscape & apply K-26 icon
         run: |
           MANIFEST="android/app/src/main/AndroidManifest.xml"
-          sed -i 's/<activity/<activity android:screenOrientation="sensorLandscape"/g' "$MANIFEST"
-          for dir in android/app/src/main/res/mipmap-*; do
-            cp icon-512.png "$dir/ic_launcher.png"
-            cp icon-512.png "$dir/ic_launcher_round.png"
-            cp icon-512.png "$dir/ic_launcher_foreground.png"
+          sed -i 's/<activity /<activity android:screenOrientation="sensorLandscape" /g' "$MANIFEST"
+          for dir in android/app/src/main/res/mipmap-mdpi android/app/src/main/res/mipmap-hdpi android/app/src/main/res/mipmap-xhdpi android/app/src/main/res/mipmap-xxhdpi android/app/src/main/res/mipmap-xxxhdpi; do
+            if [ -d "$dir" ]; then
+              cp icon-512.png "$dir/ic_launcher.png"
+              cp icon-512.png "$dir/ic_launcher_round.png"
+              cp icon-512.png "$dir/ic_launcher_foreground.png"
+            fi
           done
 
       - name: Build standalone APK
