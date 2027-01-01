@@ -183,6 +183,8 @@
   const meta = window.k26Meta;
   let activeRarityFilter = 'all';
   let runCredits = 0;
+  let runKillCredits = 0;
+  let runNormalKills = 0;
   let runXp = 0;
   let runBlackouts = 0;
 
@@ -624,6 +626,8 @@
     elapsed = 0;
     kills = 0;
     runCredits = 0;
+    runKillCredits = 0;
+    runNormalKills = 0;
     runXp = 0;
     runBlackouts = 0;
     spawnTimer = 0.6;
@@ -1012,13 +1016,13 @@
     cam.shake = 14;
 
     if (fromBreaker) {
-      runCredits += 25;
+      runCredits += 10;
       runXp += 50;
       runBlackouts++;
       const healed = Math.min(15, player.maxHp - player.hp);
       player.hp = Math.min(player.maxHp, player.hp + 15);
       window.soundEngine.playHeal();
-      addFloatingText(player.x, player.y - 40, healed > 0 ? `+${Math.ceil(healed)} HP · +25 CR` : 'GRID RESTORED · +25 CR', '#7df5d2');
+      addFloatingText(player.x, player.y - 40, healed > 0 ? `+${Math.ceil(healed)} HP · +10 CR` : 'GRID RESTORED · +10 CR', '#7df5d2');
     } else {
       addFloatingText(player.x, player.y - 40, 'GRID RESTORED', '#f7c86a');
     }
@@ -1080,8 +1084,14 @@
     if (e.hp <= 0) {
       kills++;
       const isTough = e.type === 'mannequin' || e.type === 'leech';
-      runCredits += isTough ? 3 : 1;
-      runXp += isTough ? 5 : 2;
+      if (isTough) {
+        runKillCredits += 1;
+        runXp += 5;
+      } else {
+        runNormalKills++;
+        if (runNormalKills % 4 === 0) runKillCredits += 1;
+        runXp += 2;
+      }
       window.soundEngine.playKill();
       decals.push({ x: e.x, y: e.y, r: e.r * (0.9 + Math.random() * 0.6), alpha: 0.48 });
       if (decals.length > 90) decals.shift();
@@ -1207,7 +1217,10 @@
     hud.classList.add('hidden');
 
     const mins = Math.floor(elapsed / 60);
-    const totalCredits = runCredits + mins * 10 + (victory ? 150 : 0);
+    const timeCredits = mins * 4;
+    const victoryCredits = victory ? 60 : 0;
+    const breakerCredits = runCredits;
+    const totalCredits = runKillCredits + timeCredits + breakerCredits + victoryCredits;
     const totalXp = runXp + mins * 35 + (victory ? 250 : 0);
     const lvlInfo = meta.recordRun({
       time: elapsed,
@@ -1222,9 +1235,9 @@
     syncProfileUI();
 
     endRewardRow.innerHTML = `
-      <span class="reward-chip">● +${totalCredits + lvlInfo.bonusCredits} CR</span>
+      <span class="reward-chip" title="Kills +${runKillCredits} · Time +${timeCredits} · Breakers +${breakerCredits} · Dawn +${victoryCredits}">● +${totalCredits + lvlInfo.bonusCredits} CR</span>
       <span class="reward-chip xp">+${totalXp} ACCT XP</span>
-      ${lvlInfo.levelsGained > 0 ? `<span class="reward-chip lvlup">LEVEL UP! LV ${meta.getProfile().level}</span>` : ''}
+      ${lvlInfo.levelsGained > 0 ? `<span class="reward-chip lvlup">LEVEL UP! LV ${meta.getProfile().level} (+${lvlInfo.bonusCredits} CR)</span>` : ''}
     `;
 
     endBadge.textContent = victory ? 'DAWN REACHED · POWER RESTORED' : 'SHIFT TERMINATED';

@@ -57,13 +57,13 @@
   ];
 
   const DAILY_REWARDS = [
-    { day: 1, credits: 50,  xp: 40 },
-    { day: 2, credits: 80,  xp: 60 },
-    { day: 3, credits: 120, xp: 85 },
-    { day: 4, credits: 160, xp: 110 },
-    { day: 5, credits: 210, xp: 145 },
-    { day: 6, credits: 280, xp: 190 },
-    { day: 7, credits: 450, xp: 300 },
+    { day: 1, credits: 15,  xp: 30 },
+    { day: 2, credits: 25,  xp: 45 },
+    { day: 3, credits: 35,  xp: 60 },
+    { day: 4, credits: 50,  xp: 80 },
+    { day: 5, credits: 70,  xp: 100 },
+    { day: 6, credits: 95,  xp: 130 },
+    { day: 7, credits: 150, xp: 200 },
   ];
 
   function todayStr() {
@@ -80,7 +80,7 @@
   function defaultProfile() {
     return {
       name: 'GUARD-09',
-      credits: 100,
+      credits: 25,
       xp: 0,
       level: 1,
       ownedSkins: ['night_guard'],
@@ -93,7 +93,7 @@
         bestTime: 0,
         bestKills: 0,
         bestLevel: 1,
-        totalCredits: 100,
+        totalCredits: 25,
         blackoutsCleared: 0,
       },
       history: [],
@@ -141,9 +141,9 @@
       profile.xp -= xpForNextLevel(profile.level);
       profile.level++;
       levelsGained++;
-      profile.credits += 45;
-      profile.stats.totalCredits += 45;
-      bonusCredits += 45;
+      profile.credits += 15;
+      profile.stats.totalCredits += 15;
+      bonusCredits += 15;
     }
     saveProfile();
     return { levelsGained, bonusCredits };
