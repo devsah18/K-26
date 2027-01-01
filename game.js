@@ -166,6 +166,8 @@
   const authGuestBtn = document.getElementById('authGuestBtn');
   const authStatusText = document.getElementById('authStatusText');
 
+  const meta = window.k26Meta;
+
   function ensureAuthGate() {
     if (!meta.getAuth()) {
       authScreen.classList.remove('hidden');
@@ -386,7 +388,6 @@
     }
   });
 
-  const meta = window.k26Meta;
   let activeRarityFilter = 'all';
   let currentMode = 'STANDARD'; // STANDARD | HARDCORE | ENDLESS
   let stdDifficulty = 'MEDIUM'; // EASY | MEDIUM | HARD
