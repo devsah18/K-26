@@ -1996,3 +1996,35 @@ body.is-touch .gear-strip {
   background: linear-gradient(90deg, #0ea5e9, #7df5d2);
   transition: width 0.12s linear;
 }
+
+/* Pause Settings Sliders */
+.pause-sliders {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  background: rgba(10, 16, 22, 0.72);
+  border: 1px solid rgba(125, 245, 210, 0.18);
+  padding: 9px 12px;
+}
+
+.pause-slider-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+}
+
+.pause-slider-row input[type="range"] {
+  width: 110px;
+  accent-color: var(--accent);
+}
+
+.pause-slider-row input[type="checkbox"] {
+  accent-color: var(--accent);
+  width: 16px;
+  height: 16px;
+}

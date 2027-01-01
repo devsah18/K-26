@@ -46,8 +46,46 @@
   const pauseScreen = document.getElementById('pauseScreen');
   const resumeBtn = document.getElementById('resumeBtn');
   const pauseMuteBtn = document.getElementById('pauseMuteBtn');
+  const pauseVibeBtn = document.getElementById('pauseVibeBtn');
+  const shakeToggle = document.getElementById('shakeToggle');
+  const stickSizeSlider = document.getElementById('stickSizeSlider');
   const pauseRestartBtn = document.getElementById('pauseRestartBtn');
   const pauseMenuBtn = document.getElementById('pauseMenuBtn');
+
+  let vibeEnabled = true;
+  let shakeEnabled = true;
+  let dustMotes = [];
+
+  function haptic(ms = 25) {
+    if (vibeEnabled && navigator.vibrate) {
+      try { navigator.vibrate(ms); } catch {}
+    }
+  }
+
+  function applyStickScale(val) {
+    const s = Number(val) || 1;
+    moveZone.style.transform = `scale(${s})`;
+    aimZone.style.transform = `scale(${s})`;
+    moveZone.style.transformOrigin = 'bottom left';
+    aimZone.style.transformOrigin = 'bottom right';
+  }
+
+  if (pauseVibeBtn) {
+    pauseVibeBtn.addEventListener('click', () => {
+      vibeEnabled = !vibeEnabled;
+      pauseVibeBtn.textContent = vibeEnabled ? '📳 VIBE ON' : '📴 VIBE OFF';
+      if (vibeEnabled) haptic(35);
+    });
+  }
+  if (shakeToggle) {
+    shakeToggle.addEventListener('change', () => {
+      shakeEnabled = shakeToggle.checked;
+      if (!shakeEnabled) cam.shake = 0;
+    });
+  }
+  if (stickSizeSlider) {
+    stickSizeSlider.addEventListener('input', () => applyStickScale(stickSizeSlider.value));
+  }
 
   // Meta UI elements
   const hudCallsign = document.getElementById('hudCallsign');
@@ -820,6 +858,14 @@
       vy: (Math.random() - 0.5) * 18,
       r: 1.5 + Math.random() * 2,
     }));
+    dustMotes = Array.from({ length: 34 }, () => ({
+      x: Math.random() * MAP_W * TILE,
+      y: Math.random() * MAP_H * TILE,
+      vx: (Math.random() - 0.5) * 10,
+      vy: (Math.random() - 0.5) * 10,
+      r: 1 + Math.random() * 1.4,
+      a: 0.25 + Math.random() * 0.45,
+    }));
     ichorDrops = [];
     medkits = [];
     particles = [];
@@ -1540,6 +1586,7 @@
       burnTimer: 0,
     };
     window.soundEngine.playBreakerTrip();
+    haptic([60, 40, 80]);
     cam.shake = 12;
     addFloatingText(player.x, player.y - 44, `BOSS: ${boss.name}`, boss.color);
   }
@@ -1582,6 +1629,7 @@
     });
     if (!free) player.sonarCd = getSonarCooldown();
     window.soundEngine.playSonar(lungLv > 0);
+    haptic(20);
     cam.shake = Math.max(cam.shake, lungLv > 0 ? 7 : 2.5);
     if (liveTutorial && liveTutStage === 2) {
       liveTutSonarUsed = true;
@@ -1662,6 +1710,7 @@
       mimicBreaker = null;
     }
     window.soundEngine.playBreakerTrip();
+    haptic([60, 40, 80]);
     cam.shake = 12;
 
     // Spawn unkillable Stalker
@@ -2243,6 +2292,7 @@
         player.invuln = 0.7;
         cam.shake = 12;
         window.soundEngine.playHurt();
+        haptic(70);
         addFloatingText(player.x, player.y - 24, `-${boss.dmg}`, '#ff475e');
         if (player.hp <= 0) { endGame(false); return; }
       }
@@ -2504,6 +2554,7 @@
           player.invuln = 0.55;
           cam.shake = Math.max(cam.shake, 9);
           window.soundEngine.playHurt();
+          haptic(55);
           addFloatingText(player.x, player.y - 22, '-' + e.dmg, '#ff475e');
           if (player.hp <= 0) {
             endGame(false);
@@ -2704,8 +2755,9 @@
 
   // Rendering
   function render() {
-    const sx = (Math.random() - 0.5) * cam.shake;
-    const sy = (Math.random() - 0.5) * cam.shake;
+    const effShake = shakeEnabled ? cam.shake : 0;
+    const sx = (Math.random() - 0.5) * effShake;
+    const sy = (Math.random() - 0.5) * effShake;
     const ox = -cam.x + sx;
     const oy = -cam.y + sy;
 
@@ -2807,6 +2859,25 @@
         sp.y = (sp.y + sp.vy * 0.016 + MAP_H * TILE) % (MAP_H * TILE);
         ctx.beginPath();
         ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Visual Atmosphere V2: drifting dust motes + blackout pulsing red wall alarms
+    for (const dm of dustMotes) {
+      dm.x = (dm.x + dm.vx * 0.016 + MAP_W * TILE) % (MAP_W * TILE);
+      dm.y = (dm.y + dm.vy * 0.016 + MAP_H * TILE) % (MAP_H * TILE);
+      ctx.fillStyle = `rgba(220, 240, 238, ${dm.a * 0.35})`;
+      ctx.beginPath();
+      ctx.arc(dm.x, dm.y, dm.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (isBlackout) {
+      const alarmPulse = (Math.sin(elapsed * 7) + 1) * 0.5;
+      for (const s of sconces) {
+        ctx.fillStyle = `rgba(255, 35, 65, ${0.14 + alarmPulse * 0.28})`;
+        ctx.beginPath();
+        ctx.arc(s.wx, s.wy, 28 + alarmPulse * 24, 0, Math.PI * 2);
         ctx.fill();
       }
     }
