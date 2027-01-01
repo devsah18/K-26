@@ -1103,8 +1103,18 @@
   function tripBlackout() {
     isBlackout = true;
     blackoutTimer = 25;
+    // Relocate the active Breaker Box to a fresh random open spot away from the player
     activeBreakerIdx = Math.floor(Math.random() * breakers.length);
-    breakers.forEach((b, i) => (b.active = i === activeBreakerIdx));
+    const bpos = findOpenSpawnNear(player.x, player.y, 280, 720);
+    breakers.forEach((b, i) => {
+      b.active = i === activeBreakerIdx;
+      if (b.active) {
+        b.x = Math.floor(bpos.x / TILE);
+        b.y = Math.floor(bpos.y / TILE);
+        b.wx = b.x * TILE + TILE / 2;
+        b.wy = b.y * TILE + TILE / 2;
+      }
+    });
     window.soundEngine.playBreakerTrip();
     cam.shake = 12;
 
