@@ -618,6 +618,7 @@
       const req = MODE_UNLOCK_LEVEL[m] || 1;
       p.textContent = ok ? (MODE_BASE_LABELS[m] || m) : `🔒 ${m.replace('_', ' ')} (LVL ${req})`;
       p.classList.toggle('locked', !ok);
+      p.classList.toggle('active', m === currentMode);
       p.style.opacity = ok ? '1' : '0.52';
     });
     if (confirmStartBtn) {
@@ -1930,9 +1931,10 @@
     mouse.y = e.clientY;
   });
 
-  // Main screen OTHER MODES opens the mode selector (re-sync locks every time!)
+  // Main screen OTHER MODES opens the mode selector (reset to STANDARD if prior mode is locked!)
   startBtn.addEventListener('click', () => {
     window.soundEngine.init();
+    if (!isModeUnlocked(currentMode)) currentMode = 'STANDARD';
     syncModeLockPills();
     modeSelectScreen.classList.remove('hidden');
   });
