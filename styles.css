@@ -2385,3 +2385,67 @@ body.is-touch .gear-strip {
     margin-bottom: 2px;
   }
 }
+
+/* Easier, Roomier Locker & Store UI */
+#lockerScreen .meta-panel,
+#storeScreen .meta-panel {
+  border-radius: 10px;
+  border-color: rgba(125, 245, 210, 0.28);
+  padding: 18px 20px;
+}
+
+#lockTabSkins,
+#lockTabBadges {
+  font-size: 11px;
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-weight: 800;
+}
+
+#lockTabSkins.active,
+#lockTabBadges.active {
+  background: rgba(125, 245, 210, 0.16);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+#lockerScreen .skins-grid {
+  gap: 11px;
+  padding-top: 4px;
+}
+
+#storeScreen .skins-grid {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+#lockerScreen .skin-card,
+#storeScreen .skin-card {
+  border-radius: 8px;
+  padding: 10px;
+  gap: 7px;
+  background: rgba(11, 17, 23, 0.96);
+}
+
+#lockerScreen .skin-action-btn,
+#storeScreen .skin-action-btn {
+  min-height: 36px;
+  border-radius: 6px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+
+#lockerScreen .skin-preview {
+  height: 76px;
+  border-radius: 6px;
+}
+
+@media (max-width: 720px) {
+  #storeScreen .skins-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  #lockerScreen .skin-action-btn,
+  #storeScreen .skin-action-btn {
+    min-height: 34px;
+  }
+}
