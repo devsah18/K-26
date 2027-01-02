@@ -850,6 +850,16 @@
       max: 6,
     },
     {
+      id: 'flare', name: 'Flare Gun', tag: 'SECURITY GEAR', icon: '🔥', mutation: false,
+      desc: 'Fires burning flares that pierce darkness & ignite crowds.',
+      max: 5,
+    },
+    {
+      id: 'mine', name: 'Proximity Mine', tag: 'SECURITY GEAR', icon: '💣', mutation: false,
+      desc: 'Drops armed hallway mines that detonate when hordes close in.',
+      max: 5,
+    },
+    {
       id: 'sonar', name: 'Active Sonar Array', tag: 'SECURITY GEAR', icon: '📡', mutation: false,
       desc: 'Faster sonar cooldown, bigger ring & pings briefly slow monsters.',
       max: 5,
@@ -1621,14 +1631,18 @@
     rows.forEach((r, idx) => {
       const tr = document.createElement('tr');
       if (r.isMe) tr.className = 'me-row';
-      tr.innerHTML = `
-        <td>#${idx + 1}</td>
-        <td>${r.name}</td>
-        <td>${r.skin}</td>
-        <td>${r.mode}</td>
-        <td>${formatClock(r.time)}</td>
-        <td>${r.kills}</td>
-      `;
+      [
+        `#${idx + 1}`,
+        String(r.name || 'UNKNOWN'),
+        String(r.skin || 'Night Guard'),
+        String(r.mode || 'STANDARD'),
+        formatClock(Number(r.time) || 0),
+        String(Math.max(0, Math.floor(Number(r.kills) || 0))),
+      ].forEach((val) => {
+        const td = document.createElement('td');
+        td.textContent = val;
+        tr.appendChild(td);
+      });
       boardBody.appendChild(tr);
     });
   }
@@ -1908,15 +1922,22 @@
     p.history.forEach((h) => {
       const tr = document.createElement('tr');
       const rColor = (meta.RARITIES[h.rarity] || { color: '#ccc' }).color;
-      tr.innerHTML = `
-        <td>${h.date}</td>
-        <td>${h.name}</td>
-        <td style="color:${rColor};font-weight:700;">${h.skin}</td>
-        <td>${h.mode || 'STANDARD'}</td>
-        <td>${formatClock(h.time)}</td>
-        <td>${h.kills}</td>
-        <td class="${h.victory ? 'win-tag' : 'loss-tag'}">${h.victory ? 'DAWN' : 'LOST'}</td>
-      `;
+      const vals = [
+        [String(h.date || ''), ''],
+        [String(h.name || ''), ''],
+        [String(h.skin || ''), `color:${rColor};font-weight:700;`],
+        [String(h.mode || 'STANDARD'), ''],
+        [formatClock(Number(h.time) || 0), ''],
+        [String(Math.max(0, Math.floor(Number(h.kills) || 0))), ''],
+        [h.victory ? 'DAWN' : 'LOST', '', h.victory ? 'win-tag' : 'loss-tag'],
+      ];
+      vals.forEach(([txt, st, cls]) => {
+        const td = document.createElement('td');
+        td.textContent = txt;
+        if (st) td.setAttribute('style', st);
+        if (cls) td.className = cls;
+        tr.appendChild(td);
+      });
       historyBody.appendChild(tr);
     });
   }
@@ -2040,11 +2061,23 @@
     return (1 + br * 0.25 + labBeam * 0.08) * (activeBoosts.beam30 ? 1.3 : 1);
   }
 
+  function getDailyMutator() {
+    const d = new Date();
+    const dayIdx = (d.getFullYear() * 366 + d.getMonth() * 31 + d.getDate()) % 3;
+    if (dayIdx === 0) return { id: 'fast', label: 'FAST HORDE · 1.4× CR', enemySpd: 1.18, crMult: 1.4, sonarMult: 1.0 };
+    if (dayIdx === 1) return { id: 'sonar', label: 'FREE SONAR PING', enemySpd: 1.0, crMult: 1.1, sonarMult: 0.45 };
+    return { id: 'rich', label: 'RICH DROPS · 1.25× CR', enemySpd: 1.06, crMult: 1.25, sonarMult: 1.0 };
+  }
+  let flareCd = 0;
+  let mineCd = 0;
+  let activeMines = [];
+
   function spawnBoss() {
     const bosses = [
       { name: 'THE WELDER', color: '#ff8a3d', hp: 520, speed: 66, dmg: 22, r: 24, kind: 'welder' },
       { name: 'DROWNED MATRON', color: '#38bdf8', hp: 780, speed: 58, dmg: 24, r: 26, kind: 'matron' },
       { name: 'SECTOR ZERO WARDEN', color: '#ff2e63', hp: 1120, speed: 78, dmg: 28, r: 28, kind: 'warden' },
+      { name: 'THE SURGEON', color: '#b8f2e6', hp: 960, speed: 92, dmg: 26, r: 24, kind: 'surgeon' },
     ];
     const idx = runBosses % bosses.length;
     const base = bosses[idx];
@@ -2431,14 +2464,16 @@
   }
 
   function endGame(victory) {
+    if (gameState === 'gameover' || gameState === 'victory') return;
     gameState = victory ? 'victory' : 'gameover';
+    activeMines = [];
     resetSticks();
     touchControls.classList.add('hidden');
     hud.classList.add('hidden');
 
     const mins = Math.floor(elapsed / 60);
     const labHazard = (meta.getProfile().lab || {}).hazard || 0;
-    const modeMult = getDiffMultipliers().reward;
+    const modeMult = getDiffMultipliers().reward * getDailyMutator().crMult;
     const hazardMult = 1 + labHazard * 0.08;
     const timeCredits = mins * 4;
     const victoryCredits = victory ? 60 : 0;
@@ -2871,6 +2906,68 @@
       }
     }
 
+    // Flare Gun & Proximity Mine (New Gear!)
+    flareCd = Math.max(0, flareCd - dt);
+    if (player.gear.flare && flareCd <= 0 && enemies.length) {
+      const lv = player.gear.flare;
+      flareCd = Math.max(0.9, 2.3 - lv * 0.28);
+      const tgt = enemies.slice().sort((a, b) => Math.hypot(a.x - player.x, a.y - player.y) - Math.hypot(b.x - player.x, b.y - player.y))[0];
+      if (tgt) {
+        const ang = Math.atan2(tgt.y - player.y, tgt.x - player.x);
+        for (let k = 0; k < Math.min(2, lv); k++) {
+          const a = ang + (k === 1 ? 0.14 : 0);
+          spawnParticle(player.x + Math.cos(a) * 18, player.y + Math.sin(a) * 18, '#ff8a3d', 5, 220, 0.45);
+        }
+        damageEnemy(tgt, (42 + lv * 22) * getDamageMult(), '#ff8a3d');
+        tgt.burnTimer = 1.6;
+        window.soundEngine.playStrobe();
+      }
+    }
+    mineCd = Math.max(0, mineCd - dt);
+    if (player.gear.mine && mineCd <= 0) {
+      const lv = player.gear.mine;
+      mineCd = Math.max(2.6, 6.2 - lv * 0.65);
+      activeMines.push({ x: player.x, y: player.y, life: 22, dmg: (65 + lv * 28) * getDamageMult(), r: 68 + lv * 10 });
+      if (activeMines.length > 4 + lv) activeMines.shift();
+    }
+    for (let i = activeMines.length - 1; i >= 0; i--) {
+      const m = activeMines[i];
+      m.life -= dt;
+      if (m.life <= 0) { activeMines.splice(i, 1); continue; }
+      const hit = enemies.some((e) => Math.hypot(e.x - m.x, e.y - m.y) < 34);
+      if (hit) {
+        cam.shake = Math.max(cam.shake, 7);
+        window.soundEngine.playBreakerTrip();
+        for (const e of enemies) {
+          if (Math.hypot(e.x - m.x, e.y - m.y) < m.r) {
+            damageEnemy(e, m.dmg, '#ff475e');
+            e.stun = Math.max(e.stun, 1.0);
+          }
+        }
+        for (let k = 0; k < 10; k++) spawnParticle(m.x, m.y, '#ff8a3d', 3.5, 160, 0.4);
+        activeMines.splice(i, 1);
+      }
+    }
+
+    // Lightweight enemy-to-enemy separation so hordes fan out cleanly
+    for (let i = 0; i < enemies.length; i++) {
+      const a = enemies[i];
+      for (let j = i + 1; j < enemies.length; j++) {
+        const b = enemies[j];
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const d = Math.hypot(dx, dy);
+        const minD = a.r + b.r;
+        if (d > 0.01 && d < minD) {
+          const push = (minD - d) * 0.28;
+          const nx = dx / d;
+          const ny = dy / d;
+          a.x -= nx * push; a.y -= ny * push;
+          b.x += nx * push; b.y += ny * push;
+        }
+      }
+    }
+
     // Warning Beacon deployment
     if (player.gear.beacon && player.beaconCd <= 0) {
       const lv = player.gear.beacon;
@@ -3209,11 +3306,14 @@
     xpBar.style.width = Math.min(100, (player.xp / player.xpNext) * 100) + '%';
     levelText.textContent = player.level;
     clockText.textContent = formatClock(elapsed);
-    shiftLabel.textContent = currentMode === 'ENDLESS'
+    const bestT = (meta.getProfile().stats || {}).bestTime || 0;
+    const ghostTag = bestT > 0 ? ` · BEST ${formatClock(bestT)}` : '';
+    const mutTag = ` · ${getDailyMutator().label}`;
+    shiftLabel.textContent = (currentMode === 'ENDLESS'
       ? 'ENDLESS NIGHT · 1.2×'
       : currentMode === 'HARDCORE'
         ? 'HARDCORE · 10:00 · 1.5×'
-        : `STANDARD (${stdDifficulty}) · 10:00`;
+        : `STANDARD (${stdDifficulty}) · 10:00`) + ghostTag + mutTag;
     killsText.textContent = kills;
     corruptionText.textContent = Math.round(player.corruption) + '%';
     sonarText.textContent = player.sonarCd <= 0 ? 'READY' : player.sonarCd.toFixed(1) + 's';
@@ -3450,6 +3550,19 @@
       ctx.arc(player.x, player.y, rad, 0, Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
+    }
+
+    // 6b. Proximity Mines
+    for (const m of activeMines) {
+      const blink = Math.sin(elapsed * 14) > 0;
+      ctx.fillStyle = '#262b30';
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = blink ? '#ff475e' : '#7a1624';
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, 3, 0, Math.PI * 2);
+      ctx.fill();
     }
 
     // 7. Warning Beacons
