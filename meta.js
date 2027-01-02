@@ -132,6 +132,7 @@
       level: 1,
       ownedSkins: ['night_guard'],
       equippedSkin: 'night_guard',
+      ownedAvatars: ['night_guard'],
       equippedAvatar: 'night_guard',
       dailyStreak: 0,
       lastDailyDate: '',
@@ -171,6 +172,7 @@
         lastFreeCapsuleDate: parsed.lastFreeCapsuleDate || '',
         stats: { ...defaultProfile().stats, ...(parsed.stats || {}) },
         ownedSkins: Array.isArray(parsed.ownedSkins) && parsed.ownedSkins.length ? parsed.ownedSkins : ['night_guard'],
+        ownedAvatars: Array.isArray(parsed.ownedAvatars) && parsed.ownedAvatars.length ? parsed.ownedAvatars : ['night_guard'],
         history: Array.isArray(parsed.history) ? parsed.history : [],
       };
     } catch {
@@ -248,17 +250,46 @@
     return { reward, ...lvlInfo };
   }
 
+  function getAvatarPrice(skin) {
+    if (skin.id === 'night_guard') return 0;
+    const map = { common: 60, uncommon: 140, rare: 280, epic: 550, legendary: 1000, mythic: 1800 };
+    return map[skin.rarity] || 100;
+  }
+
+  function buyOrEquipAvatar(skinId) {
+    const skin = getSkin(skinId);
+    if (!skin) return { ok: false, msg: 'Badge not found' };
+    if (!Array.isArray(profile.ownedAvatars)) profile.ownedAvatars = ['night_guard'];
+    if (profile.ownedAvatars.includes(skin.id)) {
+      profile.equippedAvatar = skin.id;
+      saveProfile();
+      return { ok: true, action: 'equipped', skin };
+    }
+    const reqLv = RARITIES[skin.rarity].unlockLv;
+    if (profile.level < reqLv) {
+      return { ok: false, msg: `Requires Account LV ${reqLv}` };
+    }
+    const price = getAvatarPrice(skin);
+    if (profile.credits < price) {
+      return { ok: false, msg: `Need ${price - profile.credits} more CR` };
+    }
+    profile.credits -= price;
+    profile.ownedAvatars.push(skin.id);
+    profile.equippedAvatar = skin.id;
+    saveProfile();
+    return { ok: true, action: 'bought', skin };
+  }
+
   function setAvatar(skinId) {
-    if (!profile.ownedSkins.includes(skinId)) return false;
+    if (!Array.isArray(profile.ownedAvatars) || !profile.ownedAvatars.includes(skinId)) return false;
     profile.equippedAvatar = skinId;
     saveProfile();
     return true;
   }
 
   function getAvatarSkin() {
-    const id = profile.equippedAvatar && profile.ownedSkins.includes(profile.equippedAvatar)
-      ? profile.equippedAvatar
-      : profile.equippedSkin;
+    const owned = Array.isArray(profile.ownedAvatars) ? profile.ownedAvatars : ['night_guard'];
+    const id = profile.equippedAvatar && owned.includes(profile.equippedAvatar) ? profile.equippedAvatar : 'night_guard';
     return getSkin(id);
   }
 
@@ -839,6 +870,8 @@
     buyOrEquipSkin,
     setAvatar,
     getAvatarSkin,
+    getAvatarPrice,
+    buyOrEquipAvatar,
     buyLabPerk,
     getLabCost,
     ensureDailyMissions,

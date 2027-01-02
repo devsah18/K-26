@@ -1388,15 +1388,20 @@
 
   function renderAvatarPicker() {
     const p = meta.getProfile();
+    const ownedAvs = Array.isArray(p.ownedAvatars) ? p.ownedAvatars : ['night_guard'];
     const activeId = meta.getAvatarSkin().id;
+    const avatarToast = document.getElementById('avatarToast');
     avatarGrid.innerHTML = '';
     meta.SKINS.forEach((skin) => {
-      const owned = p.ownedSkins.includes(skin.id);
+      const rInfo = meta.RARITIES[skin.rarity];
+      const owned = ownedAvs.includes(skin.id);
       const equipped = skin.id === activeId;
-      const rColor = meta.RARITIES[skin.rarity].color;
+      const unlocked = p.level >= rInfo.unlockLv || owned;
+      const price = meta.getAvatarPrice(skin);
+
       const card = document.createElement('div');
-      card.className = 'avatar-card' + (equipped ? ' equipped' : '') + (!owned ? ' locked' : '');
-      card.style.setProperty('--rarity-color', rColor);
+      card.className = 'avatar-card' + (equipped ? ' equipped' : '') + (!unlocked ? ' locked' : '');
+      card.style.setProperty('--rarity-color', rInfo.color);
 
       const cv = document.createElement('canvas');
       cv.width = 96;
@@ -1405,17 +1410,42 @@
 
       const nm = document.createElement('div');
       nm.className = 'avatar-name';
-      nm.textContent = equipped ? `✓ ${skin.name}` : owned ? skin.name : `🔒 ${skin.name}`;
+      nm.textContent = skin.name;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.style.width = '100%';
+      if (equipped) {
+        btn.className = 'skin-action-btn equipped';
+        btn.textContent = 'EQUIPPED';
+      } else if (owned) {
+        btn.className = 'skin-action-btn equip';
+        btn.textContent = 'EQUIP';
+      } else if (!unlocked) {
+        btn.className = 'skin-action-btn locked';
+        btn.textContent = `LV ${rInfo.unlockLv}`;
+      } else {
+        btn.className = 'skin-action-btn buy';
+        btn.textContent = `${price} CR`;
+      }
+
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (equipped) return;
+        const res = meta.buyOrEquipAvatar(skin.id);
+        if (avatarToast) {
+          avatarToast.textContent = res.ok
+            ? (res.action === 'bought' ? `Bought & equipped ${res.skin.name} badge!` : `Equipped ${res.skin.name} badge`)
+            : res.msg;
+        }
+        if (res.ok) window.soundEngine.playPickup(res.action === 'bought');
+        syncProfileUI();
+        renderAvatarPicker();
+      });
 
       card.appendChild(cv);
       card.appendChild(nm);
-      card.addEventListener('click', () => {
-        if (!owned) return;
-        meta.setAvatar(skin.id);
-        window.soundEngine.playPickup(false);
-        renderTopAvatar();
-        renderAvatarPicker();
-      });
+      card.appendChild(btn);
       avatarGrid.appendChild(card);
     });
   }
