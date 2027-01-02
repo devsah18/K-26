@@ -274,7 +274,7 @@
     const isBossLvl = id % 5 === 0;
     const kills = isBossLvl ? 0 : 12 + id * 3 + Math.floor(id / 10) * 10;
     const bosses = isBossLvl ? Math.min(6, Math.max(1, Math.floor(id / 15) + 1)) : 0;
-    const time = (id % 3 === 0 || id === 100) ? Math.min(540, 45 + id * 4) : 0;
+    const time = Math.min(480, 60 + id * 3 + (isBossLvl ? 45 : 0));
     const rewardCr = id === 100 ? 1000 : 30 + id * 3 + (isBossLvl ? 40 : 0);
     const unlockTag = id === 10 ? 'UNLOCKS HARDCORE MODE'
       : id === 25 ? 'UNLOCKS ENDLESS MODE'
@@ -285,7 +285,7 @@
     const objParts = [];
     if (bosses > 0) objParts.push(`Defeat ${bosses} Boss${bosses > 1 ? 'es' : ''}`);
     if (kills > 0) objParts.push(`Kill ${kills} Horrors`);
-    if (time > 0) objParts.push(`Survive ${String(Math.floor(time / 60)).padStart(2, '0')}:${String(time % 60).padStart(2, '0')}`);
+    objParts.push(`in ${String(Math.floor(time / 60)).padStart(2, '0')}:${String(time % 60).padStart(2, '0')}`);
     return {
       id,
       title: `${SECTOR_NAMES[idx % SECTOR_NAMES.length]} ${Math.floor(idx / 10) + 1}`,
@@ -294,7 +294,7 @@
       time,
       rewardCr,
       unlockTag,
-      obj: objParts.join(' & '),
+      obj: objParts.join(' '),
     };
   });
 
@@ -3553,9 +3553,11 @@
     const bestT = (meta.getProfile().stats || {}).bestTime || 0;
     const ghostTag = bestT > 0 ? ` · BEST ${formatClock(bestT)}` : '';
     const mutTag = ` · ${getDailyMutator().label}`;
-    // Check active level objective every HUD update!
+    // Time-based level countdown HUD + Win/Fail check
+    const lvTimeLeft = activeLevelObj ? Math.max(0, activeLevelObj.time - elapsed) : 0;
+    if (activeLevelObj) clockText.textContent = formatClock(lvTimeLeft);
     shiftLabel.textContent = (activeLevelObj
-      ? `LVL ${activeLevelObj.id} · ${activeLevelObj.bosses > 0 ? `BOSS ${runBosses}/${activeLevelObj.bosses}` : `KILL ${kills}/${activeLevelObj.kills}`}${activeLevelObj.time > 0 ? ` · ${formatClock(activeLevelObj.time)}` : ''}`
+      ? `LVL ${activeLevelObj.id} · ${activeLevelObj.bosses > 0 ? `BOSS ${runBosses}/${activeLevelObj.bosses}` : `KILL ${kills}/${activeLevelObj.kills}`} · LEFT ${formatClock(lvTimeLeft)}`
       : (currentMode === 'ENDLESS'
         ? 'ENDLESS NIGHT · 1.2×'
         : currentMode === 'HARDCORE'
@@ -3564,8 +3566,7 @@
     if (activeLevelObj && gameState === 'playing') {
       const kOk = activeLevelObj.kills === 0 || kills >= activeLevelObj.kills;
       const bOk = activeLevelObj.bosses === 0 || runBosses >= activeLevelObj.bosses;
-      const tOk = activeLevelObj.time === 0 || elapsed >= activeLevelObj.time;
-      if (kOk && bOk && tOk) {
+      if (kOk && bOk) {
         const cleared = activeLevelObj;
         const firstClear = !levelState.cleared.includes(cleared.id);
         if (firstClear) {
@@ -3580,6 +3581,13 @@
         window.soundEngine.playLevelUp();
         endGame(true);
         if (endBadge) endBadge.textContent = firstClear ? `LEVEL ${cleared.id} CLEARED · UNLOCKED LVL ${Math.min(LEVELS.length, cleared.id + 1)}` : `LEVEL ${cleared.id} REPLAY CLEARED`;
+        return;
+      }
+      if (elapsed >= activeLevelObj.time) {
+        const failed = activeLevelObj;
+        activeLevelObj = null;
+        endGame(false);
+        if (endBadge) endBadge.textContent = `TIME UP — LEVEL ${failed.id} FAILED`;
         return;
       }
     }
