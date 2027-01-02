@@ -167,8 +167,6 @@
   const authSignInBtn = document.getElementById('authSignInBtn');
   const authSignUpBtn = document.getElementById('authSignUpBtn');
   const authGoogleBtn = document.getElementById('authGoogleBtn');
-  const authGithubBtn = document.getElementById('authGithubBtn');
-  const authDiscordBtn = document.getElementById('authDiscordBtn');
   const authMagicBtn = document.getElementById('authMagicBtn');
   const authGuestBtn = document.getElementById('authGuestBtn');
   const authStatusText = document.getElementById('authStatusText');
@@ -217,17 +215,20 @@
     }
   });
 
+  // Show any OAuth error returned in URL hash/query cleanly
+  try {
+    const hashParams = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
+    const searchParams = new URLSearchParams(window.location.search || '');
+    const oauthErr = hashParams.get('error_description') || searchParams.get('error_description') || hashParams.get('error') || searchParams.get('error');
+    if (oauthErr) {
+      authStatusText.textContent = oauthErr.replace(/\+/g, ' ');
+      history.replaceState(null, '', window.location.pathname);
+    }
+  } catch {}
+
   authGoogleBtn.addEventListener('click', () => {
     authStatusText.textContent = 'Redirecting to Google...';
     meta.authOAuth('google');
-  });
-  authGithubBtn.addEventListener('click', () => {
-    authStatusText.textContent = 'Redirecting to GitHub...';
-    meta.authOAuth('github');
-  });
-  authDiscordBtn.addEventListener('click', () => {
-    authStatusText.textContent = 'Redirecting to Discord...';
-    meta.authOAuth('discord');
   });
   authMagicBtn.addEventListener('click', async () => {
     const email = authEmail.value.trim();

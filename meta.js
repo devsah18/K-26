@@ -356,7 +356,7 @@
 
   function loadAuth() {
     try {
-      // Handle Google OAuth return fragment (#access_token=...)
+      // Handle OAuth return fragment (#access_token=... or #error_description=...)
       if (window.location.hash && window.location.hash.includes('access_token=')) {
         const params = new URLSearchParams(window.location.hash.slice(1));
         const token = params.get('access_token');
@@ -384,35 +384,50 @@
     } catch {}
   }
 
+  function extractAuthError(data, fallback) {
+    if (!data) return fallback;
+    return data.msg || data.message || data.error_description || data.error || fallback;
+  }
+
   async function authSignUp(email, password) {
+    const cleanEmail = (email || '').trim().toLowerCase();
     try {
       const res = await fetch(`${SUPABASE_URL}/auth/v1/signup`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY },
-        body: JSON.stringify({ email, password }),
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          apikey: SUPABASE_KEY,
+        },
+        body: JSON.stringify({ email: cleanEmail, password }),
       });
-      const data = await res.json();
-      if (!res.ok) return { ok: false, msg: data.msg || data.error_description || 'Sign-up failed.' };
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return { ok: false, msg: extractAuthError(data, 'Sign-up failed.') };
       if (data.access_token) {
-        saveAuth({ mode: 'supabase', email: (data.user && data.user.email) || email, userId: (data.user && data.user.id) || '', accessToken: data.access_token });
+        saveAuth({ mode: 'supabase', email: (data.user && data.user.email) || cleanEmail, userId: (data.user && data.user.id) || '', accessToken: data.access_token });
         return { ok: true, msg: 'Account created & signed in!' };
       }
-      return { ok: true, pendingConfirm: true, msg: 'Check your email to confirm your account, then Sign In!' };
+      return { ok: true, pendingConfirm: true, msg: 'Account created! Check your email to confirm, then tap SIGN IN.' };
     } catch {
       return { ok: false, msg: 'Offline — check your internet connection.' };
     }
   }
 
   async function authSignIn(email, password) {
+    const cleanEmail = (email || '').trim().toLowerCase();
     try {
       const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY },
-        body: JSON.stringify({ email, password }),
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          apikey: SUPABASE_KEY,
+        },
+        body: JSON.stringify({ email: cleanEmail, password }),
       });
-      const data = await res.json();
-      if (!res.ok) return { ok: false, msg: data.error_description || data.msg || 'Invalid email or password.' };
-      saveAuth({ mode: 'supabase', email: (data.user && data.user.email) || email, userId: (data.user && data.user.id) || '', accessToken: data.access_token });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return { ok: false, msg: extractAuthError(data, 'Invalid email or password.') };
+      saveAuth({ mode: 'supabase', email: (data.user && data.user.email) || cleanEmail, userId: (data.user && data.user.id) || '', accessToken: data.access_token });
       return { ok: true, msg: 'Signed in!' };
     } catch {
       return { ok: false, msg: 'Offline — check your internet connection.' };
@@ -420,22 +435,35 @@
   }
 
   function authOAuth(provider) {
-    const redirect = encodeURIComponent(window.location.origin + '/');
+    const isHttpsWeb = window.location.protocol === 'https:';
+    const baseRedirect = isHttpsWeb ? `${window.location.origin}/` : 'https://k-26.onrender.com/';
+    const redirect = encodeURIComponent(baseRedirect);
     window.location.href = `${SUPABASE_URL}/auth/v1/authorize?provider=${provider}&redirect_to=${redirect}`;
   }
 
   function authGoogle() { authOAuth('google'); }
 
   async function authMagicLink(email) {
+    const cleanEmail = (email || '').trim().toLowerCase();
     try {
+      const isHttpsWeb = window.location.protocol === 'https:';
+      const baseRedirect = isHttpsWeb ? `${window.location.origin}/` : 'https://k-26.onrender.com/';
       const res = await fetch(`${SUPABASE_URL}/auth/v1/otp`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY },
-        body: JSON.stringify({ email, create_user: true }),
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          apikey: SUPABASE_KEY,
+        },
+        body: JSON.stringify({
+          email: cleanEmail,
+          create_user: true,
+          email_redirect_to: baseRedirect,
+        }),
       });
       if (!res.ok) {
         const d = await res.json().catch(() => ({}));
-        return { ok: false, msg: d.msg || d.error_description || 'Could not send magic link.' };
+        return { ok: false, msg: extractAuthError(d, 'Could not send magic link.') };
       }
       return { ok: true, msg: 'Magic link sent! Check your email inbox.' };
     } catch {
