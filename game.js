@@ -497,6 +497,17 @@
   let noiseRings = [];
 
   const startBtn = document.getElementById('startBtn');
+  const continueBtn = document.getElementById('continueBtn');
+  const survivalModeBtn = document.getElementById('survivalModeBtn');
+  const openSettingsBtn = document.getElementById('openSettingsBtn');
+  const settingsScreen = document.getElementById('settingsScreen');
+  const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+  const settingsMuteBtn = document.getElementById('settingsMuteBtn');
+  const settingsVibeBtn = document.getElementById('settingsVibeBtn');
+  const settingsSyncBtn = document.getElementById('settingsSyncBtn');
+  const openCreditsBtn = document.getElementById('openCreditsBtn');
+  const creditsScreen = document.getElementById('creditsScreen');
+  const closeCreditsBtn = document.getElementById('closeCreditsBtn');
   const restartBtn = document.getElementById('restartBtn');
   const modeSelectScreen = document.getElementById('modeSelectScreen');
   const closeModeSelectBtn = document.getElementById('closeModeSelectBtn');
@@ -1379,7 +1390,75 @@
     mouse.y = e.clientY;
   });
 
-  // Main screen START GAME opens the clean Mode & Difficulty selector modal
+  // Wire cinematic hover & click SFX across all main menu items
+  document.querySelectorAll('.cinema-item, .cinema-pill').forEach((el) => {
+    el.addEventListener('mouseenter', () => {
+      window.soundEngine.init();
+      window.soundEngine.playHover();
+    });
+    el.addEventListener('click', () => {
+      window.soundEngine.init();
+      window.soundEngine.playClick();
+    });
+  });
+
+  // Main menu: CONTINUE (launches immediately in last/selected mode)
+  if (continueBtn) {
+    continueBtn.addEventListener('click', () => {
+      window.soundEngine.init();
+      startGame();
+    });
+  }
+
+  // Main menu: SURVIVAL MODE (launches directly into ENDLESS biome)
+  if (survivalModeBtn) {
+    survivalModeBtn.addEventListener('click', () => {
+      window.soundEngine.init();
+      currentMode = 'ENDLESS';
+      modePills.forEach((p) => p.classList.toggle('active', p.dataset.mode === 'ENDLESS'));
+      stdDiffRow.classList.add('hidden');
+      startGame();
+    });
+  }
+
+  // Main menu: SETTINGS modal
+  if (openSettingsBtn) {
+    openSettingsBtn.addEventListener('click', () => {
+      window.soundEngine.init();
+      if (settingsMuteBtn) settingsMuteBtn.textContent = window.soundEngine.muted ? '🔇 SOUND: OFF' : '🔊 SOUND: ON';
+      if (settingsVibeBtn) settingsVibeBtn.textContent = vibeEnabled ? '📳 VIBRATION: ON' : '📴 VIBRATION: OFF';
+      settingsScreen.classList.remove('hidden');
+    });
+    closeSettingsBtn.addEventListener('click', () => settingsScreen.classList.add('hidden'));
+    settingsMuteBtn.addEventListener('click', () => {
+      window.soundEngine.toggleMute();
+      syncMuteUI();
+      settingsMuteBtn.textContent = window.soundEngine.muted ? '🔇 SOUND: OFF' : '🔊 SOUND: ON';
+    });
+    settingsVibeBtn.addEventListener('click', () => {
+      vibeEnabled = !vibeEnabled;
+      if (pauseVibeBtn) pauseVibeBtn.textContent = vibeEnabled ? '📳 VIBE ON' : '📴 VIBE OFF';
+      settingsVibeBtn.textContent = vibeEnabled ? '📳 VIBRATION: ON' : '📴 VIBRATION: OFF';
+      if (vibeEnabled) haptic(35);
+    });
+    settingsSyncBtn.addEventListener('click', () => {
+      settingsScreen.classList.add('hidden');
+      syncCodeDisplay.textContent = meta.getSyncCode();
+      syncStatusText.textContent = '';
+      syncScreen.classList.remove('hidden');
+    });
+  }
+
+  // Main menu: CREDITS modal
+  if (openCreditsBtn) {
+    openCreditsBtn.addEventListener('click', () => {
+      window.soundEngine.init();
+      creditsScreen.classList.remove('hidden');
+    });
+    closeCreditsBtn.addEventListener('click', () => creditsScreen.classList.add('hidden'));
+  }
+
+  // Main screen NEW GAME opens the clean Mode & Difficulty selector modal
   startBtn.addEventListener('click', () => {
     window.soundEngine.init();
     modeSelectScreen.classList.remove('hidden');

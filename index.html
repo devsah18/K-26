@@ -120,52 +120,108 @@
     </div>
   </div>
 
-  <!-- Title Overlay (Minimal Survival-Horror Main Menu) -->
-  <div id="titleScreen" class="overlay title-horror-menu">
-    <div class="horror-menu-backdrop"></div>
+  <!-- Title Overlay (Premium Cinematic Survival-Horror Main Menu) -->
+  <div id="titleScreen" class="overlay title-horror-menu cinema-menu">
+    <div class="cinema-bg"></div>
+    <div class="cinema-fog fog-1"></div>
+    <div class="cinema-fog fog-2"></div>
+    <div class="cinema-red-pulse"></div>
+    <div class="horror-menu-backdrop cinema-vignette"></div>
 
-    <!-- Top-Left Customizable Horror Profile Badge -->
-    <div class="horror-topbar horror-topbar-left">
-      <button id="openAvatarBtn" type="button" class="horror-avatar-btn" title="Change Profile Icon">
-        <canvas id="topAvatarCanvas" width="44" height="44"></canvas>
-      </button>
-      <div class="horror-profile-meta">
-        <div class="horror-profile-line">
-          <input id="callsignInput" class="horror-callsign horror-callsign-left" type="text" maxlength="16" placeholder="GUARD-09" aria-label="Callsign" title="Click to rename" />
-          <span class="horror-stat">LV <strong id="acctLevelText">1</strong></span>
-        </div>
-        <div class="horror-profile-line">
-          <div class="bar-wrap xp-wrap horror-xp-bar">
-            <div id="acctXpBar" class="bar-fill acct-xp-fill"></div>
+    <!-- Top Strip: Left Profile Badge + Right Quick Access -->
+    <div class="cinema-topbar">
+      <div class="horror-topbar horror-topbar-left">
+        <button id="openAvatarBtn" type="button" class="horror-avatar-btn" title="Change Profile Icon">
+          <canvas id="topAvatarCanvas" width="44" height="44"></canvas>
+        </button>
+        <div class="horror-profile-meta">
+          <div class="horror-profile-line">
+            <input id="callsignInput" class="horror-callsign horror-callsign-left" type="text" maxlength="16" placeholder="GUARD-09" aria-label="Callsign" title="Click to rename" />
+            <span class="horror-stat">LV <strong id="acctLevelText">1</strong></span>
           </div>
-          <span id="acctXpText" class="horror-xp-num">0 / 90</span>
-          <span class="horror-credits">● <strong id="creditsText">25</strong> CR</span>
+          <div class="horror-profile-line">
+            <div class="bar-wrap xp-wrap horror-xp-bar">
+              <div id="acctXpBar" class="bar-fill acct-xp-fill"></div>
+            </div>
+            <span id="acctXpText" class="horror-xp-num">0 / 90</span>
+            <span class="horror-credits">● <strong id="creditsText">25</strong> CR</span>
+          </div>
         </div>
+      </div>
+
+      <div class="cinema-quick-pills">
+        <button id="openDailyBtn" type="button" class="cinema-pill">DAILY <span id="dailyDot" class="notify-dot hidden"></span></button>
+        <button id="openCapsuleBtn" type="button" class="cinema-pill">DROP</button>
+        <button id="openStoreBtn" type="button" class="cinema-pill">STORE</button>
+        <button id="openLabBtn" type="button" class="cinema-pill">LAB</button>
+        <button id="openSyncBtn" type="button" class="cinema-pill">SYNC</button>
       </div>
     </div>
 
     <div class="horror-menu-stage">
-      <!-- Left: Stark Giant K-26 Title (Clean!) -->
+      <!-- Left: Atmospheric K-26 Wordmark -->
       <div class="horror-title-left">
-        <div class="horror-eyebrow">SECTOR 09</div>
-        <h1 class="horror-logo">K-<span>26</span></h1>
-        <div class="horror-tagline">SURVIVE THE DARK</div>
+        <div class="horror-eyebrow cinema-eyebrow">SECTOR 09 · QUARANTINE BREACH</div>
+        <h1 class="horror-logo cinema-logo">K-<span>26</span></h1>
+        <div class="horror-tagline cinema-tagline">SURVIVE THE DARK</div>
       </div>
 
-      <!-- Right: Clean Vertical Survival-Horror Menu -->
-      <nav class="horror-nav">
-        <button id="startBtn" type="button" class="horror-nav-item primary">START GAME</button>
-        <button id="openTutorialBtn" type="button" class="horror-nav-item">HOW TO PLAY</button>
-        <button id="openLockerBtn" type="button" class="horror-nav-item">LOCKER</button>
-        <button id="openStoreBtn" type="button" class="horror-nav-item">STORE</button>
-        <button id="openLabBtn" type="button" class="horror-nav-item">TECH LAB</button>
-        <button id="openDailyBtn" type="button" class="horror-nav-item">DAILY <span id="dailyDot" class="notify-dot hidden"></span></button>
-        <button id="openMissionsBtn" type="button" class="horror-nav-item">MISSIONS <span id="missionDot" class="notify-dot hidden"></span></button>
-        <button id="openCapsuleBtn" type="button" class="horror-nav-item">SUPPLY DROP</button>
-        <button id="openRecordsBtn" type="button" class="horror-nav-item">RECORDS</button>
-        <button id="openSyncBtn" type="button" class="horror-nav-item">CLOUD SYNC</button>
-        <button id="openAccountBtn" type="button" class="horror-nav-item">ACCOUNT</button>
+      <!-- Right: 8 Functional Survival-Horror Menu Options -->
+      <nav class="horror-nav cinema-nav">
+        <button id="continueBtn" type="button" class="horror-nav-item primary cinema-item">CONTINUE</button>
+        <button id="startBtn" type="button" class="horror-nav-item cinema-item">NEW GAME</button>
+        <button id="survivalModeBtn" type="button" class="horror-nav-item cinema-item">SURVIVAL MODE</button>
+        <button id="openMissionsBtn" type="button" class="horror-nav-item cinema-item">MISSIONS <span id="missionDot" class="notify-dot hidden"></span></button>
+        <button id="openLockerBtn" type="button" class="horror-nav-item cinema-item">ARMORY</button>
+        <button id="openRecordsBtn" type="button" class="horror-nav-item cinema-item">RECORDS</button>
+        <button id="openSettingsBtn" type="button" class="horror-nav-item cinema-item">SETTINGS</button>
+        <button id="openCreditsBtn" type="button" class="horror-nav-item cinema-item">CREDITS</button>
       </nav>
+    </div>
+  </div>
+
+  <!-- Settings Hub Modal -->
+  <div id="settingsScreen" class="overlay hidden">
+    <div class="panel end-panel" style="max-width:440px;text-align:left;">
+      <div class="meta-header">
+        <div>
+          <div class="badge" style="margin-bottom:4px;">SYSTEM CONFIG</div>
+          <h2 class="modal-title" style="margin-bottom:0;">SETTINGS</h2>
+        </div>
+        <button id="closeSettingsBtn" type="button" class="btn-close">✕</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:9px;margin-top:14px;">
+        <button id="settingsMuteBtn" type="button" class="btn-meta" style="width:100%;">🔊 SOUND: ON</button>
+        <button id="settingsVibeBtn" type="button" class="btn-meta" style="width:100%;">📳 VIBRATION: ON</button>
+        <button id="openTutorialBtn" type="button" class="btn-meta" style="width:100%;">❓ HOW TO PLAY (TUTORIAL)</button>
+        <button id="openAccountBtn" type="button" class="btn-meta" style="width:100%;">👤 ACCOUNT &amp; SIGN OUT</button>
+        <button id="settingsSyncBtn" type="button" class="btn-meta" style="width:100%;">☁️ CLOUD SAVE SYNC</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Credits Modal -->
+  <div id="creditsScreen" class="overlay hidden">
+    <div class="panel end-panel" style="max-width:460px;text-align:center;">
+      <div class="meta-header">
+        <div>
+          <div class="badge" style="margin-bottom:4px;">SECTOR 09 ARCHIVE</div>
+          <h2 class="modal-title" style="margin-bottom:0;">CREDITS</h2>
+        </div>
+        <button id="closeCreditsBtn" type="button" class="btn-close">✕</button>
+      </div>
+      <div style="padding:18px 8px;display:flex;flex-direction:column;gap:10px;">
+        <div style="font-size:11px;letter-spacing:0.28em;color:#7df5d2;">CREATED BY</div>
+        <div style="font-size:34px;font-weight:900;letter-spacing:0.16em;color:#fff;">DEV-<span style="color:#ff3b57;">26</span></div>
+        <div style="font-size:12px;color:#9bb0ad;line-height:1.6;">
+          Game Design, Engineering &amp; Audio Engine<br />
+          HTML5 Canvas 2D · Web Audio API · Capacitor Android<br />
+          Cloud Leaderboard &amp; Auth powered by Supabase
+        </div>
+        <div style="margin-top:8px;">
+          <a href="privacy.html" target="_blank" rel="noopener" style="color:#7df5d2;font-size:11px;letter-spacing:0.1em;">Privacy Policy</a>
+        </div>
+      </div>
     </div>
   </div>
 
