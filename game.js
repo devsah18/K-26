@@ -521,6 +521,7 @@
   });
 
   let activeLevelObj = null;
+  let pendingNextLevel = null;
   let activeLevelZone = 0;
   let levelState = { unlocked: 1, cleared: [] };
   try {
@@ -1880,7 +1881,15 @@
       startGame();
     });
   }
-  restartBtn.addEventListener('click', startGame);
+  restartBtn.addEventListener('click', () => {
+    if (pendingNextLevel) {
+      activeLevelObj = pendingNextLevel;
+      currentMode = pendingNextLevel.bosses > 0 ? 'BOSS_RUSH' : 'STANDARD';
+      pendingNextLevel = null;
+    }
+    if (restartBtn) restartBtn.textContent = 'CLOCK IN AGAIN';
+    startGame();
+  });
 
   function renderTopAvatar() {
     if (!topAvatarCanvas) return;
@@ -3870,16 +3879,24 @@
           saveLevelState();
         }
         activeLevelObj = null;
+        pendingNextLevel = cleared.id < LEVELS.length ? LEVELS[cleared.id] : null;
         window.soundEngine.playLevelUp();
         endGame(true);
         if (endBadge) endBadge.textContent = firstClear ? `LEVEL ${cleared.id} CLEARED · UNLOCKED LVL ${Math.min(LEVELS.length, cleared.id + 1)}` : `LEVEL ${cleared.id} REPLAY CLEARED`;
+        if (restartBtn) {
+          restartBtn.textContent = pendingNextLevel
+            ? `CLOCK IN LEVEL ${pendingNextLevel.id} →`
+            : 'CLOCK IN AGAIN';
+        }
         return;
       }
       if (elapsed >= activeLevelObj.time) {
         const failed = activeLevelObj;
         activeLevelObj = null;
+        pendingNextLevel = failed;
         endGame(false);
         if (endBadge) endBadge.textContent = `TIME UP — LEVEL ${failed.id} FAILED`;
+        if (restartBtn) restartBtn.textContent = `RETRY LEVEL ${failed.id} →`;
         return;
       }
     }
