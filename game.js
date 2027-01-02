@@ -1704,6 +1704,11 @@
     bossHazards = [];
     bossIntroTimer = 0;
     lastDefeatedBy = '';
+    psychSilhouette = null;
+    falseDart = null;
+    lightDipTimer = 0;
+    thunderFlash = 0;
+    distortionTimer = 0;
     if (bossIntroBanner) bossIntroBanner.classList.add('hidden');
     mimicBreaker = null;
     noiseRings = [];
