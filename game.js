@@ -3285,36 +3285,63 @@
     ctx.save();
     ctx.translate(ox, oy);
 
-    // 1. Floor tiles (Visual Biome by Mode!)
+    // 1. Floor tiles & 2.5D Extruded 3D Walls (Visual Biome by Mode!)
     const biome = currentMode === 'HARDCORE'
-      ? { wall: '#201014', wallTop: '#33171d', f1: '#140c0f', f2: '#170f12', water: 'rgba(130, 22, 42, 0.36)' }
+      ? { wall: '#1a0d11', wallTop: '#321820', wallFace: '#12080b', f1: '#140c0f', f2: '#170f12', water: 'rgba(130, 22, 42, 0.36)' }
       : currentMode === 'ENDLESS'
-        ? { wall: '#121d16', wallTop: '#1d2f22', f1: '#0e1712', f2: '#111c16', water: 'rgba(38, 120, 78, 0.36)' }
-        : { wall: '#141a1e', wallTop: '#1f282e', f1: '#11171b', f2: '#131a1f', water: 'rgba(30, 82, 95, 0.34)' };
+        ? { wall: '#0f1812', wallTop: '#1f3326', wallFace: '#0a120d', f1: '#0e1712', f2: '#111c16', water: 'rgba(38, 120, 78, 0.36)' }
+        : { wall: '#11171b', wallTop: '#243038', wallFace: '#0b1014', f1: '#11171b', f2: '#131a1f', water: 'rgba(30, 82, 95, 0.34)' };
 
     const startX = Math.max(0, Math.floor(cam.x / TILE) - 1);
     const endX = Math.min(MAP_W - 1, Math.ceil((cam.x + width) / TILE) + 1);
     const startY = Math.max(0, Math.floor(cam.y / TILE) - 1);
     const endY = Math.min(MAP_H - 1, Math.ceil((cam.y + height) / TILE) + 1);
 
+    // First pass: floor tiles + soft cast shadows south of walls
     for (let y = startY; y <= endY; y++) {
       for (let x = startX; x <= endX; x++) {
+        if (currentMap[y][x] === '#') continue;
         const tx = x * TILE;
         const ty = y * TILE;
-        if (currentMap[y][x] === '#') {
-          ctx.fillStyle = biome.wall;
-          ctx.fillRect(tx, ty, TILE, TILE);
-          ctx.fillStyle = biome.wallTop;
-          ctx.fillRect(tx + 2, ty + 2, TILE - 4, TILE - 12);
-          ctx.strokeStyle = '#0a0e11';
-          ctx.lineWidth = 2;
-          ctx.strokeRect(tx, ty, TILE, TILE);
-        } else {
-          ctx.fillStyle = (x + y) % 2 === 0 ? biome.f1 : biome.f2;
-          ctx.fillRect(tx, ty, TILE, TILE);
-          ctx.strokeStyle = 'rgba(255,255,255,0.03)';
-          ctx.strokeRect(tx, ty, TILE, TILE);
+        ctx.fillStyle = (x + y) % 2 === 0 ? biome.f1 : biome.f2;
+        ctx.fillRect(tx, ty, TILE, TILE);
+        ctx.strokeStyle = 'rgba(255,255,255,0.035)';
+        ctx.strokeRect(tx, ty, TILE, TILE);
+        // Subtle 2.5D wall drop shadow onto floor directly below a wall
+        if (y > 0 && currentMap[y - 1][x] === '#') {
+          const sh = ctx.createLinearGradient(0, ty, 0, ty + 20);
+          sh.addColorStop(0, 'rgba(0,0,0,0.58)');
+          sh.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = sh;
+          ctx.fillRect(tx, ty, TILE, 20);
         }
+      }
+    }
+
+    // Second pass: 2.5D extruded wall blocks (roof cap + front vertical face + bevel)
+    for (let y = startY; y <= endY; y++) {
+      for (let x = startX; x <= endX; x++) {
+        if (currentMap[y][x] !== '#') continue;
+        const tx = x * TILE;
+        const ty = y * TILE;
+        const hasFloorBelow = y + 1 < MAP_H && currentMap[y + 1][x] !== '#';
+        const faceH = hasFloorBelow ? 18 : 6;
+        // Raised roof cap
+        ctx.fillStyle = biome.wallTop;
+        ctx.fillRect(tx, ty - 6, TILE, TILE - faceH + 6);
+        // Top rim highlight bevel
+        ctx.fillStyle = 'rgba(255,255,255,0.07)';
+        ctx.fillRect(tx, ty - 6, TILE, 3);
+        // Front vertical shaded 3D face
+        ctx.fillStyle = biome.wallFace;
+        ctx.fillRect(tx, ty + TILE - faceH, TILE, faceH);
+        if (hasFloorBelow) {
+          ctx.fillStyle = 'rgba(255,255,255,0.05)';
+          ctx.fillRect(tx, ty + TILE - faceH, TILE, 2);
+        }
+        ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(tx, ty - 6, TILE, TILE + 6);
       }
     }
 
@@ -3470,22 +3497,62 @@
       ctx.fillRect(m.x - 5, m.y - 2 + bob, 10, 4);
     }
 
-    // 9. Enemies + health bars above every enemy
+    // 9. Enemies + 2.5D grounded shadows, layered silhouettes & health bars
     for (const e of enemies) {
-      ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : e.color;
+      // Grounded drop shadow
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
       ctx.beginPath();
-      ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
+      ctx.ellipse(e.x, e.y + e.r * 0.72, e.r * 0.95, e.r * 0.48, 0, 0, Math.PI * 2);
       ctx.fill();
+
+      // Layered horror silhouette by type
+      const baseCol = e.hitFlash > 0 ? '#ffffff' : e.color;
+      if (e.type === 'crawler') {
+        // Splayed limbs
+        ctx.strokeStyle = e.hitFlash > 0 ? '#fff' : '#4d6355';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(e.x - e.r - 4, e.y - 5); ctx.lineTo(e.x + e.r + 4, e.y + 5);
+        ctx.moveTo(e.x - e.r - 4, e.y + 5); ctx.lineTo(e.x + e.r + 4, e.y - 5);
+        ctx.stroke();
+      } else if (e.type === 'mannequin') {
+        // Broad stiff mannequin shoulders
+        ctx.fillStyle = e.hitFlash > 0 ? '#fff' : '#9c9284';
+        ctx.fillRect(e.x - e.r - 3, e.y - 6, (e.r + 3) * 2, 12);
+      } else if (e.type === 'leech') {
+        ctx.strokeStyle = 'rgba(176, 93, 255, 0.45)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, e.r + 4, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (e.type === 'dasher') {
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.6)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(e.x - 4, e.y, e.r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Main raised body (shifted slightly up for 2.5D depth)
+      ctx.fillStyle = baseCol;
+      ctx.beginPath();
+      ctx.arc(e.x, e.y - 2, e.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      ctx.beginPath();
+      ctx.arc(e.x - e.r * 0.28, e.y - 2 - e.r * 0.28, e.r * 0.32, 0, Math.PI * 2);
+      ctx.fill();
+
       // Glowing eyes
-      ctx.fillStyle = e.burnTimer > 0 ? '#ffe066' : '#ff3d5a';
-      ctx.fillRect(e.x - 5, e.y - 3, 3, 3);
-      ctx.fillRect(e.x + 2, e.y - 3, 3, 3);
+      ctx.fillStyle = e.burnTimer > 0 ? '#ffe066' : e.type === 'spitter' ? '#aaff66' : '#ff3d5a';
+      ctx.fillRect(e.x - 5, e.y - 5, 3, 3);
+      ctx.fillRect(e.x + 2, e.y - 5, 3, 3);
 
       // Health bar above enemy
       const bw = Math.max(22, e.r * 2);
       const bh = 3.5;
       const bx = e.x - bw / 2;
-      const by = e.y - e.r - 8;
+      const by = e.y - e.r - 11;
       const hpRatio = Math.max(0, Math.min(1, e.hp / e.maxHp));
       ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
       ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
@@ -3493,31 +3560,53 @@
       ctx.fillRect(bx, by, bw * hpRatio, bh);
     }
 
-    // 10. Stalker & Boss Horrors
+    // 10. Stalker & Boss Horrors (2.5D shadows + rotating energy aura)
     if (stalker) {
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+      ctx.beginPath();
+      ctx.ellipse(stalker.x, stalker.y + stalker.r * 0.72, stalker.r * 1.1, stalker.r * 0.55, 0, 0, Math.PI * 2);
+      ctx.fill();
+      const sPulse = (Math.sin(elapsed * 10) + 1) * 0.5;
+      ctx.strokeStyle = `rgba(255, 30, 60, ${0.4 + sPulse * 0.5})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(stalker.x, stalker.y - 4, stalker.r + 5 + sPulse * 4, 0, Math.PI * 2);
+      ctx.stroke();
       ctx.fillStyle = '#09090d';
       ctx.beginPath();
-      ctx.arc(stalker.x, stalker.y, stalker.r, 0, Math.PI * 2);
+      ctx.arc(stalker.x, stalker.y - 4, stalker.r, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = '#ff2240';
-      ctx.lineWidth = 2;
-      ctx.stroke();
       ctx.fillStyle = '#ff1e3c';
-      ctx.fillRect(stalker.x - 9, stalker.y - 4, 6, 3);
-      ctx.fillRect(stalker.x + 3, stalker.y - 4, 6, 3);
+      ctx.fillRect(stalker.x - 9, stalker.y - 8, 6, 3);
+      ctx.fillRect(stalker.x + 3, stalker.y - 8, 6, 3);
     }
 
     if (boss) {
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+      ctx.beginPath();
+      ctx.ellipse(boss.x, boss.y + boss.r * 0.75, boss.r * 1.15, boss.r * 0.55, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.save();
+      ctx.translate(boss.x, boss.y - 4);
+      ctx.rotate(elapsed * 1.8);
+      ctx.strokeStyle = boss.color;
+      ctx.lineWidth = 3;
+      ctx.setLineDash([12, 8]);
+      ctx.beginPath();
+      ctx.arc(0, 0, boss.r + 9, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
       ctx.fillStyle = boss.hitFlash > 0 ? '#fff' : boss.color;
       ctx.beginPath();
-      ctx.arc(boss.x, boss.y, boss.r, 0, Math.PI * 2);
+      ctx.arc(boss.x, boss.y - 4, boss.r, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = '#140b0e';
       ctx.lineWidth = 3;
       ctx.stroke();
       ctx.fillStyle = '#fff';
-      ctx.fillRect(boss.x - 8, boss.y - 5, 5, 4);
-      ctx.fillRect(boss.x + 3, boss.y - 5, 5, 4);
+      ctx.fillRect(boss.x - 8, boss.y - 9, 5, 4);
+      ctx.fillRect(boss.x + 3, boss.y - 9, 5, 4);
     }
 
     for (const pr of bossProjectiles) {
