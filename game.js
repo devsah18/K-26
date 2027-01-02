@@ -215,6 +215,8 @@
   const authSignUpBtn = document.getElementById('authSignUpBtn');
   const authGoogleBtn = document.getElementById('authGoogleBtn');
   const authMagicBtn = document.getElementById('authMagicBtn');
+  const authSyncInput = document.getElementById('authSyncInput');
+  const authSyncBtn = document.getElementById('authSyncBtn');
   const authGuestBtn = document.getElementById('authGuestBtn');
   const authStatusText = document.getElementById('authStatusText');
 
@@ -287,6 +289,21 @@
     const res = await meta.authMagicLink(email);
     authStatusText.textContent = res.msg;
   });
+
+  if (authSyncBtn) {
+    authSyncBtn.addEventListener('click', async () => {
+      authStatusText.textContent = 'Loading cloud profile...';
+      const res = await meta.downloadCloudSave(authSyncInput.value);
+      authStatusText.textContent = res.ok ? `Welcome back, ${res.name}!` : res.msg;
+      if (res.ok) {
+        window.soundEngine.init();
+        window.soundEngine.playLevelUp();
+        meta.authGuest();
+        syncProfileUI();
+        authScreen.classList.add('hidden');
+      }
+    });
+  }
 
   authGuestBtn.addEventListener('click', () => {
     window.soundEngine.init();

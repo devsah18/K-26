@@ -467,6 +467,10 @@
       <div class="auth-divider"><span>OR</span></div>
 
       <button id="authGoogleBtn" type="button" class="btn-meta" style="width:100%;margin-bottom:8px;">CONTINUE WITH GOOGLE</button>
+      <div style="display:flex;gap:6px;margin-bottom:8px;">
+        <input id="authSyncInput" type="text" maxlength="6" placeholder="6-CHAR SYNC CODE" style="flex:1;background:rgba(5,9,13,0.94);border:1px solid rgba(125,245,210,0.3);color:#fff;padding:8px 10px;font-size:11px;font-weight:800;letter-spacing:0.14em;text-transform:uppercase;text-align:center;user-select:text;-webkit-user-select:text;" />
+        <button id="authSyncBtn" type="button" class="btn-meta" style="white-space:nowrap;">🔑 LOAD</button>
+      </div>
       <button id="authGuestBtn" type="button" class="btn-ghost" style="width:100%;">CONTINUE AS GUEST</button>
 
       <div id="authStatusText" class="locker-toast"></div>
