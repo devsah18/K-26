@@ -2449,3 +2449,66 @@ body.is-touch .gear-strip {
     min-height: 34px;
   }
 }
+
+/* Achievement Unlocked Popup Toasts */
+.ach-toast-stack {
+  position: fixed;
+  top: max(14px, env(safe-area-inset-top));
+  right: max(14px, env(safe-area-inset-right));
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+  width: min(300px, 84vw);
+}
+
+.ach-toast {
+  background: linear-gradient(135deg, rgba(16, 22, 28, 0.96), rgba(44, 30, 6, 0.95));
+  border: 1.5px solid var(--amber);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.75), 0 0 18px rgba(247, 200, 106, 0.35);
+  border-radius: 8px;
+  padding: 10px 13px;
+  color: #fff;
+  animation: achSlideIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.ach-toast.leaving {
+  animation: achSlideOut 0.32s ease forwards;
+}
+
+.ach-toast-eyebrow {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: var(--amber);
+}
+
+.ach-toast-title {
+  font-size: 14px;
+  font-weight: 900;
+  margin-top: 2px;
+}
+
+.ach-toast-desc {
+  font-size: 11px;
+  color: #cfe0de;
+  margin-top: 2px;
+}
+
+.ach-toast-reward {
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--accent);
+  margin-top: 4px;
+}
+
+@keyframes achSlideIn {
+  from { opacity: 0; transform: translateX(36px) scale(0.95); }
+  to   { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+@keyframes achSlideOut {
+  from { opacity: 1; transform: translateX(0) scale(1); }
+  to   { opacity: 0; transform: translateX(40px) scale(0.95); }
+}

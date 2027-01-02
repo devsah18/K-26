@@ -4121,6 +4121,26 @@
     requestAnimationFrame(loop);
   }
 
+  // Achievement Unlocked Popup Queue
+  const achToastStack = document.getElementById('achToastStack');
+  window.onK26Achievement = (ach) => {
+    if (!achToastStack || !ach) return;
+    window.soundEngine.playLevelUp();
+    const el = document.createElement('div');
+    el.className = 'ach-toast';
+    el.innerHTML = `
+      <div class="ach-toast-eyebrow">🏆 ACHIEVEMENT UNLOCKED</div>
+      <div class="ach-toast-title">${ach.name}</div>
+      <div class="ach-toast-desc">${ach.desc}</div>
+      <div class="ach-toast-reward">+${ach.credits} CR · +${ach.xp} ACCT XP</div>
+    `;
+    achToastStack.appendChild(el);
+    setTimeout(() => {
+      el.classList.add('leaving');
+      setTimeout(() => el.remove(), 340);
+    }, 3600);
+  };
+
   // Splash Intro (MADE BY DEV-26)
   const splashIntro = document.getElementById('splashIntro');
   if (splashIntro) {

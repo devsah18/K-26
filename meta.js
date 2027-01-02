@@ -224,6 +224,24 @@
     return Math.round(90 + (lv - 1) * 48 + Math.pow(lv - 1, 1.28) * 14);
   }
 
+  function checkAndEmitAchievements() {
+    const newlyUnlocked = [];
+    for (const a of ACHIEVEMENTS) {
+      if (!profile.achievements.includes(a.id) && a.check(profile)) {
+        profile.achievements.push(a.id);
+        addXpAndCredits(a.xp, a.credits);
+        newlyUnlocked.push(a);
+      }
+    }
+    if (newlyUnlocked.length) {
+      saveProfile();
+      if (typeof window.onK26Achievement === 'function') {
+        newlyUnlocked.forEach((a) => window.onK26Achievement(a));
+      }
+    }
+    return newlyUnlocked;
+  }
+
   function addXpAndCredits(xpGain, creditGain) {
     profile.credits += creditGain;
     profile.stats.totalCredits += creditGain;
@@ -335,6 +353,7 @@
     profile.ownedAvatars.push(skin.id);
     profile.equippedAvatar = skin.id;
     saveProfile();
+    checkAndEmitAchievements();
     return { ok: true, action: 'bought', skin };
   }
 
@@ -370,6 +389,7 @@
     profile.ownedSkins.push(skin.id);
     profile.equippedSkin = skin.id;
     saveProfile();
+    checkAndEmitAchievements();
     return { ok: true, action: 'bought', skin };
   }
 
@@ -394,14 +414,7 @@
       else if (m.stat === 'runs') m.progress = Math.min(m.target, m.progress + 1);
       else if (m.stat === 'bestTime') m.progress = Math.min(m.target, Math.max(m.progress, Math.floor(time)));
     }
-    const newlyUnlocked = [];
-    for (const a of ACHIEVEMENTS) {
-      if (!profile.achievements.includes(a.id) && a.check(profile)) {
-        profile.achievements.push(a.id);
-        addXpAndCredits(a.xp, a.credits);
-        newlyUnlocked.push(a);
-      }
-    }
+    const newlyUnlocked = checkAndEmitAchievements();
     saveProfile();
     return newlyUnlocked;
   }
@@ -425,6 +438,7 @@
     profile.credits -= cost;
     profile.lab[perkId] = lv + 1;
     saveProfile();
+    checkAndEmitAchievements();
     return { ok: true, perk, level: lv + 1 };
   }
 
@@ -873,6 +887,7 @@
     const note = remaining[0];
     profile.lore.push(note.id);
     addXpAndCredits(35, 12);
+    checkAndEmitAchievements();
     return note;
   }
 
