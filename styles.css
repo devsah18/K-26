@@ -2699,6 +2699,21 @@ body.is-touch .gear-strip {
   box-shadow: 0 0 14px rgba(215, 35, 65, 0.3);
 }
 
+.horror-nav-organized .horror-nav-item.game-modes-btn {
+  background: linear-gradient(90deg, rgba(112, 74, 18, 0.92), rgba(74, 34, 14, 0.92));
+  border: 1px solid rgba(247, 200, 106, 0.78);
+  color: #fff3cf;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  box-shadow: 0 0 18px rgba(247, 200, 106, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.horror-nav-organized .horror-nav-item.game-modes-btn:hover {
+  background: linear-gradient(90deg, rgba(145, 96, 22, 0.96), rgba(98, 46, 18, 0.96));
+  border-color: #ffe08a;
+  box-shadow: 0 0 24px rgba(247, 200, 106, 0.48);
+}
+
 .horror-nav-organized .horror-nav-item.levels-btn {
   background: linear-gradient(90deg, rgba(58, 14, 24, 0.92), rgba(32, 10, 16, 0.92));
   border-color: rgba(255, 85, 110, 0.45);
