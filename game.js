@@ -132,11 +132,17 @@
 
   const lockerScreen = document.getElementById('lockerScreen');
   const closeLockerBtn = document.getElementById('closeLockerBtn');
+  const lockerHeading = document.getElementById('lockerHeading');
+  const lockTabSkins = document.getElementById('lockTabSkins');
+  const lockTabBadges = document.getElementById('lockTabBadges');
+  const lockTabBoosts = document.getElementById('lockTabBoosts');
   const lockerLevelText = document.getElementById('lockerLevelText');
   const lockerCreditsText = document.getElementById('lockerCreditsText');
   const rarityTabs = document.getElementById('rarityTabs');
   const skinsGrid = document.getElementById('skinsGrid');
   const lockerToast = document.getElementById('lockerToast');
+  let lockerSection = 'skins'; // skins | badges | boosts
+  let activeBoosts = {};
 
   const dailyScreen = document.getElementById('dailyScreen');
   const closeDailyBtn = document.getElementById('closeDailyBtn');
@@ -1032,8 +1038,9 @@
 
   function resetGame() {
     buildMap();
+    activeBoosts = meta.consumeRunBoosts();
     const lab = meta.getProfile().lab || {};
-    const bonusHp = (lab.hp || 0) * 12;
+    const bonusHp = (lab.hp || 0) * 12 + (activeBoosts.hp40 ? 40 : 0);
     const bonusSpeedMult = 1 + (lab.speed || 0) * 0.04;
     player = {
       x: 13.5 * TILE,
@@ -1146,9 +1153,13 @@
     for (let i = 0; i < 6; i++) {
       spawnEnemy();
     }
-    for (let i = 0; i < 2; i++) {
-      const mpos = findOpenSpawnNear(player.x, player.y, 260, 580);
+    for (let i = 0; i < (activeBoosts.medpack ? 5 : 2); i++) {
+      const mpos = findOpenSpawnNear(player.x, player.y, 140, 520);
       medkits.push({ x: mpos.x, y: mpos.y, r: 10, phase: Math.random() * Math.PI * 2 });
+    }
+    const boostNames = Object.keys(activeBoosts);
+    if (boostNames.length) {
+      addFloatingText(player.x, player.y - 42, `${boostNames.length} BOOST${boostNames.length > 1 ? 'S' : ''} ACTIVE!`, '#f7c86a');
     }
 
     updateGearStrip();
@@ -1702,8 +1713,56 @@
 
   function renderLocker() {
     const p = meta.getProfile();
+    const ownedAvs = Array.isArray(p.ownedAvatars) ? p.ownedAvatars : ['night_guard'];
+    const boostCount = meta.getTotalBoostCount();
     lockerLevelText.textContent = p.level;
     lockerCreditsText.textContent = p.credits;
+
+    if (lockTabSkins) {
+      lockTabSkins.textContent = `SKINS (${p.ownedSkins.length}/${meta.SKINS.length})`;
+      lockTabBadges.textContent = `BADGES (${ownedAvs.length}/${meta.SKINS.length})`;
+      lockTabBoosts.textContent = `BOOSTS (${boostCount})`;
+      lockTabSkins.classList.toggle('active', lockerSection === 'skins');
+      lockTabBadges.classList.toggle('active', lockerSection === 'badges');
+      lockTabBoosts.classList.toggle('active', lockerSection === 'boosts');
+    }
+
+    if (lockerSection === 'boosts') {
+      lockerHeading.textContent = `BOOSTS · ${boostCount} READY`;
+      rarityTabs.innerHTML = '';
+      skinsGrid.innerHTML = '';
+      meta.BOOSTS.forEach((b) => {
+        const qty = (p.boosts && p.boosts[b.id]) || 0;
+        const card = document.createElement('div');
+        card.className = 'skin-card' + (qty > 0 ? ' equipped' : '');
+        card.style.setProperty('--rarity-color', qty > 0 ? '#7df5d2' : '#f7c86a');
+        card.innerHTML = `
+          <div style="font-size:34px;text-align:center;padding:8px 0;">${b.icon}</div>
+          <div class="skin-rarity">1-SHIFT BOOST · OWNED: ${qty}</div>
+          <div class="skin-name">${b.name}</div>
+          <div style="font-size:11px;color:#a9bdb9;line-height:1.35;flex:1;">${b.desc}</div>
+        `;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'skin-action-btn buy';
+        btn.textContent = `BUY · ${b.price} CR`;
+        btn.addEventListener('click', () => {
+          const res = meta.buyBoost(b.id);
+          lockerToast.textContent = res.ok ? `Bought ${res.boost.name} (x${res.count} ready for next shift)!` : res.msg;
+          if (res.ok) window.soundEngine.playPickup(true);
+          syncProfileUI();
+          renderLocker();
+        });
+        card.appendChild(btn);
+        skinsGrid.appendChild(card);
+      });
+      return;
+    }
+
+    const isBadges = lockerSection === 'badges';
+    lockerHeading.textContent = isBadges
+      ? `BADGES · ${ownedAvs.length} / ${meta.SKINS.length}`
+      : `SKINS · ${p.ownedSkins.length} / ${meta.SKINS.length}`;
 
     rarityTabs.innerHTML = '';
     const tabs = [
@@ -1734,9 +1793,10 @@
 
     list.forEach((skin) => {
       const rInfo = meta.RARITIES[skin.rarity];
-      const owned = p.ownedSkins.includes(skin.id);
-      const equipped = p.equippedSkin === skin.id;
+      const owned = isBadges ? ownedAvs.includes(skin.id) : p.ownedSkins.includes(skin.id);
+      const equipped = isBadges ? meta.getAvatarSkin().id === skin.id : p.equippedSkin === skin.id;
       const unlocked = p.level >= rInfo.unlockLv || owned;
+      const price = isBadges ? meta.getAvatarPrice(skin) : skin.price;
 
       const card = document.createElement('div');
       card.className = 'skin-card' + (equipped ? ' equipped' : '') + (!unlocked ? ' locked' : '');
@@ -1769,12 +1829,12 @@
         btn.textContent = `LOCKED (LV ${rInfo.unlockLv})`;
       } else {
         btn.className = 'skin-action-btn buy';
-        btn.textContent = `BUY · ${skin.price} CR`;
+        btn.textContent = `BUY · ${price} CR`;
       }
 
       btn.addEventListener('click', () => {
         if (equipped) return;
-        const res = meta.buyOrEquipSkin(skin.id);
+        const res = isBadges ? meta.buyOrEquipAvatar(skin.id) : meta.buyOrEquipSkin(skin.id);
         lockerToast.textContent = res.ok
           ? (res.action === 'bought' ? `Unlocked & equipped ${res.skin.name}!` : `Equipped ${res.skin.name}`)
           : res.msg;
@@ -1789,6 +1849,12 @@
       card.appendChild(btn);
       skinsGrid.appendChild(card);
     });
+  }
+
+  if (lockTabSkins) {
+    lockTabSkins.addEventListener('click', () => { lockerSection = 'skins'; renderLocker(); });
+    lockTabBadges.addEventListener('click', () => { lockerSection = 'badges'; renderLocker(); });
+    lockTabBoosts.addEventListener('click', () => { lockerSection = 'boosts'; renderLocker(); });
   }
 
   function renderDaily() {
@@ -1954,13 +2020,14 @@
   function getSonarCooldown() {
     const lv = player.gear.sonar || 0;
     const labSonar = (meta.getProfile().lab || {}).sonar || 0;
-    return Math.max(1.2, 4.2 - lv * 0.5 - labSonar * 0.25);
+    const base = Math.max(1.2, 4.2 - lv * 0.5 - labSonar * 0.25);
+    return activeBoosts.sonar35 ? base * 0.65 : base;
   }
 
   function getDamageMult() {
     const br = player.gear.bloodrush || 0;
     const labBeam = (meta.getProfile().lab || {}).beam || 0;
-    return 1 + br * 0.25 + labBeam * 0.08;
+    return (1 + br * 0.25 + labBeam * 0.08) * (activeBoosts.beam30 ? 1.3 : 1);
   }
 
   function spawnBoss() {
@@ -2368,8 +2435,8 @@
     const breakerCredits = runCredits;
     const bossCredits = runBosses * 20;
     const rawCredits = runKillCredits + timeCredits + breakerCredits + bossCredits + victoryCredits;
-    const totalCredits = Math.round(rawCredits * modeMult * hazardMult);
-    const totalXp = Math.round((runXp + mins * 35 + runBosses * 90 + (victory ? 250 : 0)) * modeMult);
+    const totalCredits = Math.round(rawCredits * modeMult * hazardMult) * (activeBoosts.cr2x ? 2 : 1);
+    const totalXp = Math.round((runXp + mins * 35 + runBosses * 90 + (victory ? 250 : 0)) * modeMult) * (activeBoosts.xp2x ? 2 : 1);
     const lvlInfo = meta.recordRun({
       time: elapsed,
       kills,

@@ -124,6 +124,15 @@
     { id: 'log_10', title: 'LOG #10 — Project K-26',     text: 'Sector 09 was never a hospital. It was a lockbox. You are the last shift keeping it shut.' },
   ];
 
+  const BOOSTS = [
+    { id: 'cr2x',    name: '2× Credits',      icon: '💰', price: 90,  desc: 'Double Credits earned on your next shift.' },
+    { id: 'xp2x',    name: '2× Account XP',   icon: '⭐', price: 90,  desc: 'Double Account XP earned on your next shift.' },
+    { id: 'hp40',    name: '+40 Start HP',    icon: '❤️', price: 70,  desc: 'Start your next shift with +40 Max HP.' },
+    { id: 'beam30',  name: 'Overcharge Beam', icon: '🔦', price: 100, desc: '+30% Flashlight burn DPS for the full shift.' },
+    { id: 'sonar35', name: 'Sonar Radar+',    icon: '📡', price: 80,  desc: '-35% Sonar cooldown for the full shift.' },
+    { id: 'medpack', name: 'Medkit Pack',     icon: '🩹', price: 60,  desc: 'Spawns 3 extra Medkits right near you at start.' },
+  ];
+
   function defaultProfile() {
     return {
       name: 'GUARD-09',
@@ -134,6 +143,7 @@
       equippedSkin: 'night_guard',
       ownedAvatars: ['night_guard'],
       equippedAvatar: 'night_guard',
+      boosts: {},
       dailyStreak: 0,
       lastDailyDate: '',
       lab: {},
@@ -173,6 +183,7 @@
         stats: { ...defaultProfile().stats, ...(parsed.stats || {}) },
         ownedSkins: Array.isArray(parsed.ownedSkins) && parsed.ownedSkins.length ? parsed.ownedSkins : ['night_guard'],
         ownedAvatars: Array.isArray(parsed.ownedAvatars) && parsed.ownedAvatars.length ? parsed.ownedAvatars : ['night_guard'],
+        boosts: parsed.boosts || {},
         history: Array.isArray(parsed.history) ? parsed.history : [],
       };
     } catch {
@@ -248,6 +259,34 @@
     const reward = DAILY_REWARDS[profile.dailyStreak - 1];
     const lvlInfo = addXpAndCredits(reward.xp, reward.credits);
     return { reward, ...lvlInfo };
+  }
+
+  function buyBoost(boostId) {
+    const b = BOOSTS.find((x) => x.id === boostId);
+    if (!b) return { ok: false, msg: 'Boost not found' };
+    if (profile.credits < b.price) return { ok: false, msg: `Need ${b.price - profile.credits} more CR` };
+    profile.credits -= b.price;
+    if (!profile.boosts) profile.boosts = {};
+    profile.boosts[boostId] = (profile.boosts[boostId] || 0) + 1;
+    saveProfile();
+    return { ok: true, boost: b, count: profile.boosts[boostId] };
+  }
+
+  function consumeRunBoosts() {
+    if (!profile.boosts) profile.boosts = {};
+    const active = {};
+    for (const b of BOOSTS) {
+      if ((profile.boosts[b.id] || 0) > 0) {
+        active[b.id] = true;
+        profile.boosts[b.id]--;
+      }
+    }
+    saveProfile();
+    return active;
+  }
+
+  function getTotalBoostCount() {
+    return Object.values(profile.boosts || {}).reduce((a, b) => a + b, 0);
   }
 
   function getAvatarPrice(skin) {
@@ -856,6 +895,7 @@
   window.k26Meta = {
     RARITIES,
     SKINS,
+    BOOSTS,
     DAILY_REWARDS,
     LAB_PERKS,
     ACHIEVEMENTS,
@@ -872,6 +912,9 @@
     getAvatarSkin,
     getAvatarPrice,
     buyOrEquipAvatar,
+    buyBoost,
+    consumeRunBoosts,
+    getTotalBoostCount,
     buyLabPerk,
     getLabCost,
     ensureDailyMissions,
