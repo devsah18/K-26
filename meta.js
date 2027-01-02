@@ -152,9 +152,20 @@
     { id: 'medpack', name: 'Medkit Pack',     icon: '🩹', price: 60,  desc: 'Spawns 3 extra Medkits right near you at start.' },
   ];
 
+  function generateRandomCallsign() {
+    const prefixes = [
+      'WARDEN', 'ECHO', 'SHADOW', 'HOLLOW', 'SPECTER', 'RAVEN',
+      'PHANTOM', 'VORTEX', 'CIPHER', 'DREAD', 'ASH', 'ZERO',
+      'PULSE', 'SHADE', 'FROST', 'EMBER', 'WRAITH', 'STATIC',
+    ];
+    const p = prefixes[Math.floor(Math.random() * prefixes.length)];
+    const num = String(Math.floor(10 + Math.random() * 89));
+    return `${p}-${num}`;
+  }
+
   function defaultProfile() {
     return {
-      name: 'GUARD-09',
+      name: generateRandomCallsign(),
       credits: 25,
       xp: 0,
       level: 1,
@@ -266,7 +277,7 @@
 
   function setName(raw) {
     const clean = (raw || '').trim().replace(/[^a-zA-Z0-9 _-]/g, '').slice(0, 16);
-    profile.name = clean || 'GUARD-09';
+    profile.name = clean || generateRandomCallsign();
     saveProfile();
     return profile.name;
   }
