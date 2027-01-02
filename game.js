@@ -196,29 +196,132 @@
     ],
   };
   let activeCharTab = 'enemies';
+  function drawEnemyPortrait(cvs, ch, isBoss) {
+    const c = cvs.getContext('2d');
+    if (!c) return;
+    c.clearRect(0, 0, 48, 48);
+    // Subtle glow
+    const g = c.createRadialGradient(24, 24, 2, 24, 24, 22);
+    g.addColorStop(0, ch.color + '55');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = g;
+    c.fillRect(0, 0, 48, 48);
+    // Body silhouette
+    const r = isBoss ? 14 : 11;
+    if (isBoss) {
+      c.strokeStyle = ch.color;
+      c.lineWidth = 2;
+      c.setLineDash([4, 3]);
+      c.beginPath();
+      c.arc(24, 24, r + 5, 0, Math.PI * 2);
+      c.stroke();
+      c.setLineDash([]);
+    }
+    c.fillStyle = ch.color;
+    c.beginPath();
+    c.arc(24, 25, r, 0, Math.PI * 2);
+    c.fill();
+    c.strokeStyle = '#09090c';
+    c.lineWidth = 2;
+    c.stroke();
+    // Glowing eyes
+    c.fillStyle = ch.name === 'BLACKOUT STALKER' ? '#ffeb3b' : '#ffffff';
+    c.fillRect(19, 21, 3.5, 2.5);
+    c.fillRect(25.5, 21, 3.5, 2.5);
+  }
+
   function renderCharactersCodex() {
     if (!charactersGrid) return;
     charactersGrid.innerHTML = '';
     const list = CHAR_CODEX[activeCharTab] || CHAR_CODEX.enemies;
+    const isBoss = activeCharTab === 'bosses';
     list.forEach((ch) => {
       const card = document.createElement('div');
       card.className = 'level-card';
       card.style.borderColor = ch.color;
-      card.innerHTML = `
+      const head = document.createElement('div');
+      head.className = 'char-card-head';
+      const cvs = document.createElement('canvas');
+      cvs.width = 48; cvs.height = 48;
+      cvs.className = 'char-portrait';
+      drawEnemyPortrait(cvs, ch, isBoss);
+      const info = document.createElement('div');
+      info.style.flex = '1';
+      info.innerHTML = `
         <div class="level-card-top" style="color:${ch.color};">
           <span>${ch.name}</span>
-          <span>${activeCharTab === 'bosses' ? 'BOSS' : 'HOSTILE'}</span>
+          <span>${isBoss ? 'BOSS' : 'HOSTILE'}</span>
         </div>
         <div class="char-stats">
           <span>HP ${ch.hp}</span>
           <span>SPD ${ch.spd}</span>
           <span>DMG ${ch.dmg}</span>
         </div>
-        <div class="level-card-obj">${ch.ability}</div>
-        <div class="char-tip">Counter: ${ch.tip}</div>
       `;
+      head.appendChild(cvs);
+      head.appendChild(info);
+      const ab = document.createElement('div');
+      ab.className = 'level-card-obj';
+      ab.textContent = ch.ability;
+      const tip = document.createElement('div');
+      tip.className = 'char-tip';
+      tip.textContent = `Counter: ${ch.tip}`;
+      card.appendChild(head);
+      card.appendChild(ab);
+      card.appendChild(tip);
       charactersGrid.appendChild(card);
     });
+  }
+
+  // New WEAPONS & ATTACKS Arsenal Menu
+  const openWeaponsBtn = document.getElementById('openWeaponsBtn');
+  const weaponsScreen = document.getElementById('weaponsScreen');
+  const closeWeaponsBtn = document.getElementById('closeWeaponsBtn');
+  const weaponsGrid = document.getElementById('weaponsGrid');
+  const WEAPON_CODEX = [
+    { name: 'HALOGEN LENS', icon: '🔦', type: 'SECURITY GEAR', max: 'LV 6', color: '#ffe066', info: '+22% burn DPS, wider cone & longer range. Freezes Shadow Dashers.' },
+    { name: 'FLARE GUN', icon: '🔥', type: 'SECURITY GEAR', max: 'LV 5', color: '#ff8a3d', info: 'Fires burning flares at nearest horrors, igniting crowds for bonus burn.' },
+    { name: 'PROXIMITY MINE', icon: '💣', type: 'SECURITY GEAR', max: 'LV 5', color: '#ff475e', info: 'Drops blinking armed mines that detonate in AoE damage & 1s stun.' },
+    { name: 'ACTIVE SONAR', icon: '📡', type: 'SECURITY GEAR', max: 'LV 5', color: '#7df5d2', info: 'Wall-penetrating radar ping that reveals & briefly slows all horrors.' },
+    { name: 'ARC TASER', icon: '⚡', type: 'SECURITY GEAR', max: 'LV 5', color: '#38bdf8', info: 'Auto-zaps closest visible horrors with chain lightning & brief stun.' },
+    { name: 'STROBE CAMERA', icon: '📷', type: 'SECURITY GEAR', max: 'LV 5', color: '#e2e8f0', info: 'Blinding directional flash that stuns and burns dense crowds.' },
+    { name: 'WARNING BEACON', icon: '🚨', type: 'SECURITY GEAR', max: 'LV 4', color: '#f59e0b', info: 'Drops rotating emergency light turret burning circling enemies.' },
+    { name: 'SALT CIRCLE', icon: '🧂', type: 'SECURITY GEAR', max: 'LV 4', color: '#d6f5ff', info: 'Protective floor ring that slows & sears encroaching nightmares.' },
+    { name: 'CRYO SPRAY', icon: '🧯', type: 'SECURITY GEAR', max: 'LV 4', color: '#9be7ff', info: 'Freezing mist pulse pushing back & slowing pursuers.' },
+    { name: 'SOLAR ARRAY', icon: '☀️', type: 'EVOLUTION', max: 'EVO', color: '#f7c86a', info: 'Halogen LV 4 + Beacon LV 2 → Massive +75% DPS & wide beam!' },
+    { name: 'STORM COIL', icon: '⛈️', type: 'EVOLUTION', max: 'EVO', color: '#6ef7ff', info: 'Taser LV 3 + Sonar LV 2 → 5-target chain lightning +45% range!' },
+    { name: 'CURSED MUTATIONS', icon: '🩸', type: 'MUTATION', max: 'VARIES', color: '#b05dff', info: 'Third Eye Beam, Sonar-Lungs, Ribcage Halo, Bloodrush & Ichor Leech — high power + corruption!' },
+  ];
+  function renderWeaponsCodex() {
+    if (!weaponsGrid) return;
+    weaponsGrid.innerHTML = '';
+    WEAPON_CODEX.forEach((w) => {
+      const card = document.createElement('div');
+      card.className = 'level-card';
+      card.style.borderColor = w.color;
+      card.innerHTML = `
+        <div class="char-card-head">
+          <div class="char-portrait" style="display:flex;align-items:center;justify-content:center;font-size:24px;border-color:${w.color};">${w.icon}</div>
+          <div style="flex:1;">
+            <div class="level-card-top" style="color:${w.color};">
+              <span>${w.name}</span>
+              <span>${w.max}</span>
+            </div>
+            <div class="char-stats"><span>${w.type}</span></div>
+          </div>
+        </div>
+        <div class="level-card-obj">${w.info}</div>
+      `;
+      weaponsGrid.appendChild(card);
+    });
+  }
+  if (openWeaponsBtn && weaponsScreen && closeWeaponsBtn) {
+    openWeaponsBtn.addEventListener('click', () => {
+      window.soundEngine.init();
+      renderWeaponsCodex();
+      weaponsScreen.classList.remove('hidden');
+    });
+    closeWeaponsBtn.addEventListener('click', () => weaponsScreen.classList.add('hidden'));
   }
   if (openCharsBtn && charactersScreen && closeCharsBtn) {
     openCharsBtn.addEventListener('click', () => {
@@ -250,11 +353,11 @@
   const levelsProgressText = document.getElementById('levelsProgressText');
 
   const MODE_UNLOCK_LEVEL = {
-    STANDARD: 1,
-    HARDCORE: 10,
-    ENDLESS: 25,
-    BOSS_RUSH: 50,
-    BLACKOUT: 75,
+    STANDARD: 10,
+    HARDCORE: 25,
+    ENDLESS: 45,
+    BOSS_RUSH: 65,
+    BLACKOUT: 85,
   };
   const MODE_BASE_LABELS = {
     STANDARD: 'STANDARD',
@@ -276,12 +379,13 @@
     const bosses = isBossLvl ? Math.min(6, Math.max(1, Math.floor(id / 15) + 1)) : 0;
     const time = Math.min(480, 60 + id * 3 + (isBossLvl ? 45 : 0));
     const rewardCr = id === 100 ? 1000 : 30 + id * 3 + (isBossLvl ? 40 : 0);
-    const unlockTag = id === 10 ? 'UNLOCKS HARDCORE MODE'
-      : id === 25 ? 'UNLOCKS ENDLESS MODE'
-        : id === 50 ? 'UNLOCKS BOSS RUSH MODE'
-          : id === 75 ? 'UNLOCKS BLACKOUT MODE'
-            : id === 100 ? 'FINAL SECTOR ZERO CROWN'
-              : '';
+    const unlockTag = id === 10 ? 'UNLOCKS STANDARD MODE'
+      : id === 25 ? 'UNLOCKS HARDCORE MODE'
+        : id === 45 ? 'UNLOCKS ENDLESS MODE'
+          : id === 65 ? 'UNLOCKS BOSS RUSH MODE'
+            : id === 85 ? 'UNLOCKS BLACKOUT MODE'
+              : id === 100 ? 'FINAL SECTOR ZERO CROWN'
+                : '';
     const objParts = [];
     if (bosses > 0) objParts.push(`Defeat ${bosses} Boss${bosses > 1 ? 'es' : ''}`);
     if (kills > 0) objParts.push(`Kill ${kills} Horrors`);
@@ -1968,8 +2072,21 @@
     });
   }
 
-  callsignInput.addEventListener('input', () => {
-    const clean = meta.setName(callsignInput.value);
+  callsignInput.addEventListener('change', async () => {
+    const prevName = meta.getProfile().name;
+    const candidate = callsignInput.value.trim();
+    if (!candidate || candidate.toLowerCase() === prevName.toLowerCase()) return;
+    const taken = meta.isCallsignTaken ? await meta.isCallsignTaken(candidate) : false;
+    if (taken) {
+      callsignInput.value = prevName;
+      callsignInput.style.borderColor = '#ff475e';
+      callsignInput.title = 'Username already taken!';
+      setTimeout(() => { callsignInput.style.borderColor = ''; }, 1400);
+      alert(`Callsign "${candidate}" is already taken by another player. Choose a unique name!`);
+      return;
+    }
+    const clean = meta.setName(candidate);
+    callsignInput.value = clean;
     hudCallsign.textContent = clean;
     recCallsign.textContent = clean;
   });

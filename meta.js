@@ -937,6 +937,23 @@
     return { ok: true, kind: 'xp', amount: xp, levelsGained: lvlInfo.levelsGained, free: isFree, label: `+${xp} ACCOUNT XP!` };
   }
 
+  async function isCallsignTaken(name) {
+    const clean = String(name || '').trim().replace(/[^a-zA-Z0-9 _-]/g, '').slice(0, 16);
+    if (!clean) return false;
+    if (clean.toLowerCase() === String(profile.name || '').toLowerCase()) return false;
+    try {
+      const res = await fetch(
+        `${SUPABASE_URL}/rest/v1/k26_leaderboard?select=callsign&callsign=ilike.${encodeURIComponent(clean)}&limit=1`,
+        { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` } }
+      );
+      if (!res.ok) return false;
+      const rows = await res.json();
+      return Array.isArray(rows) && rows.length > 0;
+    } catch {
+      return false;
+    }
+  }
+
   window.k26Meta = {
     RARITIES,
     SKINS,
@@ -970,6 +987,7 @@
     openSupplyCapsule,
     getLeaderboard,
     fetchGlobalLeaderboard,
+    isCallsignTaken,
     getSyncCode,
     uploadCloudSave,
     downloadCloudSave,
