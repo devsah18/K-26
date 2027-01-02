@@ -2531,3 +2531,102 @@ body.is-touch .gear-strip {
   from { opacity: 1; transform: translateX(0) scale(1); }
   to   { opacity: 0; transform: translateX(40px) scale(0.95); }
 }
+
+/* Mobile-Friendly Record Book, Leaderboard & Lore */
+#recordsScreen .meta-panel {
+  border-radius: 10px;
+  padding: 16px 18px;
+}
+
+#recordBests,
+#recordsScreen .rarity-tabs {
+  flex-shrink: 0;
+}
+
+#recordsScreen .rarity-tabs {
+  min-height: 36px;
+  align-items: center;
+  gap: 8px;
+}
+
+#recordsScreen .rarity-tab {
+  flex-shrink: 0;
+  padding: 7px 14px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+#recordsScreen .rarity-tab.active {
+  background: rgba(125, 245, 210, 0.16);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+#recordBests {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+#recordBests > div {
+  border-radius: 6px;
+  padding: 10px 8px;
+}
+
+#historyWrap,
+#boardWrap,
+#loreWrap {
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  max-height: 46dvh;
+  border-radius: 6px;
+}
+
+#recordsScreen .history-table {
+  min-width: 500px;
+  font-size: 11.5px;
+}
+
+#recordsScreen .history-table th,
+#recordsScreen .history-table td {
+  white-space: nowrap;
+  padding: 8px 10px;
+}
+
+@media (max-width: 720px) {
+  #recordBests {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+  #recordBests strong {
+    font-size: 17px;
+  }
+  #recordsScreen .meta-panel {
+    padding: 12px 12px;
+  }
+  #historyWrap,
+  #boardWrap,
+  #loreWrap {
+    max-height: 44dvh;
+  }
+}
+
+@media (max-height: 500px) {
+  #recordBests {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin: 8px 0 !important;
+  }
+  #recordBests > div {
+    padding: 6px 6px;
+  }
+  #recordBests strong {
+    font-size: 15px;
+  }
+  #historyWrap,
+  #boardWrap,
+  #loreWrap {
+    max-height: 48dvh;
+  }
+}
