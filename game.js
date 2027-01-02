@@ -173,6 +173,26 @@
 
   // Account Management Modal UI
   const openAccountBtn = document.getElementById('openAccountBtn');
+  const openCreditsBtn = document.getElementById('openCreditsBtn');
+  const creditsScreen = document.getElementById('creditsScreen');
+  const closeCreditsBtn = document.getElementById('closeCreditsBtn');
+  const openTermsBtn = document.getElementById('openTermsBtn');
+  const termsScreen = document.getElementById('termsScreen');
+  const closeTermsBtn = document.getElementById('closeTermsBtn');
+  if (openCreditsBtn && creditsScreen && closeCreditsBtn) {
+    openCreditsBtn.addEventListener('click', () => {
+      window.soundEngine.init();
+      creditsScreen.classList.remove('hidden');
+    });
+    closeCreditsBtn.addEventListener('click', () => creditsScreen.classList.add('hidden'));
+  }
+  if (openTermsBtn && termsScreen && closeTermsBtn) {
+    openTermsBtn.addEventListener('click', () => {
+      window.soundEngine.init();
+      termsScreen.classList.remove('hidden');
+    });
+    closeTermsBtn.addEventListener('click', () => termsScreen.classList.add('hidden'));
+  }
   const accountScreen = document.getElementById('accountScreen');
   const closeAccountBtn = document.getElementById('closeAccountBtn');
   const accountEmailText = document.getElementById('accountEmailText');
