@@ -362,6 +362,22 @@
     });
   }
 
+  // Auto-request fullscreen on first mobile touch (safe try/catch for iOS/older browsers)
+  document.addEventListener('touchstart', function _k26FsOnce() {
+    try {
+      const el = document.documentElement;
+      if (!document.fullscreenElement && el.requestFullscreen) {
+        el.requestFullscreen().catch(() => {});
+      } else if (!document.webkitFullscreenElement && el.webkitRequestFullscreen) {
+        el.webkitRequestFullscreen();
+      }
+      if (screen.orientation && screen.orientation.lock) {
+        screen.orientation.lock('landscape').catch(() => {});
+      }
+    } catch {}
+    document.removeEventListener('touchstart', _k26FsOnce);
+  }, { passive: true });
+
   const openCharsBtn = document.getElementById('openCharsBtn');
   const charactersScreen = document.getElementById('charactersScreen');
   const closeCharsBtn = document.getElementById('closeCharsBtn');
