@@ -850,6 +850,7 @@
   const modeSelectScreen = document.getElementById('modeSelectScreen');
   const closeModeSelectBtn = document.getElementById('closeModeSelectBtn');
   const confirmStartBtn = document.getElementById('confirmStartBtn');
+  const mapSeedInput = document.getElementById('mapSeedInput');
   const locationRow = document.getElementById('locationRow');
   const locationDesc = document.getElementById('locationDesc');
 
@@ -1110,8 +1111,63 @@
 
   // Active procedurally generated map (fresh layout every shift!)
   let currentMap = [];
+  let currentSeed = '';
+  let mapRng = Math.random;
+  let escapeExit = null;
+  let reachableSet = new Set();
+
+  function hashSeedStr(str) {
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+
+  function mulberry32(a) {
+    return function () {
+      let t = (a += 0x6d2b79f5);
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function getReachableTiles(grid, startX = 13, startY = 9) {
+    const visited = new Set();
+    const queue = [{ x: startX, y: startY }];
+    visited.add(`${startX},${startY}`);
+    while (queue.length) {
+      const cur = queue.shift();
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = cur.x + dx;
+        const ny = cur.y + dy;
+        const key = `${nx},${ny}`;
+        if (nx <= 0 || ny <= 0 || nx >= MAP_W - 1 || ny >= MAP_H - 1) continue;
+        if (visited.has(key) || grid[ny][nx] === '#') continue;
+        visited.add(key);
+        queue.push({ x: nx, y: ny });
+      }
+    }
+    return visited;
+  }
 
   function generateMap() {
+    // Reproducible seed support (user input or generated short code)
+    const rawSeed = mapSeedInput && mapSeedInput.value.trim()
+      ? mapSeedInput.value.trim().toUpperCase().slice(0, 16)
+      : `K26-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
+    currentSeed = rawSeed;
+    mapRng = mulberry32(hashSeedStr(`${rawSeed}:${currentLocation}:${currentMode}:${stdDifficulty}`));
+
+    // Difficulty-scaled layout parameters
+    const isHardMap = currentMode === 'HARDCORE' || stdDifficulty === 'HARD';
+    const isEasyMap = currentMode === 'STANDARD' && stdDifficulty === 'EASY';
+    const roomCount = isHardMap ? 14 : isEasyMap ? 9 : 12;
+    const waterMin = isHardMap ? 16 : isEasyMap ? 6 : 10;
+    const waterMax = isHardMap ? 24 : isEasyMap ? 12 : 18;
+
     // Start filled with walls
     const grid = Array.from({ length: MAP_H }, () => Array(MAP_W).fill('#'));
 
@@ -1123,7 +1179,7 @@
       }
     };
 
-    const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+    const randInt = (min, max) => Math.floor(mapRng() * (max - min + 1)) + min;
 
     // 1. Carve central spawn atrium (slightly varied size each shift)
     const cx = randInt(11, 13);
@@ -1144,9 +1200,9 @@
     carveRect(1, hRow, MAP_W - 2, 1, '.');
     carveRect(vCol, 1, 1, MAP_H - 2, '.');
 
-    // 4. Carve 8-11 varied rooms across the 4 quadrants
+    // 4. Carve varied rooms across quadrants & guarantee connections
     const roomCenters = [];
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < roomCount; i++) {
       const rw = randInt(3, 5);
       const rh = randInt(3, 4);
       const rx = randInt(2, MAP_W - rw - 2);
@@ -1156,13 +1212,15 @@
       const rcy = Math.floor(ry + rh / 2);
       roomCenters.push({ x: rcx, y: rcy });
 
-      // Connect each room cleanly to the central cross corridors (no dead ends!)
-      if (Math.random() < 0.7) {
+      // Always connect room to at least one central cross corridor (zero dead-end islands!)
+      const doH = mapRng() < 0.72;
+      const doV = mapRng() < 0.72 || !doH;
+      if (doH) {
         const startX = Math.min(rcx, vCol);
         const endX = Math.max(rcx, vCol);
         for (let x = startX; x <= endX; x++) grid[rcy][x] = '.';
       }
-      if (Math.random() < 0.7) {
+      if (doV) {
         const startY = Math.min(rcy, hRow);
         const endY = Math.max(rcy, hRow);
         for (let y = startY; y <= endY; y++) grid[y][rcx] = '.';
@@ -1172,14 +1230,29 @@
     // Ensure center tile is always open for spawn
     carveRect(12, 8, 3, 3, '.');
 
+    // 4b. BFS connectivity validator: connect any isolated floor tile back to spawn
+    let reach = getReachableTiles(grid, 13, 9);
+    for (let y = 2; y < MAP_H - 2; y++) {
+      for (let x = 2; x < MAP_W - 2; x++) {
+        if (grid[y][x] === '#' || reach.has(`${x},${y}`)) continue;
+        // Carve L-corridor toward spawn center
+        let tx = x;
+        let ty = y;
+        while (tx !== 13) { tx += tx < 13 ? 1 : -1; grid[ty][tx] = '.'; }
+        while (ty !== 9) { ty += ty < 9 ? 1 : -1; grid[ty][tx] = '.'; }
+        reach = getReachableTiles(grid, 13, 9);
+      }
+    }
+    reachableSet = reach;
+
     // 5. Place flooded water puddles naturally
-    for (let i = 0; i < randInt(10, 18); i++) {
+    for (let i = 0; i < randInt(waterMin, waterMax); i++) {
       const wx = randInt(2, MAP_W - 4);
       const wy = randInt(2, MAP_H - 4);
       if (grid[wy][wx] === '.') {
         grid[wy][wx] = 'W';
-        if (Math.random() < 0.65 && grid[wy][wx + 1] === '.') grid[wy][wx + 1] = 'W';
-        if (Math.random() < 0.5 && grid[wy + 1][wx] === '.') grid[wy + 1][wx] = 'W';
+        if (mapRng() < 0.65 && grid[wy][wx + 1] === '.') grid[wy][wx + 1] = 'W';
+        if (mapRng() < 0.5 && grid[wy + 1][wx] === '.') grid[wy + 1][wx] = 'W';
       }
     }
 
@@ -1194,7 +1267,7 @@
         if (horizChoke || vertChoke) candidates.push({ x, y });
       }
     }
-    candidates.sort(() => Math.random() - 0.5);
+    candidates.sort(() => mapRng() - 0.5);
     for (const c of candidates) {
       if (doorCount >= 10) break;
       const nearOther = grid[c.y - 1][c.x] === 'D' || grid[c.y + 1][c.x] === 'D' || grid[c.y][c.x - 1] === 'D' || grid[c.y][c.x + 1] === 'D';
@@ -1211,7 +1284,7 @@
       { x0: 16, x1: MAP_W - 3, y0: 2, y1: 8 },
       { x0: 2, x1: 11, y0: 11, y1: MAP_H - 3 },
       { x0: 16, x1: MAP_W - 3, y0: 11, y1: MAP_H - 3 },
-    ].sort(() => Math.random() - 0.5).slice(0, 3);
+    ].sort(() => mapRng() - 0.5).slice(0, 3);
 
     for (const sec of sectors) {
       let placed = false;
@@ -1392,15 +1465,22 @@
         if (ch === '#') {
           walls.push({ x, y, wx, wy });
         } else if (ch === 'W') {
-          waters.push({ wx, wy, phase: Math.random() * Math.PI * 2 });
+          waters.push({ wx, wy, phase: mapRng() * Math.PI * 2 });
         } else if (ch === 'D') {
-          doors.push({ x, y, wx, wy, closed: false, hp: 100 });
+          doors.push({ x, y, wx, wy, closed: false, locked: false, hp: 100 });
         } else if (ch === 'B') {
           breakers.push({ x, y, wx: wx + TILE / 2, wy: wy + TILE / 2, active: false });
         } else if (ch === 'L') {
-          sconces.push({ wx: wx + TILE / 2, wy: wy + TILE / 2, phase: Math.random() * Math.PI * 2 });
+          sconces.push({ wx: wx + TILE / 2, wy: wy + TILE / 2, phase: mapRng() * Math.PI * 2 });
         }
       }
+    }
+    // Lock 1-3 doors based on difficulty (always solvable via guaranteed reachable keycard)
+    const lockCount = (currentMode === 'HARDCORE' || stdDifficulty === 'HARD') ? 3 : (stdDifficulty === 'EASY' ? 1 : 2);
+    const doorPool = doors.slice().sort(() => mapRng() - 0.5);
+    for (let i = 0; i < Math.min(lockCount, doorPool.length); i++) {
+      doorPool[i].closed = true;
+      doorPool[i].locked = true;
     }
     populateEnvironment();
   }
@@ -1416,12 +1496,22 @@
     const openTiles = [];
     for (let y = 2; y < MAP_H - 2; y++) {
       for (let x = 2; x < MAP_W - 2; x++) {
-        if (currentMap[y][x] === '.' && Math.hypot(x - 13.5, y - 9.5) > 3.2) {
+        if (currentMap[y][x] === '.' && reachableSet.has(`${x},${y}`) && Math.hypot(x - 13.5, y - 9.5) > 3.2) {
           openTiles.push({ x, y, wx: x * TILE + TILE / 2, wy: y * TILE + TILE / 2 });
         }
       }
     }
-    const shuffled = openTiles.slice().sort(() => Math.random() - 0.5);
+    const shuffled = openTiles.slice().sort(() => mapRng() - 0.5);
+
+    // Guaranteed reachable Escape Route Exit (unlocks when both puzzle terminals are active)
+    const farExit = shuffled.slice().sort((a, b) => Math.hypot(b.x - 13.5, b.y - 9.5) - Math.hypot(a.x - 13.5, a.y - 9.5))[0];
+    escapeExit = farExit ? { x: farExit.wx, y: farExit.wy, unlocked: false } : null;
+
+    // Guaranteed accessible Keycard pickup near spawn so locked doors never soft-lock progression
+    const keyTile = openTiles.find((t) => Math.hypot(t.x - 13.5, t.y - 9.5) >= 3.5 && Math.hypot(t.x - 13.5, t.y - 9.5) <= 6.5);
+    if (keyTile) {
+      floorItems.push({ id: 'keycard', x: keyTile.wx, y: keyTile.wy, phase: 0 });
+    }
 
     // 1. Environmental storytelling props (14 lightweight floor props)
     for (let i = 0; i < Math.min(14, shuffled.length); i++) {
@@ -2829,12 +2919,27 @@
         if (done === envTerminals.length && !puzzleSolved) {
           puzzleSolved = true;
           hiddenLoot.forEach((hl) => { if (hl.isVault) hl.locked = false; });
+          if (escapeExit) escapeExit.unlocked = true;
           window.soundEngine.playLevelUp();
           globalStrobe = 0.55;
-          addFloatingText(player.x, player.y - 42, 'SECTOR VAULT UNLOCKED!', '#f7c86a');
+          addFloatingText(player.x, player.y - 42, 'VAULT & ESCAPE ROUTE UNLOCKED!', '#f7c86a');
         }
         return;
       }
+    }
+    // Check Escape Route Exit (victory extraction once unlocked!)
+    if (escapeExit && Math.hypot(player.x - escapeExit.x, player.y - escapeExit.y) < 82) {
+      if (!escapeExit.unlocked) {
+        addFloatingText(escapeExit.x, escapeExit.y - 24, `ESCAPE LOCKED · ACTIVATE ${loc.termLabel}S`, '#ff9f43');
+        if (window.soundEngine.playHover) window.soundEngine.playHover();
+        return;
+      }
+      runCredits += 40;
+      runXp += 100;
+      window.soundEngine.playLevelUp();
+      addFloatingText(escapeExit.x, escapeExit.y - 24, 'EXTRACTED! +40 CR', '#7df5d2');
+      endGame(true);
+      return;
     }
     // Check Hidden Loot Caches
     for (const hl of hiddenLoot) {
@@ -2898,6 +3003,21 @@
       }
     }
     if (bestDoor) {
+      if (bestDoor.locked) {
+        const invArr = meta.getProfile().inventory || [];
+        const keyIdx = invArr.findIndex((s) => s && s.id === 'keycard');
+        if (keyIdx >= 0) {
+          meta.removeInventoryAt(keyIdx, 1);
+          bestDoor.locked = false;
+          bestDoor.closed = false;
+          window.soundEngine.playPickup(true);
+          addFloatingText(bestDoor.wx + TILE / 2, bestDoor.wy + 12, 'DOOR UNLOCKED WITH KEYCARD', '#7df5d2');
+        } else {
+          if (window.soundEngine.playHover) window.soundEngine.playHover();
+          addFloatingText(bestDoor.wx + TILE / 2, bestDoor.wy + 12, 'LOCKED · FIND KEYCARD', '#ff475e');
+        }
+        return;
+      }
       bestDoor.closed = !bestDoor.closed;
       bestDoor.hp = 100;
       window.soundEngine.playDoor();
@@ -4504,11 +4624,12 @@
     levelText.textContent = player.level;
     clockText.textContent = formatClock(elapsed);
     const locInfo = LOCATIONS[currentLocation] || LOCATIONS.hospital;
+    const seedTag = currentSeed ? ` · ${currentSeed}` : '';
     shiftLabel.textContent = currentMode === 'ENDLESS'
-      ? `${locInfo.short} · ENDLESS · 1.2×`
+      ? `${locInfo.short} · ENDLESS${seedTag}`
       : currentMode === 'HARDCORE'
-        ? `${locInfo.short} · HARDCORE · 1.5×`
-        : `${locInfo.short} · ${stdDifficulty} · 10:00`;
+        ? `${locInfo.short} · HARDCORE${seedTag}`
+        : `${locInfo.short} · ${stdDifficulty}${seedTag}`;
     killsText.textContent = kills;
     corruptionText.textContent = Math.round(player.corruption) + '%';
     sonarText.textContent = player.sonarCd <= 0 ? 'READY' : player.sonarCd.toFixed(1) + 's';
@@ -4671,15 +4792,40 @@
       ctx.fill();
     }
 
-    // 4. Doors
+    // 4. Doors (locked doors show crimson security lock frame)
     for (const d of doors) {
-      ctx.fillStyle = d.closed ? '#5e3c2c' : 'rgba(94, 60, 44, 0.35)';
+      ctx.fillStyle = d.locked ? '#4b1622' : d.closed ? '#5e3c2c' : 'rgba(94, 60, 44, 0.35)';
       ctx.fillRect(d.wx + 6, d.wy + 20, TILE - 12, d.closed ? 24 : 8);
       if (d.closed) {
-        ctx.strokeStyle = '#d4a373';
+        ctx.strokeStyle = d.locked ? '#ff475e' : '#d4a373';
         ctx.lineWidth = 2;
         ctx.strokeRect(d.wx + 6, d.wy + 20, TILE - 12, 24);
+        if (d.locked) {
+          ctx.fillStyle = '#ff475e';
+          ctx.fillRect(d.wx + TILE / 2 - 4, d.wy + 28, 8, 8);
+        }
       }
+    }
+
+    // 4b. Escape Route Extraction Hatch
+    if (escapeExit) {
+      const pulse = (Math.sin(elapsed * 4.5) + 1) * 0.5;
+      ctx.fillStyle = escapeExit.unlocked ? 'rgba(125, 245, 210, 0.22)' : 'rgba(255, 159, 67, 0.14)';
+      ctx.beginPath();
+      ctx.arc(escapeExit.x, escapeExit.y, 26, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = escapeExit.unlocked ? '#7df5d2' : '#ff9f43';
+      ctx.lineWidth = 2.5;
+      ctx.globalAlpha = 0.65 + pulse * 0.35;
+      ctx.beginPath();
+      ctx.arc(escapeExit.x, escapeExit.y, 22 + pulse * 6, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = escapeExit.unlocked ? '#7df5d2' : '#ff9f43';
+      ctx.font = '900 9px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(escapeExit.unlocked ? 'EXIT [E]' : 'SEALED', escapeExit.x, escapeExit.y + 3);
+      ctx.textAlign = 'left';
     }
 
     // 5. Breaker Boxes

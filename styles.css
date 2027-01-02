@@ -1627,6 +1627,40 @@ body.is-touch .gear-strip {
   }
 }
 
+.seed-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.seed-label {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #9bb0ad;
+}
+
+.seed-input {
+  width: 175px;
+  background: rgba(10, 14, 18, 0.9);
+  border: 1px solid rgba(125, 245, 210, 0.28);
+  border-radius: 6px;
+  color: #e6f4f1;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  padding: 5px 9px;
+  text-transform: uppercase;
+  outline: none;
+}
+
+.seed-input:focus {
+  border-color: #7df5d2;
+  box-shadow: 0 0 8px rgba(125, 245, 210, 0.25);
+}
+
 .boss-intro-banner {
   position: fixed;
   top: 22%;
