@@ -84,6 +84,10 @@
           <div id="stamBar" class="bar-fill stam-fill"></div>
           <span id="statusText" class="bar-text stam-text">WALKING</span>
         </div>
+        <div class="bar-wrap batt-wrap" style="margin-top:4px;">
+          <div id="battBar" class="bar-fill batt-fill"></div>
+          <span id="battText" class="bar-text stam-text">🔋 100% · STANDARD</span>
+        </div>
         <div class="stat-label" style="margin-top:6px;">ICHOR · LV <span id="levelText">1</span></div>
         <div class="bar-wrap xp-wrap">
           <div id="xpBar" class="bar-fill xp-fill"></div>
@@ -117,7 +121,7 @@
     <div class="hud-bottom">
       <div id="gearStrip" class="gear-strip"></div>
       <div class="controls-hint">
-        <kbd>WASD</kbd> Move &nbsp;·&nbsp; <kbd>SHIFT</kbd> Run &nbsp;·&nbsp; <kbd>C</kbd> Crouch &nbsp;·&nbsp; <kbd>MOUSE</kbd> Light &nbsp;·&nbsp; <kbd>SPACE</kbd> Sonar &nbsp;·&nbsp; <kbd>E</kbd> Use
+        <kbd>WASD</kbd> Move &nbsp;·&nbsp; <kbd>SHIFT</kbd> Run &nbsp;·&nbsp; <kbd>C</kbd> Crouch &nbsp;·&nbsp; <kbd>F</kbd> Light &nbsp;·&nbsp; <kbd>T</kbd> Beam &nbsp;·&nbsp; <kbd>SPACE</kbd> Sonar &nbsp;·&nbsp; <kbd>E</kbd> Use
       </div>
     </div>
   </div>
@@ -137,6 +141,8 @@
 
     <div class="touch-right-cluster">
       <div class="touch-actions">
+        <button id="touchLightBtn" type="button" class="touch-btn sonar-btn ready">LIGHT</button>
+        <button id="touchBeamTypeBtn" type="button" class="touch-btn">TYPE</button>
         <button id="touchInteractBtn" type="button" class="touch-btn interact-btn">DOOR</button>
         <button id="touchSonarBtn" type="button" class="touch-btn sonar-btn ready">SONAR</button>
       </div>

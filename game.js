@@ -12,6 +12,47 @@
   const hpText = document.getElementById('hpText');
   const stamBar = document.getElementById('stamBar');
   const statusText = document.getElementById('statusText');
+  const battBar = document.getElementById('battBar');
+  const battText = document.getElementById('battText');
+  const touchLightBtn = document.getElementById('touchLightBtn');
+  const touchBeamTypeBtn = document.getElementById('touchBeamTypeBtn');
+
+  const BEAM_TYPES = [
+    { id: 'standard', label: 'STANDARD', rangeMult: 1.0,  widthMult: 1.0,  dpsMult: 1.0,  drain: 3.1 },
+    { id: 'flood',    label: 'FLOOD',    rangeMult: 0.85, widthMult: 1.48, dpsMult: 0.9,  drain: 4.1 },
+    { id: 'sniper',   label: 'SPOT',     rangeMult: 1.48, widthMult: 0.56, dpsMult: 1.38, drain: 3.7 },
+  ];
+  let beamTypeIdx = 0;
+  let batteries = [];
+
+  function toggleFlashlight() {
+    if (!player) return;
+    if (!player.lightOn && player.battery <= 2) {
+      addFloatingText(player.x, player.y - 26, 'BATTERY DEAD!', '#ff475e');
+      return;
+    }
+    player.lightOn = !player.lightOn;
+    window.soundEngine.playClick();
+    if (touchLightBtn) {
+      touchLightBtn.textContent = player.lightOn ? 'LIGHT' : 'OFF';
+      touchLightBtn.className = player.lightOn ? 'touch-btn sonar-btn ready' : 'touch-btn sonar-btn cooling';
+    }
+  }
+
+  function cycleBeamType() {
+    beamTypeIdx = (beamTypeIdx + 1) % BEAM_TYPES.length;
+    window.soundEngine.playClick();
+    if (player) addFloatingText(player.x, player.y - 28, `BEAM: ${BEAM_TYPES[beamTypeIdx].label}`, '#f7c86a');
+  }
+
+  if (touchLightBtn) {
+    touchLightBtn.addEventListener('touchstart', (e) => { e.preventDefault(); if (gameState === 'playing') toggleFlashlight(); }, { passive: false });
+    touchLightBtn.addEventListener('click', () => { if (gameState === 'playing') toggleFlashlight(); });
+  }
+  if (touchBeamTypeBtn) {
+    touchBeamTypeBtn.addEventListener('touchstart', (e) => { e.preventDefault(); if (gameState === 'playing') cycleBeamType(); }, { passive: false });
+    touchBeamTypeBtn.addEventListener('click', () => { if (gameState === 'playing') cycleBeamType(); });
+  }
   const damageFlash = document.getElementById('damageFlash');
   const lowHpVignette = document.getElementById('lowHpVignette');
   const respawnScreen = document.getElementById('respawnScreen');
@@ -1151,6 +1192,8 @@
       sprinting: false,
       hurtSlow: 0,
       respawnUsed: false,
+      lightOn: true,
+      battery: 100,
       xp: 0,
       xpNext: 22,
       level: 1,
@@ -1216,6 +1259,7 @@
     }));
     ichorDrops = [];
     medkits = [];
+    batteries = [];
     particles = [];
     decals = [];
     floatingTexts = [];
@@ -1258,6 +1302,10 @@
     for (let i = 0; i < (activeBoosts.medpack ? 5 : 2); i++) {
       const mpos = findOpenSpawnNear(player.x, player.y, 140, 520);
       medkits.push({ x: mpos.x, y: mpos.y, r: 10, phase: Math.random() * Math.PI * 2 });
+    }
+    for (let i = 0; i < 3; i++) {
+      const bpos = findOpenSpawnNear(player.x, player.y, 200, 620);
+      batteries.push({ x: bpos.x, y: bpos.y, r: 9, phase: Math.random() * Math.PI * 2 });
     }
     const boostNames = Object.keys(activeBoosts);
     if (boostNames.length) {
@@ -1462,6 +1510,10 @@
       triggerSonar(false);
     } else if (k === 'e') {
       interact();
+    } else if (k === 'f') {
+      toggleFlashlight();
+    } else if (k === 't') {
+      cycleBeamType();
     }
   });
 
@@ -2482,10 +2534,13 @@
         phase: Math.random() * Math.PI * 2,
       });
 
-      // Rare medkit drop (higher chance from tougher horrors)
+      // Rare medkit & battery cell drop (higher chance from tougher horrors)
       const medChance = e.type === 'mannequin' ? 0.13 : e.type === 'leech' ? 0.11 : 0.025;
       if (medkits.length < 4 && Math.random() < medChance) {
         medkits.push({ x: e.x, y: e.y, r: 10, phase: Math.random() * Math.PI * 2 });
+      }
+      if (batteries.length < 5 && Math.random() < (e.type === 'crawler' ? 0.04 : 0.12)) {
+        batteries.push({ x: e.x + 12, y: e.y, r: 9, phase: Math.random() * Math.PI * 2 });
       }
 
       // Cursed Mutation: Ichor Leech lifesteal on kill
@@ -2752,14 +2807,38 @@
       }
     }
 
-    // Subtle flashlight flicker
+    // Subtle flashlight flicker + real low-battery flicker!
     flickerTimer -= dt;
     if (flickerTimer <= 0) {
-      flickerTimer = 0.08 + Math.random() * 0.22;
-      if (isBlackout) flickerMult = Math.random() < 0.22 ? 0.55 : 0.92;
-      else flickerMult = Math.random() < 0.08 ? 0.72 : 1;
+      flickerTimer = 0.07 + Math.random() * 0.2;
+      if (!player.lightOn || player.battery <= 0) {
+        flickerMult = 0;
+      } else if (player.battery <= 25) {
+        flickerMult = Math.random() < 0.38 ? 0.25 : 0.85;
+      } else if (isBlackout) {
+        flickerMult = Math.random() < 0.22 ? 0.55 : 0.92;
+      } else {
+        flickerMult = Math.random() < 0.08 ? 0.72 : 1;
+      }
     }
     if (globalStrobe > 0) globalStrobe = Math.max(0, globalStrobe - dt * 1.4);
+
+    // Battery drain when ON, slow emergency recharge when OFF
+    const bt = BEAM_TYPES[beamTypeIdx];
+    if (!liveTutorial) {
+      if (player.lightOn && player.battery > 0) {
+        player.battery = Math.max(0, player.battery - bt.drain * dt);
+        if (player.battery <= 0) {
+          player.lightOn = false;
+          addFloatingText(player.x, player.y - 26, 'BATTERY DEPLETED!', '#ff475e');
+        }
+      } else if (!player.lightOn) {
+        player.battery = Math.min(100, player.battery + 6.5 * dt);
+      }
+    } else {
+      player.battery = 100;
+      player.lightOn = true;
+    }
 
     // Sound ambient
     window.soundEngine.updateAmbient(isBlackout, player.corruption);
@@ -2908,11 +2987,12 @@
     player.eyeCd = Math.max(0, player.eyeCd - dt);
     player.spikeAngle += dt * 3.4;
 
-    // Auto-weapon logic (boosted by Weapon Evolutions!)
+    // Auto-weapon logic (boosted by Weapon Evolutions & Flashlight Type!)
     const beamLv = player.gear.beam || 1;
-    const beamRange = (255 + beamLv * 38) * (evoSolar ? 1.32 : 1) * (isBlackout ? 0.85 : 1);
-    const beamHalfAng = (0.34 + beamLv * 0.05) * (evoSolar ? 1.25 : 1);
-    const beamDps = (36 + beamLv * 18) * (evoSolar ? 1.75 : 1) * getDamageMult() * flickerMult;
+    const activeBeam = player.lightOn && player.battery > 0;
+    const beamRange = activeBeam ? (255 + beamLv * 38) * bt.rangeMult * (evoSolar ? 1.32 : 1) * (isBlackout ? 0.85 : 1) : 0;
+    const beamHalfAng = (0.34 + beamLv * 0.05) * bt.widthMult * (evoSolar ? 1.25 : 1);
+    const beamDps = activeBeam ? (36 + beamLv * 18) * bt.dpsMult * (evoSolar ? 1.75 : 1) * getDamageMult() * flickerMult : 0;
 
     // Flashlight burn (enemies + boss)
     for (const e of enemies) {
@@ -3312,7 +3392,7 @@
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
       const lit = dist < beamRange && Math.abs(diff) < beamHalfAng && hasLineOfSight(player.x, player.y, stalker.x, stalker.y);
-      const sSpd = stalker.speed * (lit ? 0.55 : player.crouching ? 0.72 : 1);
+      const sSpd = stalker.speed * (lit ? 0.55 : (!player.lightOn ? 0.58 : player.crouching ? 0.72 : 1));
       moveWithCollisions(stalker, (dx / dist) * sSpd * dt, (dy / dist) * sSpd * dt, false);
 
       // Heartbeat intensity based on proximity
@@ -3396,6 +3476,20 @@
       }
     }
 
+    // Battery cell pickups (+40% battery)
+    for (let i = batteries.length - 1; i >= 0; i--) {
+      const b = batteries[i];
+      b.phase += dt * 4;
+      if (Math.hypot(player.x - b.x, player.y - b.y) < player.r + b.r + 8) {
+        if (player.battery < 98) {
+          player.battery = Math.min(100, player.battery + 40);
+          window.soundEngine.playPickup(true);
+          addFloatingText(b.x, b.y - 16, '+40% BATTERY', '#fde047');
+          batteries.splice(i, 1);
+        }
+      }
+    }
+
     // Collectible Secret Lore Note pickup
     if (lorePickup && !lorePickup.collected && Math.hypot(player.x - lorePickup.x, player.y - lorePickup.y) < player.r + 18) {
       lorePickup.collected = true;
@@ -3436,6 +3530,17 @@
     hpBar.style.width = Math.max(0, (player.hp / player.maxHp) * 100) + '%';
     hpText.textContent = `${Math.max(0, Math.ceil(player.hp))} / ${player.maxHp}`;
     if (stamBar) stamBar.style.width = Math.max(0, ((player.stamina ?? 100) / (player.maxStamina || 100)) * 100) + '%';
+    if (battBar) {
+      const bPct = Math.max(0, Math.min(100, player.battery ?? 100));
+      battBar.style.width = `${bPct}%`;
+      battBar.className = 'bar-fill batt-fill' + (!player.lightOn ? ' off' : bPct <= 25 ? ' low' : '');
+    }
+    if (battText) {
+      const btLabel = BEAM_TYPES[beamTypeIdx].label;
+      battText.textContent = player.lightOn
+        ? `🔋 ${Math.ceil(player.battery ?? 100)}% · ${btLabel}`
+        : `OFF · RECHARGING ${Math.ceil(player.battery ?? 100)}%`;
+    }
     if (statusText) {
       const hpRatio = player.hp / player.maxHp;
       statusText.textContent = hpRatio <= 0.3
@@ -3741,6 +3846,17 @@
       ctx.fillRect(m.x - 5, m.y - 2 + bob, 10, 4);
     }
 
+    // 8c. Battery cell pickups
+    for (const b of batteries) {
+      const bob = Math.sin(b.phase) * 2;
+      ctx.fillStyle = '#fde047';
+      ctx.fillRect(b.x - 6, b.y - 8 + bob, 12, 16);
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(b.x - 3, b.y - 11 + bob, 6, 3);
+      ctx.fillStyle = '#111827';
+      ctx.fillRect(b.x - 4, b.y - 3 + bob, 8, 6);
+    }
+
     // 9. Enemies + 2.5D grounded shadows, layered silhouettes & health bars
     for (const e of enemies) {
       // Grounded drop shadow
@@ -3902,18 +4018,23 @@
 
       // Subtle raycasted tinted flashlight beam glow in world space (cached for darkness cutout!)
       const beamLv = player.gear.beam || 1;
-      const beamRange = (255 + beamLv * 38) * (isBlackout ? 0.85 : 1) * flickerMult;
-      const beamHalfAng = 0.34 + beamLv * 0.05;
-      cachedBeamPts = castLightPolygon(player.x, player.y, player.angle, beamHalfAng, beamRange, 38);
-      const tGrad = ctx.createRadialGradient(player.x, player.y, 10, player.x, player.y, beamRange);
-      tGrad.addColorStop(0, skin.beam);
-      tGrad.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = tGrad;
-      ctx.beginPath();
-      ctx.moveTo(player.x, player.y);
-      for (const pt of cachedBeamPts) ctx.lineTo(pt.x, pt.y);
-      ctx.closePath();
-      ctx.fill();
+      const btDraw = BEAM_TYPES[beamTypeIdx];
+      if (player.lightOn && player.battery > 0 && flickerMult > 0) {
+        const beamRange = (255 + beamLv * 38) * btDraw.rangeMult * (isBlackout ? 0.85 : 1) * flickerMult;
+        const beamHalfAng = (0.34 + beamLv * 0.05) * btDraw.widthMult;
+        cachedBeamPts = castLightPolygon(player.x, player.y, player.angle, beamHalfAng, beamRange, 38);
+        const tGrad = ctx.createRadialGradient(player.x, player.y, 10, player.x, player.y, beamRange);
+        tGrad.addColorStop(0, skin.beam);
+        tGrad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = tGrad;
+        ctx.beginPath();
+        ctx.moveTo(player.x, player.y);
+        for (const pt of cachedBeamPts) ctx.lineTo(pt.x, pt.y);
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        cachedBeamPts = null;
+      }
 
       // Floating Third Eye mutation
       if (player.gear.eye) {
@@ -4127,6 +4248,12 @@
       ctx.fill();
     }
 
+    // Battery cells (yellow dots on radar)
+    for (const b of batteries) {
+      ctx.fillStyle = '#fde047';
+      ctx.fillRect(b.x * sx - 1.5, b.y * sy - 1.5, 3, 3);
+    }
+
     // Secret Supply Crate (cyan diamond on radar)
     if (supplyCrate && !supplyCrate.opened) {
       const cx = supplyCrate.x * sx;
@@ -4224,20 +4351,23 @@
     lctx.fill();
 
     // True raycasted flashlight cone cutout (reuses cached polygon — 2x fewer raycasts!)
-    const beamLv = player.gear.beam || 1;
-    const beamRange = (265 + beamLv * 38) * (isBlackout ? 0.85 : 1) * flickerMult;
-    const beamHalfAng = 0.36 + beamLv * 0.05;
-    const conePts = cachedBeamPts || castLightPolygon(player.x, player.y, player.angle, beamHalfAng, beamRange, 38);
-    const fg = lctx.createRadialGradient(px, py, 10, px, py, beamRange);
-    fg.addColorStop(0, 'rgba(0,0,0,1)');
-    fg.addColorStop(0.75, 'rgba(0,0,0,0.92)');
-    fg.addColorStop(1, 'rgba(0,0,0,0)');
-    lctx.fillStyle = fg;
-    lctx.beginPath();
-    lctx.moveTo(px, py);
-    for (const pt of conePts) lctx.lineTo(pt.x + ox, pt.y + oy);
-    lctx.closePath();
-    lctx.fill();
+    if (player.lightOn && player.battery > 0 && flickerMult > 0) {
+      const beamLv = player.gear.beam || 1;
+      const btDraw = BEAM_TYPES[beamTypeIdx];
+      const beamRange = (265 + beamLv * 38) * btDraw.rangeMult * (isBlackout ? 0.85 : 1) * flickerMult;
+      const beamHalfAng = (0.36 + beamLv * 0.05) * btDraw.widthMult;
+      const conePts = cachedBeamPts || castLightPolygon(player.x, player.y, player.angle, beamHalfAng, beamRange, 38);
+      const fg = lctx.createRadialGradient(px, py, 10, px, py, beamRange);
+      fg.addColorStop(0, 'rgba(0,0,0,1)');
+      fg.addColorStop(0.75, 'rgba(0,0,0,0.92)');
+      fg.addColorStop(1, 'rgba(0,0,0,0)');
+      lctx.fillStyle = fg;
+      lctx.beginPath();
+      lctx.moveTo(px, py);
+      for (const pt of conePts) lctx.lineTo(pt.x + ox, pt.y + oy);
+      lctx.closePath();
+      lctx.fill();
+    }
 
     // Warning Beacons cutout
     if (!isBlackout) {

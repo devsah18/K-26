@@ -2942,6 +2942,23 @@ body.is-touch .gear-strip {
   letter-spacing: 0.14em;
 }
 
+.batt-wrap {
+  height: 11px;
+  border-color: rgba(247, 200, 106, 0.38);
+}
+
+.batt-fill {
+  background: linear-gradient(90deg, #f59e0b, #fde047);
+}
+
+.batt-fill.low {
+  background: linear-gradient(90deg, #b91c1c, #ff475e);
+}
+
+.batt-fill.off {
+  background: #475569;
+}
+
 .damage-flash {
   pointer-events: none;
   position: fixed;
