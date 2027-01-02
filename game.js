@@ -185,6 +185,8 @@
   let floorTraps = [];
   let floorDecoys = [];
   let floorItems = [];
+  let footprints = [];
+  let footprintTimer = 0;
 
   function renderInventory() {
     const inv = meta.getProfile().inventory || [];
@@ -1473,6 +1475,8 @@
     floorTraps = [];
     floorDecoys = [];
     floorItems = [];
+    footprints = [];
+    footprintTimer = 0;
     particles = [];
     decals = [];
     floatingTexts = [];
@@ -2698,19 +2702,27 @@
     const t = elapsed;
     const roll = Math.random();
     let type = 'crawler';
-    if (t > 65 && roll > 0.85) type = 'dasher';
-    else if (t > 45 && roll > 0.72) type = 'spitter';
-    else if (t > 35 && roll > 0.62) type = 'leech';
-    else if (t > 18 && roll > 0.48) type = 'mannequin';
+    if (t > 80 && roll > 0.91) type = 'mimic';
+    else if (t > 65 && roll > 0.84) type = 'hunter';
+    else if (t > 55 && roll > 0.77) type = 'watcher';
+    else if (t > 30 && roll > 0.70) type = 'runner';
+    else if (t > 60 && roll > 0.63) type = 'dasher';
+    else if (t > 45 && roll > 0.56) type = 'spitter';
+    else if (t > 35 && roll > 0.49) type = 'leech';
+    else if (t > 18 && roll > 0.38) type = 'mannequin';
 
     const dm = getDiffMultipliers();
     const diffScale = (1 + t / 210 + player.corruption * 0.008) * dm.hp;
     const stats = {
-      crawler: { hp: 36, speed: 92, r: 12, dmg: 10, xp: 6, color: '#89a894' },
-      mannequin: { hp: 82, speed: 70, r: 15, dmg: 16, xp: 11, color: '#c8bfb0' },
-      leech: { hp: 48, speed: 126, r: 11, dmg: 13, xp: 9, color: '#b05dff' },
-      spitter: { hp: 58, speed: 64, r: 13, dmg: 12, xp: 11, color: '#5eff8a' },
-      dasher: { hp: 62, speed: 118, r: 12, dmg: 15, xp: 12, color: '#38bdf8' },
+      crawler:   { hp: 36, speed: 92,  r: 12, dmg: 10, xp: 6,  color: '#89a894' },
+      mannequin: { hp: 82, speed: 70,  r: 15, dmg: 16, xp: 11, color: '#c8bfb0' },
+      leech:     { hp: 48, speed: 126, r: 11, dmg: 13, xp: 9,  color: '#b05dff' },
+      spitter:   { hp: 58, speed: 64,  r: 13, dmg: 12, xp: 11, color: '#5eff8a' },
+      dasher:    { hp: 62, speed: 118, r: 12, dmg: 15, xp: 12, color: '#38bdf8' },
+      runner:    { hp: 26, speed: 168, r: 10, dmg: 9,  xp: 10, color: '#fb7185' },
+      watcher:   { hp: 54, speed: 58,  r: 14, dmg: 8,  xp: 13, color: '#facc15' },
+      hunter:    { hp: 74, speed: 106, r: 14, dmg: 15, xp: 14, color: '#f97316' },
+      mimic:     { hp: 66, speed: 94,  r: 13, dmg: 14, xp: 14, color: '#e879f9' },
     }[type];
 
     enemies.push({
@@ -3137,6 +3149,18 @@
     const hurtMult = player.hurtSlow > 0 ? 0.68 : 1.0;
     const moveSpd = player.speed * (1 + (player.gear.bloodrush || 0) * 0.18) * stanceMult * hurtMult;
     moveWithCollisions(player, ix * moveSpd * dt, iy * moveSpd * dt, false);
+
+    // Leave subtle player footprint clues for The Hunter (less frequent when crouching)
+    footprintTimer -= dt;
+    if (isMoving && footprintTimer <= 0) {
+      footprintTimer = player.crouching ? 0.9 : 0.35;
+      footprints.push({ x: player.x, y: player.y, life: 12 });
+      if (footprints.length > 28) footprints.shift();
+    }
+    for (let i = footprints.length - 1; i >= 0; i--) {
+      footprints[i].life -= dt;
+      if (footprints[i].life <= 0) footprints.splice(i, 1);
+    }
 
     if (liveTutorial) {
       const movedNow = Math.hypot(ix, iy) * moveSpd * dt;
@@ -3645,6 +3669,45 @@
         const dy = ty - e.y;
         const dist = Math.hypot(dx, dy) || 1;
         if (e.type === 'leech' && isBlackout) spd *= 1.35;
+        if (e.type === 'runner') {
+          spd *= 1.0 + Math.max(0, Math.sin(elapsed * 8 + e.id)) * 0.35;
+        }
+        if (e.type === 'watcher') {
+          e.alertCd = Math.max(0, (e.alertCd || 0) - dt);
+          if (seesPlayer && dToPlayer < 320 && e.alertCd <= 0) {
+            e.alertCd = 6.0;
+            window.soundEngine.playWatcherAlert();
+            noiseRings.push({ x: e.x, y: e.y, r: 10, maxR: 260, life: 0.75 });
+            for (const other of enemies) {
+              if (other !== e && Math.hypot(other.x - e.x, other.y - e.y) < 340) {
+                other.aiState = 'chase';
+                other.lastSeenX = player.x;
+                other.lastSeenY = player.y;
+                other.memoryTimer = 5.0;
+              }
+            }
+          }
+          if (dToPlayer < 210) spd = -spd * 0.45;
+        }
+        if (e.type === 'hunter' && !seesPlayer && footprints.length) {
+          const clue = footprints[footprints.length - 1];
+          if (Math.hypot(clue.x - e.x, clue.y - e.y) < 420) {
+            e.aiState = 'investigate';
+            e.lastSeenX = clue.x;
+            e.lastSeenY = clue.y;
+            e.memoryTimer = 3.5;
+          }
+        }
+        if (e.type === 'mimic') {
+          e.mimicCd = (e.mimicCd || 4.5) - dt;
+          if (e.mimicCd <= 0 && dToPlayer < 460) {
+            e.mimicCd = 5.5 + Math.random() * 2.5;
+            window.soundEngine.playMimicPing();
+            const fx = e.x + (Math.random() - 0.5) * 90;
+            const fy = e.y + (Math.random() - 0.5) * 90;
+            noiseRings.push({ x: fx, y: fy, r: 6, maxR: 120, life: 0.7 });
+          }
+        }
         if (e.type === 'dasher') {
           if (e.burnTimer > 0) spd *= 0.1;
           else spd *= 1.95;
@@ -4288,6 +4351,24 @@
         ctx.beginPath();
         ctx.arc(e.x - 4, e.y, e.r, 0, Math.PI * 2);
         ctx.stroke();
+      } else if (e.type === 'watcher') {
+        const wp = (Math.sin(elapsed * 6 + e.id) + 1) * 0.5;
+        ctx.strokeStyle = `rgba(250, 204, 21, ${0.35 + wp * 0.45})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(e.x, e.y - 2, e.r + 5 + wp * 4, 0, Math.PI * 2); ctx.stroke();
+      } else if (e.type === 'runner') {
+        ctx.strokeStyle = 'rgba(251, 113, 133, 0.65)';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(e.x - e.r - 6, e.y); ctx.lineTo(e.x - 2, e.y); ctx.stroke();
+      } else if (e.type === 'hunter') {
+        ctx.strokeStyle = '#f97316';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(e.x, e.y - 2, e.r + 3, 0, Math.PI * 2); ctx.stroke();
+      } else if (e.type === 'mimic') {
+        ctx.strokeStyle = 'rgba(232, 121, 249, 0.55)';
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.arc(e.x, e.y - 2, e.r + 4, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
       }
 
       // Main raised body (shifted slightly up for 2.5D depth)
