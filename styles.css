@@ -1748,6 +1748,40 @@ body.is-touch .gear-strip {
 .diff-badge.HARD { background: rgba(255, 138, 61, 0.22); color: #ff9f43; border: 1px solid rgba(255, 138, 61, 0.55); }
 .diff-badge.EXTREME { background: rgba(255, 46, 99, 0.25); color: #ff475e; border: 1px solid rgba(255, 46, 99, 0.65); }
 
+/* Mobile Safe-Area & Adjustable Touch Layout Presets */
+.touch-controls {
+  padding-left: max(12px, env(safe-area-inset-left));
+  padding-right: max(12px, env(safe-area-inset-right));
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
+}
+
+.touch-controls.layout-compact .stick-base {
+  width: 82px !important;
+  height: 82px !important;
+}
+
+.touch-controls.layout-compact .touch-btn {
+  min-width: 44px;
+  padding: 6px 8px;
+  font-size: 9px;
+}
+
+.touch-controls.layout-lefty {
+  flex-direction: row-reverse;
+}
+
+.hud {
+  padding-left: max(12px, env(safe-area-inset-left));
+  padding-right: max(12px, env(safe-area-inset-right));
+}
+
+@media (max-height: 460px) and (pointer: coarse) {
+  .hud-icon-btn {
+    min-width: 36px;
+    min-height: 36px;
+  }
+}
+
 .boss-intro-banner {
   position: fixed;
   top: 22%;

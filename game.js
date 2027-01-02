@@ -2074,7 +2074,46 @@
       settingsScreen.classList.remove('hidden');
     });
     closeSettingsBtn.addEventListener('click', () => settingsScreen.classList.add('hidden'));
-    // Separate audio bus volume sliders
+    let mobileCfg = { aimSens: 1.0, layout: 'default' };
+  try {
+    const savedMc = JSON.parse(localStorage.getItem('k26_mobile_cfg') || 'null');
+    if (savedMc && typeof savedMc === 'object') {
+      if (typeof savedMc.aimSens === 'number') mobileCfg.aimSens = Math.max(0.5, Math.min(2.0, savedMc.aimSens));
+      if (['default', 'compact', 'lefty'].includes(savedMc.layout)) mobileCfg.layout = savedMc.layout;
+    }
+  } catch {}
+  function applyMobileCfg() {
+    if (!touchControls) return;
+    touchControls.classList.remove('layout-compact', 'layout-lefty');
+    if (mobileCfg.layout === 'compact') touchControls.classList.add('layout-compact');
+    if (mobileCfg.layout === 'lefty') touchControls.classList.add('layout-lefty');
+  }
+  applyMobileCfg();
+
+  const touchBagBtn = document.getElementById('touchBagBtn');
+  if (touchBagBtn && bagBtn) {
+    touchBagBtn.addEventListener('touchstart', (e) => { e.preventDefault(); bagBtn.click(); }, { passive: false });
+    touchBagBtn.addEventListener('click', () => bagBtn.click());
+  }
+  const aimSensSlider = document.getElementById('aimSensSlider');
+  if (aimSensSlider) {
+    aimSensSlider.value = Math.round(mobileCfg.aimSens * 100);
+    aimSensSlider.addEventListener('input', () => {
+      mobileCfg.aimSens = Math.max(0.5, Math.min(2.0, Number(aimSensSlider.value) / 100));
+      try { localStorage.setItem('k26_mobile_cfg', JSON.stringify(mobileCfg)); } catch {}
+    });
+  }
+  const touchLayoutSelect = document.getElementById('touchLayoutSelect');
+  if (touchLayoutSelect) {
+    touchLayoutSelect.value = mobileCfg.layout;
+    touchLayoutSelect.addEventListener('change', () => {
+      mobileCfg.layout = touchLayoutSelect.value;
+      applyMobileCfg();
+      try { localStorage.setItem('k26_mobile_cfg', JSON.stringify(mobileCfg)); } catch {}
+    });
+  }
+
+  // Separate audio bus volume sliders
   [['volMaster', 'master'], ['volMusic', 'music'], ['volSfx', 'sfx'], ['volAmbient', 'ambient']].forEach(([elId, bus]) => {
     const el = document.getElementById(elId);
     if (!el) return;
@@ -4195,7 +4234,10 @@
     mouse.worldY = mouse.y + cam.y;
     if (touchActive) {
       if (aimStick.active && Math.hypot(aimStick.dx, aimStick.dy) > 0.15) {
-        player.angle = aimStick.angle;
+        let diff = aimStick.angle - player.angle;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        player.angle += diff * Math.min(1, 0.24 * (mobileCfg.aimSens || 1));
       } else if (elapsed - aimStick.lastUsed > 0.65 && Math.hypot(ix, iy) > 0.25) {
         const targetAng = Math.atan2(iy, ix);
         let diff = targetAng - player.angle;

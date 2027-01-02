@@ -151,6 +151,7 @@
 
     <div class="touch-right-cluster">
       <div class="touch-actions">
+        <button id="touchBagBtn" type="button" class="touch-btn">BAG</button>
         <button id="touchLightBtn" type="button" class="touch-btn sonar-btn ready">LIGHT</button>
         <button id="touchBeamTypeBtn" type="button" class="touch-btn">TYPE</button>
         <button id="touchInteractBtn" type="button" class="touch-btn interact-btn">DOOR</button>
@@ -242,6 +243,16 @@
           <label style="font-size:10px;color:#9bb0ad;font-weight:800;letter-spacing:0.1em;">MUSIC <input id="volMusic" type="range" min="0" max="100" value="70" style="width:100%;accent-color:#7df5d2;" /></label>
           <label style="font-size:10px;color:#9bb0ad;font-weight:800;letter-spacing:0.1em;">EFFECTS <input id="volSfx" type="range" min="0" max="100" value="85" style="width:100%;accent-color:#7df5d2;" /></label>
           <label style="font-size:10px;color:#9bb0ad;font-weight:800;letter-spacing:0.1em;">AMBIENT <input id="volAmbient" type="range" min="0" max="100" value="75" style="width:100%;accent-color:#7df5d2;" /></label>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:4px 2px;">
+          <label style="font-size:10px;color:#9bb0ad;font-weight:800;letter-spacing:0.1em;">AIM SENS <input id="aimSensSlider" type="range" min="50" max="200" value="100" style="width:100%;accent-color:#7df5d2;" /></label>
+          <label style="font-size:10px;color:#9bb0ad;font-weight:800;letter-spacing:0.1em;">TOUCH LAYOUT
+            <select id="touchLayoutSelect" style="width:100%;margin-top:3px;background:#0e151a;color:#e6f4f1;border:1px solid rgba(125,245,210,0.3);border-radius:6px;padding:4px 6px;font-size:11px;font-weight:700;">
+              <option value="default">DEFAULT</option>
+              <option value="compact">COMPACT</option>
+              <option value="lefty">LEFT-HANDED</option>
+            </select>
+          </label>
         </div>
         <button id="settingsVibeBtn" type="button" class="btn-meta" style="width:100%;">📳 VIBRATION: ON</button>
         <button id="openTutorialBtn" type="button" class="btn-meta" style="width:100%;">❓ HOW TO PLAY (TUTORIAL)</button>

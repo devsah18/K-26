@@ -1,5 +1,5 @@
 // Lightweight Service Worker for K-26 offline PWA support
-const CACHE_NAME = 'k26-pwa-v52';
+const CACHE_NAME = 'k26-pwa-v53';
 const ASSETS = [
   '/',
   '/index.html',
