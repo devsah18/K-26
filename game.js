@@ -2083,7 +2083,27 @@
       settingsScreen.classList.remove('hidden');
     });
     closeSettingsBtn.addEventListener('click', () => settingsScreen.classList.add('hidden'));
-    let mobileCfg = { aimSens: 1.0, layout: 'default' };
+    settingsMuteBtn.addEventListener('click', () => {
+      window.soundEngine.toggleMute();
+      syncMuteUI();
+      settingsMuteBtn.textContent = window.soundEngine.muted ? '🔇 SOUND: OFF' : '🔊 SOUND: ON';
+    });
+    settingsVibeBtn.addEventListener('click', () => {
+      vibeEnabled = !vibeEnabled;
+      if (pauseVibeBtn) pauseVibeBtn.textContent = vibeEnabled ? '📳 VIBE ON' : '📴 VIBE OFF';
+      settingsVibeBtn.textContent = vibeEnabled ? '📳 VIBRATION: ON' : '📴 VIBRATION: OFF';
+      if (vibeEnabled) haptic(35);
+    });
+    settingsSyncBtn.addEventListener('click', () => {
+      settingsScreen.classList.add('hidden');
+      syncCodeDisplay.textContent = meta.getSyncCode();
+      syncStatusText.textContent = '';
+      syncScreen.classList.remove('hidden');
+    });
+  }
+
+  // Mobile controls config & layout presets (outer scope so update/render can read mobileCfg)
+  let mobileCfg = { aimSens: 1.0, layout: 'default' };
   try {
     const savedMc = JSON.parse(localStorage.getItem('k26_mobile_cfg') || 'null');
     if (savedMc && typeof savedMc === 'object') {
@@ -2122,7 +2142,7 @@
     });
   }
 
-  // Graphics quality presets & adaptive performance config
+  // Graphics quality presets & adaptive performance config (outer scope so update/render/pool can read gfx)
   const GFX_PRESETS = {
     low:    { rays: 18, maxParticles: 60,  maxTexts: 16, fogCount: 0, rainCount: 0,  dprCap: 1.0  },
     medium: { rays: 28, maxParticles: 120, maxTexts: 24, fogCount: 3, rainCount: 45, dprCap: 1.25 },
@@ -2178,25 +2198,6 @@
       if (window.soundEngine.setVolume) window.soundEngine.setVolume(bus, Number(el.value) / 100);
     });
   });
-
-  settingsMuteBtn.addEventListener('click', () => {
-      window.soundEngine.toggleMute();
-      syncMuteUI();
-      settingsMuteBtn.textContent = window.soundEngine.muted ? '🔇 SOUND: OFF' : '🔊 SOUND: ON';
-    });
-    settingsVibeBtn.addEventListener('click', () => {
-      vibeEnabled = !vibeEnabled;
-      if (pauseVibeBtn) pauseVibeBtn.textContent = vibeEnabled ? '📳 VIBE ON' : '📴 VIBE OFF';
-      settingsVibeBtn.textContent = vibeEnabled ? '📳 VIBRATION: ON' : '📴 VIBRATION: OFF';
-      if (vibeEnabled) haptic(35);
-    });
-    settingsSyncBtn.addEventListener('click', () => {
-      settingsScreen.classList.add('hidden');
-      syncCodeDisplay.textContent = meta.getSyncCode();
-      syncStatusText.textContent = '';
-      syncScreen.classList.remove('hidden');
-    });
-  }
 
   // Main menu: CREDITS modal
   if (openCreditsBtn) {
