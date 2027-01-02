@@ -912,8 +912,11 @@
   let cctvTimer = 0;
   let thunderFlash = 0;
   let thunderTimer = 18;
-  let atmoEventTimer = 38;
+  let atmoEventTimer = 34;
   let distortionTimer = 0;
+  let lightDipTimer = 0;
+  let psychSilhouette = null;
+  let falseDart = null;
   let fogBanks = Array.from({ length: 5 }, (_, i) => ({
     x: (i / 5) * 1.2,
     y: 0.18 + ((i * 37) % 64) / 100,
@@ -3944,6 +3947,23 @@
     if (globalStrobe > 0) globalStrobe = Math.max(0, globalStrobe - dt * 1.4);
     if (thunderFlash > 0) thunderFlash = Math.max(0, thunderFlash - dt * 2.2);
     if (distortionTimer > 0) distortionTimer = Math.max(0, distortionTimer - dt);
+    if (lightDipTimer > 0) {
+      lightDipTimer = Math.max(0, lightDipTimer - dt);
+      if (lightDipTimer === 0 && player && player.battery > 0) player.lightOn = true;
+    }
+    if (psychSilhouette) {
+      psychSilhouette.life -= dt;
+      // Vanishes if player gets close or looks straight at it
+      const sdx = psychSilhouette.x - player.x;
+      const sdy = psychSilhouette.y - player.y;
+      if (psychSilhouette.life <= 0 || Math.hypot(sdx, sdy) < 135) psychSilhouette = null;
+    }
+    if (falseDart) {
+      falseDart.life -= dt;
+      falseDart.x += falseDart.vx * dt;
+      falseDart.y += falseDart.vy * dt;
+      if (falseDart.life <= 0) falseDart = null;
+    }
 
     // Rain & Thunder weather + random atmospheric dread events
     const hasRain = currentLocation === 'forest' || currentLocation === 'hospital' || currentLocation === 'tunnels';
@@ -3956,14 +3976,13 @@
         cam.shake = Math.max(cam.shake, 3.2);
       }
     }
-    if (!liveTutorial) {
+    if (!liveTutorial && player && !player.hiding) {
       atmoEventTimer -= dt;
       if (atmoEventTimer <= 0) {
-        atmoEventTimer = 38 + Math.random() * 28;
-        distortionTimer = 0.55;
-        if (window.soundEngine.playDistantEvent) window.soundEngine.playDistantEvent();
-        const hints = ['…DID YOU HEAR THAT?', '…POWER DIP DETECTED', '…SOMETHING MOVED', '…114.2 MHz STATIC'];
-        addFloatingText(player.x, player.y - 42, hints[Math.floor(Math.random() * hints.length)], 'rgba(255, 110, 130, 0.85)');
+        // Slightly more frequent when corruption is high or during blackout, never spammy
+        const tensionMult = (isBlackout || player.corruption > 60) ? 0.78 : 1.0;
+        atmoEventTimer = (34 + Math.random() * 28) * tensionMult;
+        triggerPsychEvent();
       }
     }
     if (cctvTimer > 0) cctvTimer = Math.max(0, cctvTimer - dt);
@@ -5253,6 +5272,82 @@
   }
 
   // Rendering
+  function triggerPsychEvent() {
+    // Context-aware: check if real danger is nearby (never damages player directly!)
+    let nearestDist = 9999;
+    let nearestPan = 0;
+    for (const e of enemies) {
+      const d = Math.hypot(e.x - player.x, e.y - player.y);
+      if (d < nearestDist) { nearestDist = d; nearestPan = Math.max(-1, Math.min(1, (e.x - player.x) / 360)); }
+    }
+    if (stalker) {
+      const sd = Math.hypot(stalker.x - player.x, stalker.y - player.y);
+      if (sd < nearestDist) { nearestDist = sd; nearestPan = Math.max(-1, Math.min(1, (stalker.x - player.x) / 360)); }
+    }
+
+    if (nearestDist < 340 && Math.random() < 0.45) {
+      // Danger-indicating warning cue (helps attentive players!)
+      if (window.soundEngine.playMetalImpact) window.soundEngine.playMetalImpact(nearestPan);
+      distortionTimer = 0.35;
+      addFloatingText(player.x, player.y - 42, '…CLOSE. BEHIND THE WALL.', '#ff6b81');
+      return;
+    }
+
+    const roll = Math.random();
+    if (roll < 0.16 && player.lightOn && player.battery > 10) {
+      // 1. Lights suddenly dip off briefly (restores automatically!)
+      player.lightOn = false;
+      lightDipTimer = 0.72;
+      if (window.soundEngine.playClick) window.soundEngine.playClick();
+      addFloatingText(player.x, player.y - 40, '…LIGHT FAILURE', '#9bb0ad');
+    } else if (roll < 0.32) {
+      // 2. Distant shadow silhouette at outer vision edge
+      const ang = player.angle + Math.PI + (Math.random() - 0.5) * 1.4;
+      psychSilhouette = {
+        x: player.x + Math.cos(ang) * 260,
+        y: player.y + Math.sin(ang) * 260,
+        life: 1.9,
+      };
+      if (window.soundEngine.playDistantEvent) window.soundEngine.playDistantEvent();
+    } else if (roll < 0.48) {
+      // 3. Unexplained footsteps panning behind you
+      const pan = (Math.random() - 0.5) * 1.6;
+      if (window.soundEngine.playFootstep) window.soundEngine.playFootstep(pan, 0.72);
+      setTimeout(() => { if (window.soundEngine.playFootstep) window.soundEngine.playFootstep(pan * 0.7, 0.55); }, 320);
+      addFloatingText(player.x, player.y - 40, '…FOOTSTEPS?', '#9bb0ad');
+    } else if (roll < 0.62) {
+      // 4. Nearby crate/prop subtly shifts
+      const target = breakables.find((b) => !b.broken && Math.hypot(b.x - player.x, b.y - player.y) < 380);
+      if (target) {
+        target.hitFlash = 0.2;
+        target.x += (Math.random() - 0.5) * 10;
+        target.y += (Math.random() - 0.5) * 10;
+        if (window.soundEngine.playDoor) window.soundEngine.playDoor();
+        addFloatingText(target.x, target.y - 18, '…IT MOVED', '#f7c86a');
+      }
+    } else if (roll < 0.76) {
+      // 5. Brief radio interference
+      distortionTimer = 0.65;
+      if (window.soundEngine.playAudioTape) window.soundEngine.playAudioTape();
+      addFloatingText(player.x, player.y - 42, '…114.2 MHz INTERFERENCE', '#38bdf8');
+    } else if (roll < 0.88) {
+      // 6. Strange whisper voice
+      if (window.soundEngine.playWhisper) window.soundEngine.playWhisper((Math.random() - 0.5) * 1.6);
+      const lines = ['…turn around', '…not alone', '…keep it shut', '…subject k-26'];
+      addFloatingText(player.x, player.y - 42, lines[Math.floor(Math.random() * lines.length)], 'rgba(226, 232, 240, 0.82)');
+    } else {
+      // 7. False visual shadow dart across peripheral vision
+      const fromLeft = Math.random() < 0.5;
+      falseDart = {
+        x: fromLeft ? -40 : width + 40,
+        y: height * (0.25 + Math.random() * 0.5),
+        vx: fromLeft ? 1500 : -1500,
+        vy: (Math.random() - 0.5) * 160,
+        life: 0.42,
+      };
+    }
+  }
+
   function render() {
     const effShake = shakeEnabled ? cam.shake : 0;
     const breathX = Math.sin(elapsed * 0.72) * 1.4;
@@ -6280,7 +6375,30 @@
       }
     }
 
+    // 4. False peripheral shadow dart (psychological horror illusion)
+    if (falseDart) {
+      ctx.fillStyle = `rgba(5, 8, 12, ${Math.min(0.65, falseDart.life * 1.6)})`;
+      ctx.beginPath();
+      ctx.ellipse(falseDart.x, falseDart.y, 44, 72, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     ctx.restore();
+
+    // Distant silhouette entity in world-space (vanishes on approach)
+    if (psychSilhouette) {
+      ctx.save();
+      ctx.translate(ox, oy);
+      ctx.globalAlpha = Math.min(0.55, psychSilhouette.life * 0.4);
+      ctx.fillStyle = '#030508';
+      ctx.beginPath();
+      ctx.ellipse(psychSilhouette.x, psychSilhouette.y, 14, 30, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+      ctx.fillRect(psychSilhouette.x - 5, psychSilhouette.y - 16, 3, 2);
+      ctx.fillRect(psychSilhouette.x + 2, psychSilhouette.y - 16, 3, 2);
+      ctx.restore();
+    }
 
     if (cctvTimer > 0) {
       ctx.save();
