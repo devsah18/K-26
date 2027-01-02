@@ -483,6 +483,14 @@
         </table>
       </div>
       <div id="boardWrap" class="history-wrap hidden">
+        <div id="boardCatTabs" class="rarity-tabs" style="padding:8px 8px 4px;">
+          <button type="button" class="rarity-tab active" data-bcat="time">TIME</button>
+          <button type="button" class="rarity-tab" data-bcat="kills">KILLS</button>
+          <button type="button" class="rarity-tab" data-bcat="weekly">WEEKLY</button>
+          <button type="button" class="rarity-tab" data-bcat="bosses">BOSSES</button>
+          <button type="button" class="rarity-tab" data-bcat="level">LEVEL</button>
+        </div>
+        <div id="boardMyRank" style="font-size:11px;font-weight:800;letter-spacing:0.12em;color:#7df5d2;padding:4px 10px 6px;text-align:center;">YOUR RANK: —</div>
         <table class="history-table">
           <thead>
             <tr>
@@ -496,6 +504,11 @@
           </thead>
           <tbody id="boardBody"></tbody>
         </table>
+        <div style="display:flex;align-items:center;justify-content:center;gap:10px;padding:8px;">
+          <button id="boardPrevBtn" type="button" class="btn-meta" style="padding:4px 12px;font-size:10px;">← PREV</button>
+          <span id="boardPageText" style="font-size:10px;font-weight:800;color:#9bb0ad;letter-spacing:0.12em;">PAGE 1 / 1</span>
+          <button id="boardNextBtn" type="button" class="btn-meta" style="padding:4px 12px;font-size:10px;">NEXT →</button>
+        </div>
       </div>
       <div id="loreWrap" class="history-wrap hidden" style="padding:10px;"></div>
     </div>

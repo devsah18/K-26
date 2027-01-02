@@ -2517,26 +2517,63 @@
     });
   }
 
-  async function renderLeaderboard() {
-    boardBody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#7df5d2;padding:18px;">Loading live global rankings...</td></tr>';
-    const globalRows = await meta.fetchGlobalLeaderboard();
-    const isGlobal = globalRows !== null;
-    const rows = isGlobal ? globalRows : meta.getLeaderboard();
+  let activeBoardCat = 'time';
+  let boardPage = 1;
+  let cachedBoardRows = [];
+  const BOARD_PAGE_SIZE = 10;
+  const boardCatTabs = document.getElementById('boardCatTabs');
+  const boardMyRank = document.getElementById('boardMyRank');
+  const boardPrevBtn = document.getElementById('boardPrevBtn');
+  const boardNextBtn = document.getElementById('boardNextBtn');
+  const boardPageText = document.getElementById('boardPageText');
 
+  if (boardCatTabs) {
+    boardCatTabs.querySelectorAll('[data-bcat]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeBoardCat = btn.dataset.bcat || 'time';
+        boardPage = 1;
+        boardCatTabs.querySelectorAll('[data-bcat]').forEach((b) => b.classList.toggle('active', b === btn));
+        renderLeaderboard();
+      });
+    });
+  }
+  if (boardPrevBtn) boardPrevBtn.addEventListener('click', () => { if (boardPage > 1) { boardPage--; drawBoardPage(); } });
+  if (boardNextBtn) boardNextBtn.addEventListener('click', () => {
+    const totalPages = Math.max(1, Math.ceil(cachedBoardRows.length / BOARD_PAGE_SIZE));
+    if (boardPage < totalPages) { boardPage++; drawBoardPage(); }
+  });
+
+  function drawBoardPage() {
     boardBody.innerHTML = '';
-    if (!rows.length) {
-      boardBody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:#7c918e;padding:18px;">${isGlobal ? 'Global leaderboard is open! Finish a shift to claim #1 worldwide.' : 'Offline — complete a shift to save locally.'}</td></tr>`;
+    const totalPages = Math.max(1, Math.ceil(cachedBoardRows.length / BOARD_PAGE_SIZE));
+    if (boardPage > totalPages) boardPage = totalPages;
+    if (boardPageText) boardPageText.textContent = `PAGE ${boardPage} / ${totalPages}`;
+    if (boardPrevBtn) boardPrevBtn.disabled = boardPage <= 1;
+    if (boardNextBtn) boardNextBtn.disabled = boardPage >= totalPages;
+
+    const myIdx = cachedBoardRows.findIndex((r) => r.isMe);
+    if (boardMyRank) {
+      boardMyRank.textContent = myIdx >= 0
+        ? `YOUR RANK (${activeBoardCat.toUpperCase()}): #${myIdx + 1} OF ${cachedBoardRows.length}`
+        : `YOUR RANK (${activeBoardCat.toUpperCase()}): UNRANKED`;
+    }
+
+    if (!cachedBoardRows.length) {
+      boardBody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#7c918e;padding:18px;">No records in this category yet. Finish a shift to rank!</td></tr>';
       return;
     }
-    rows.forEach((r, idx) => {
+
+    const start = (boardPage - 1) * BOARD_PAGE_SIZE;
+    cachedBoardRows.slice(start, start + BOARD_PAGE_SIZE).forEach((r, i) => {
+      const rank = start + i + 1;
       const tr = document.createElement('tr');
       if (r.isMe) tr.className = 'me-row';
       const cells = [
-        `#${idx + 1}`,
+        `#${rank}`,
         String(r.name || 'UNKNOWN'),
         String(r.skin || 'Night Guard'),
         String(r.mode || 'STANDARD'),
-        formatClock(Number(r.time) || 0),
+        activeBoardCat === 'level' ? `LV ${r.level || 1}` : activeBoardCat === 'bosses' ? `${r.bosses || 0} BOSS` : formatClock(Number(r.time) || 0),
         String(Math.max(0, Math.floor(Number(r.kills) || 0))),
       ];
       cells.forEach((val) => {
@@ -2546,6 +2583,28 @@
       });
       boardBody.appendChild(tr);
     });
+  }
+
+  async function renderLeaderboard() {
+    boardBody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#7df5d2;padding:18px;">Loading live global rankings...</td></tr>';
+    if (activeBoardCat === 'bosses' || activeBoardCat === 'level') {
+      const p = meta.getProfile();
+      cachedBoardRows = [{
+        name: p.name,
+        skin: meta.getSkin().name,
+        mode: activeBoardCat === 'bosses' ? 'BOSSES' : `ACCT XP`,
+        time: p.stats.bestTime || 0,
+        kills: p.stats.totalKills || 0,
+        bosses: p.stats.bossesKilled || 0,
+        level: p.level || 1,
+        isMe: true,
+      }];
+      drawBoardPage();
+      return;
+    }
+    const globalRows = await meta.fetchGlobalLeaderboard(activeBoardCat);
+    cachedBoardRows = globalRows !== null ? globalRows : meta.getLeaderboard();
+    drawBoardPage();
   }
 
   openMissionsBtn.addEventListener('click', () => {

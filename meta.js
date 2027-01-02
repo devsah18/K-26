@@ -115,8 +115,13 @@
     { id: 'lore_3',       name: 'Archivist',          desc: 'Find 3 Sector 09 Lore Notes',           credits: 45,  xp: 85,  check: (p) => (p.lore || []).length >= 3 },
     { id: 'lore_10',      name: 'Truth Seeker',       desc: 'Collect all 10 Lore Notes',             credits: 180, xp: 320, check: (p) => (p.lore || []).length >= 10 },
     { id: 'acct_5',       name: 'Uncommon Clearance', desc: 'Reach Account LV 5',                    credits: 35,  xp: 60,  check: (p) => p.level >= 5 },
-    { id: 'acct_10',      name: 'Rare Clearance',     desc: 'Reach Account LV 10',                   credits: 75,  xp: 120, check: (p) => p.level >= 10 },
-    { id: 'lab_3',        name: 'Field Upgraded',     desc: 'Buy 3 Tech Lab perk levels',            credits: 50,  xp: 90,  check: (p) => Object.values(p.lab || {}).reduce((a, b) => a + b, 0) >= 3 },
+    { id: 'acct_10',          name: 'Rare Clearance',       desc: 'Reach Account LV 10',                   credits: 75,  xp: 120, check: (p) => p.level >= 10 },
+    { id: 'lab_3',            name: 'Field Upgraded',       desc: 'Buy 3 Tech Lab perk levels',            credits: 50,  xp: 90,  check: (p) => Object.values(p.lab || {}).reduce((a, b) => a + b, 0) >= 3 },
+    { id: 'first_escape',     name: 'First Escape',         desc: 'Extract or survive to Dawn once',       credits: 90,  xp: 170, check: (p) => (p.stats.victories || 0) >= 1 },
+    { id: 'monster_survivor', name: 'Monster Survivor',     desc: 'Eliminate 500 horrors total',           credits: 130, xp: 240, check: (p) => (p.stats.totalKills || 0) >= 500 },
+    { id: 'secret_finder',    name: 'Secret Finder',        desc: 'Claim a classified Secret Mission',     credits: 120, xp: 210, check: (p) => p.missionBoard && p.missionBoard.claimed && (p.missionBoard.claimed.sc_1 || p.missionBoard.claimed.sc_2 || p.missionBoard.claimed.sc_3) },
+    { id: 'master_explorer',  name: 'Master Explorer',      desc: 'Discover 6 Sector 09 Lore Notes',       credits: 110, xp: 200, check: (p) => (p.lore || []).length >= 6 },
+    { id: 'nights_100',       name: '100 Nights Survived',  desc: 'Complete 100 total shifts in K-26',     credits: 500, xp: 900, check: (p) => (p.stats.runs || 0) >= 100 },
   ];
 
   function todayStr() {
@@ -782,6 +787,12 @@
   }
 
   async function submitGlobalScore({ name, skin, mode, time, kills, corruption, victory }) {
+    // Sanity bounds matching server-side CHECK constraints to reject manipulated payloads
+    const safeTime = Math.max(0, Math.min(7200, Math.floor(Number(time) || 0)));
+    const maxPlausibleKills = safeTime * 5 + 30;
+    const safeKills = Math.max(0, Math.min(maxPlausibleKills, Math.floor(Number(kills) || 0)));
+    const safeCorr = Math.max(0, Math.min(100, Math.round(Number(corruption) || 0)));
+    if (safeTime < 3 && safeKills === 0) return;
     try {
       await fetch(`${SUPABASE_URL}/rest/v1/k26_leaderboard`, {
         method: 'POST',
@@ -792,12 +803,12 @@
           Prefer: 'return=minimal',
         },
         body: JSON.stringify({
-          callsign: (name || 'GUARD-09').slice(0, 16),
-          skin,
-          mode,
-          time_sec: Math.max(0, Math.floor(time)),
-          kills: Math.max(0, Math.floor(kills)),
-          corruption: Math.max(0, Math.min(100, Math.round(corruption))),
+          callsign: String(name || 'GUARD-09').replace(/[^a-zA-Z0-9 _-]/g, '').slice(0, 16) || 'GUARD-09',
+          skin: String(skin || 'Night Guard').slice(0, 32),
+          mode: String(mode || 'STANDARD').slice(0, 32),
+          time_sec: safeTime,
+          kills: safeKills,
+          corruption: safeCorr,
           victory: !!victory,
         }),
       });
@@ -806,10 +817,13 @@
     }
   }
 
-  async function fetchGlobalLeaderboard() {
+  async function fetchGlobalLeaderboard(category = 'time') {
     try {
+      const orderParam = category === 'kills'
+        ? 'kills.desc,time_sec.desc'
+        : 'time_sec.desc,kills.desc';
       const res = await fetch(
-        `${SUPABASE_URL}/rest/v1/k26_leaderboard?select=callsign,skin,mode,time_sec,kills,corruption,victory&order=time_sec.desc,kills.desc&limit=50`,
+        `${SUPABASE_URL}/rest/v1/k26_leaderboard?select=callsign,skin,mode,time_sec,kills,corruption,victory,created_at&order=${orderParam}&limit=100`,
         {
           headers: {
             apikey: SUPABASE_KEY,
@@ -819,17 +833,20 @@
       );
       if (!res.ok) return null;
       const rows = await res.json();
-      return Array.isArray(rows)
-        ? rows.map((r) => ({
-            name: r.callsign,
-            skin: r.skin,
-            mode: r.mode,
-            time: r.time_sec,
-            kills: r.kills,
-            victory: r.victory,
-            isMe: r.callsign === profile.name,
-          }))
-        : null;
+      if (!Array.isArray(rows)) return null;
+      const weekAgo = Date.now() - 7 * 86400000;
+      const filtered = category === 'weekly'
+        ? rows.filter((r) => !r.created_at || new Date(r.created_at).getTime() >= weekAgo)
+        : rows;
+      return filtered.map((r) => ({
+        name: r.callsign,
+        skin: r.skin,
+        mode: r.mode,
+        time: r.time_sec,
+        kills: r.kills,
+        victory: r.victory,
+        isMe: r.callsign === profile.name,
+      }));
     } catch {
       return null;
     }
