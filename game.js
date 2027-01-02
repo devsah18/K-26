@@ -1614,14 +1614,14 @@
     runBosses = 0;
     runMedkits = 0;
     blackoutCount = 0;
-    nextBossAt = 150;
+    nextBossAt = currentMode === 'BOSS_RUSH' ? 4 : 150;
     rippleTimer = 0;
     spawnTimer = 0.6;
     medkitSpawnTimer = 18;
     healAccum = 0;
     nextBlackoutAt = 55;
-    isBlackout = false;
-    blackoutTimer = 0;
+    isBlackout = currentMode === 'BLACKOUT';
+    blackoutTimer = currentMode === 'BLACKOUT' ? 9999 : 0;
     activeBreakerIdx = -1;
     flickerTimer = 0;
     flickerMult = 1;
@@ -3073,7 +3073,7 @@
 
     // Boss Horror spawn schedule (02:30 normally, rapid back-to-back in BOSS RUSH!)
     if (!liveTutorial && !boss && elapsed >= nextBossAt) {
-      nextBossAt += currentMode === 'BOSS_RUSH' ? 6 : 150;
+      nextBossAt = elapsed + (currentMode === 'BOSS_RUSH' ? 6 : 150);
       spawnBoss();
     }
 
