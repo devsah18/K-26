@@ -2293,6 +2293,56 @@
       achievementsGrid.appendChild(card);
     });
     renderStoryAndTapes();
+    renderExtendedMissions();
+  }
+
+  let activeMissionCat = 'all';
+  const extMissionsList = document.getElementById('extMissionsList');
+  const missionCatTabs = document.getElementById('missionCatTabs');
+  if (missionCatTabs) {
+    missionCatTabs.querySelectorAll('[data-mcat]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeMissionCat = btn.dataset.mcat || 'all';
+        missionCatTabs.querySelectorAll('[data-mcat]').forEach((b) => b.classList.toggle('active', b === btn));
+        renderExtendedMissions();
+      });
+    });
+  }
+
+  function renderExtendedMissions() {
+    if (!extMissionsList || !meta.getExtendedMissions) return;
+    const list = meta.getExtendedMissions(activeMissionCat);
+    extMissionsList.innerHTML = '';
+    list.forEach((m) => {
+      const done = m.progress >= m.target;
+      const pct = Math.min(100, (m.progress / m.target) * 100);
+      const isHidden = m.secret && !done && m.progress === 0;
+      const row = document.createElement('div');
+      row.className = 'mission-row' + (done && !m.claimed ? ' done' : '');
+      row.innerHTML = `
+        <div class="mission-info">
+          <div class="mission-title">${m.title}<span class="diff-badge ${m.diff}">${m.diff}</span> <span style="color:#f7c86a;font-size:11px;">+${m.credits} CR · +${m.xp} XP</span></div>
+          <div class="mission-desc">${isHidden ? 'Redacted directive. Continue exploring Sector 09.' : `${m.desc} — <strong>${m.obj}</strong> (${Math.min(m.target, m.progress)} / ${m.target})`}</div>
+          <div class="mission-prog"><div style="width:${pct}%"></div></div>
+        </div>
+      `;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'skin-action-btn ' + (m.claimed ? 'equipped' : done ? 'buy' : 'locked');
+      btn.style.marginTop = '0';
+      btn.style.minWidth = '86px';
+      btn.textContent = m.claimed ? 'CLAIMED' : done ? 'CLAIM' : m.cat.toUpperCase();
+      btn.disabled = !done || m.claimed;
+      btn.addEventListener('click', () => {
+        const res = meta.claimExtendedMission(m.id);
+        if (!res) return;
+        window.soundEngine.playLevelUp();
+        syncProfileUI();
+        renderExtendedMissions();
+      });
+      row.appendChild(btn);
+      extMissionsList.appendChild(row);
+    });
   }
 
   const STORY_CHAPTERS = [

@@ -262,6 +262,13 @@
         ? parsed.inventory.map((s) => (s && INV_ITEMS[s.id] && s.qty > 0 ? { id: s.id, qty: Math.min(INV_ITEMS[s.id].stack, Math.floor(s.qty)) } : null))
         : defaultInventory(),
       missions: Array.isArray(parsed.missions) ? parsed.missions : [],
+      missionBoard: parsed.missionBoard && typeof parsed.missionBoard === 'object'
+        ? {
+            weekKey: typeof parsed.missionBoard.weekKey === 'string' ? parsed.missionBoard.weekKey : '',
+            progress: parsed.missionBoard.progress && typeof parsed.missionBoard.progress === 'object' ? parsed.missionBoard.progress : {},
+            claimed: parsed.missionBoard.claimed && typeof parsed.missionBoard.claimed === 'object' ? parsed.missionBoard.claimed : {},
+          }
+        : { weekKey: '', progress: {}, claimed: {} },
       achievements: Array.isArray(parsed.achievements) ? parsed.achievements : [],
       lore: Array.isArray(parsed.lore) ? parsed.lore : [],
       lastFreeCapsuleDate: typeof parsed.lastFreeCapsuleDate === 'string' ? parsed.lastFreeCapsuleDate : '',
@@ -475,8 +482,97 @@
     return profile.missions;
   }
 
+  function weekKey() {
+    const d = new Date();
+    const jan1 = new Date(d.getFullYear(), 0, 1);
+    const wk = Math.ceil(((d - jan1) / 86400000 + jan1.getDay() + 1) / 7);
+    return `${d.getFullYear()}-W${String(wk).padStart(2, '0')}`;
+  }
+
+  const EXTENDED_MISSIONS = [
+    // MAIN STORY
+    { id: 'st_1', cat: 'story',    diff: 'EASY',    title: 'First Contact',         desc: 'Enter Ward 09 and answer the 114.2 MHz distress call.',       obj: 'Complete 1 shift',                  stat: 'runs',     target: 1,   credits: 50,  xp: 90 },
+    { id: 'st_2', cat: 'story',    diff: 'EASY',    title: 'Paper Trail',           desc: 'Recover classified field notes scattered across the sector.', obj: 'Collect 2 Lore Notes',              stat: 'lore',     target: 2,   credits: 70,  xp: 120 },
+    { id: 'st_3', cat: 'story',    diff: 'MEDIUM',  title: 'Grid Reboot',           desc: 'Restore blackout power breakers to force the Stalker back.',  obj: 'Restore 3 Breakers total',          stat: 'breakers', target: 3,   credits: 95,  xp: 160 },
+    { id: 'st_4', cat: 'story',    diff: 'HARD',    title: 'The Truth in Tape 06',  desc: 'Uncover who really transmitted the Sector 09 signal.',        obj: 'Collect 6 Lore Notes',              stat: 'lore',     target: 6,   credits: 160, xp: 280 },
+    // SIDE QUESTS
+    { id: 'sq_1', cat: 'side',     diff: 'EASY',    title: 'Field Medic',           desc: 'Scavenge trauma kits to stay standing in the dark.',          obj: 'Collect 4 Medkits total',           stat: 'medkits',  target: 4,   credits: 55,  xp: 95 },
+    { id: 'sq_2', cat: 'side',     diff: 'MEDIUM',  title: 'Sweep the Ward',        desc: 'Thin out the roaming anomalies across any location.',         obj: 'Eliminate 150 horrors',             stat: 'kills',    target: 150, credits: 85,  xp: 140 },
+    { id: 'sq_3', cat: 'side',     diff: 'MEDIUM',  title: 'Veteran Shift',         desc: 'Clock multiple shifts inside Sector 09.',                     obj: 'Complete 5 shifts',                 stat: 'runs',     target: 5,   credits: 100, xp: 170 },
+    // WEEKLY
+    { id: 'wk_1', cat: 'weekly',   diff: 'MEDIUM',  title: 'Weekly Purge',          desc: 'Clear horrors across Sector 09 this week.',                   obj: 'Eliminate 300 horrors',             stat: 'wkKills',  target: 300, credits: 140, xp: 240 },
+    { id: 'wk_2', cat: 'weekly',   diff: 'MEDIUM',  title: 'Weekly Grid Duty',      desc: 'Keep emergency power online during blackouts.',               obj: 'Restore 5 Breakers this week',      stat: 'wkBrk',    target: 5,   credits: 130, xp: 220 },
+    { id: 'wk_3', cat: 'weekly',   diff: 'HARD',    title: 'Weekly Apex Bounty',    desc: 'Bring down Sector 09 boss anomalies.',                        obj: 'Defeat 3 Bosses this week',         stat: 'wkBoss',   target: 3,   credits: 190, xp: 320 },
+    // SURVIVAL CHALLENGES
+    { id: 'sv_1', cat: 'survival', diff: 'MEDIUM',  title: 'Five Minutes Dark',     desc: 'Hold out inside any sector for 5 full minutes.',              obj: 'Survive 05:00 in 1 shift',          stat: 'bestTime', target: 300, credits: 90,  xp: 160 },
+    { id: 'sv_2', cat: 'survival', diff: 'HARD',    title: 'Eight Minutes Deep',    desc: 'Endure escalating phases and relentless blackouts.',          obj: 'Survive 08:00 in 1 shift',          stat: 'bestTime', target: 480, credits: 140, xp: 250 },
+    { id: 'sv_3', cat: 'survival', diff: 'EXTREME', title: 'Dawn Survivor',         desc: 'Outlast a full 10-minute shift to daylight.',                 obj: 'Survive 10:00 in 1 shift',          stat: 'bestTime', target: 600, credits: 220, xp: 380 },
+    // BOSS MISSIONS
+    { id: 'bs_1', cat: 'boss',     diff: 'MEDIUM',  title: 'Breaker of Iron',       desc: 'Defeat your first Boss Horror using its weakness.',           obj: 'Defeat 1 Boss Horror',              stat: 'bosses',   target: 1,   credits: 100, xp: 180 },
+    { id: 'bs_2', cat: 'boss',     diff: 'HARD',    title: 'Triple Threat',         desc: 'Clear multiple boss encounters across Sector 09.',            obj: 'Defeat 3 Boss Horrors total',       stat: 'bosses',   target: 3,   credits: 180, xp: 300 },
+    { id: 'bs_3', cat: 'boss',     diff: 'EXTREME', title: 'Warden Executioner',    desc: 'Prove mastery over every K-26 anomaly boss.',                 obj: 'Defeat 10 Boss Horrors total',      stat: 'bosses',   target: 10,  credits: 320, xp: 520 },
+    // SECRET MISSIONS
+    { id: 'sc_1', cat: 'secret',   diff: 'HARD',    title: '??? [CLASSIFIED]',      desc: 'Hidden directive. Keep digging for Sector 09 truths.',        obj: 'Collect all 10 Lore Notes',         stat: 'lore',     target: 10,  credits: 260, xp: 450, secret: true },
+    { id: 'sc_2', cat: 'secret',   diff: 'EXTREME', title: '??? [BLACKOUT ECHO]',   desc: 'Hidden directive. Survive the dark without panic.',           obj: 'Restore 10 Breakers total',         stat: 'breakers', target: 10,  credits: 240, xp: 400, secret: true },
+    { id: 'sc_3', cat: 'secret',   diff: 'EXTREME', title: '??? [SUBJECT K-26]',    desc: 'Hidden directive. Eliminate the threat relentlessly.',        obj: 'Eliminate 1,000 horrors total',     stat: 'kills',    target: 1000, credits: 350, xp: 600, secret: true },
+  ];
+
+  function ensureMissionBoard() {
+    if (!profile.missionBoard || typeof profile.missionBoard !== 'object') {
+      profile.missionBoard = { weekKey: '', progress: {}, claimed: {} };
+    }
+    const wk = weekKey();
+    if (profile.missionBoard.weekKey !== wk) {
+      profile.missionBoard.weekKey = wk;
+      // Reset weekly counters only, preserving story/side/boss/survival/secret progress
+      EXTENDED_MISSIONS.filter((m) => m.cat === 'weekly').forEach((m) => {
+        profile.missionBoard.progress[m.id] = 0;
+        profile.missionBoard.claimed[m.id] = false;
+      });
+      saveProfile();
+    }
+    return profile.missionBoard;
+  }
+
+  function getExtendedMissionProgress(m) {
+    ensureMissionBoard();
+    const s = profile.stats || {};
+    if (m.stat === 'runs') return Math.min(m.target, s.runs || 0);
+    if (m.stat === 'kills') return Math.min(m.target, s.totalKills || 0);
+    if (m.stat === 'breakers') return Math.min(m.target, s.blackoutsCleared || 0);
+    if (m.stat === 'bosses') return Math.min(m.target, s.bossesKilled || 0);
+    if (m.stat === 'medkits') return Math.min(m.target, s.medkitsCollected || 0);
+    if (m.stat === 'bestTime') return Math.min(m.target, Math.floor(s.bestTime || 0));
+    if (m.stat === 'lore') return Math.min(m.target, (profile.lore || []).length);
+    return Math.min(m.target, profile.missionBoard.progress[m.id] || 0);
+  }
+
+  function getExtendedMissions(cat = 'all') {
+    ensureMissionBoard();
+    return EXTENDED_MISSIONS
+      .filter((m) => cat === 'all' || m.cat === cat)
+      .map((m) => ({
+        ...m,
+        progress: getExtendedMissionProgress(m),
+        claimed: !!profile.missionBoard.claimed[m.id],
+      }));
+  }
+
+  function claimExtendedMission(id) {
+    ensureMissionBoard();
+    const m = EXTENDED_MISSIONS.find((x) => x.id === id);
+    if (!m) return null;
+    if (profile.missionBoard.claimed[id]) return null; // Prevent duplicate claims!
+    const prog = getExtendedMissionProgress(m);
+    if (prog < m.target) return null;
+    profile.missionBoard.claimed[id] = true; // Set BEFORE granting reward (atomic guard)
+    const lvlInfo = addXpAndCredits(m.xp, m.credits);
+    return { mission: m, ...lvlInfo };
+  }
+
   function updateMissionsAndAchievements({ time, kills, blackoutsCleared, bossesKilled, medkitsCollected }) {
     ensureDailyMissions();
+    ensureMissionBoard();
     for (const m of profile.missions) {
       if (m.claimed) continue;
       if (m.stat === 'kills') m.progress = Math.min(m.target, m.progress + kills);
@@ -486,6 +582,10 @@
       else if (m.stat === 'runs') m.progress = Math.min(m.target, m.progress + 1);
       else if (m.stat === 'bestTime') m.progress = Math.min(m.target, Math.max(m.progress, Math.floor(time)));
     }
+    // Update weekly mission counters
+    profile.missionBoard.progress.wk_1 = Math.min(300, (profile.missionBoard.progress.wk_1 || 0) + kills);
+    profile.missionBoard.progress.wk_2 = Math.min(5, (profile.missionBoard.progress.wk_2 || 0) + blackoutsCleared);
+    profile.missionBoard.progress.wk_3 = Math.min(3, (profile.missionBoard.progress.wk_3 || 0) + bossesKilled);
     const newlyUnlocked = checkAndEmitAchievements();
     saveProfile();
     return newlyUnlocked;
@@ -1141,6 +1241,8 @@
     getLabCost,
     ensureDailyMissions,
     claimMission,
+    getExtendedMissions,
+    claimExtendedMission,
     hasClaimableMissions,
     unlockNextLore,
     hasFreeCapsule,
