@@ -195,7 +195,8 @@
       topWardenBanner.textContent = best > 0 ? `YOUR BEST: ${formatClock(best)} · Offline Ranking` : 'TOP WARDEN: Finish a shift to claim #1!';
     }
   }
-  if (openLevelsBtn) openLevelsBtn.addEventListener('click', loadTopWarden);
+  const _lvBtnWarden = document.getElementById('openLevelsBtn');
+  if (_lvBtnWarden) _lvBtnWarden.addEventListener('click', loadTopWarden);
 
   // Streak Milestone Rewards (3 / 7 / 30 consecutive days!)
   (function checkStreakMilestones() {
