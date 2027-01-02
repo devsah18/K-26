@@ -191,17 +191,24 @@
     </div>
   </div>
 
-  <!-- Levels Mode Modal (10 Progressive Unlockable Levels) -->
+  <!-- Levels Mode Modal (100 Progressive Unlockable Levels + Mode Unlocks) -->
   <div id="levelsScreen" class="overlay hidden">
-    <div class="panel meta-panel" style="max-width:680px;">
+    <div class="panel meta-panel" style="max-width:720px;">
       <div class="meta-header">
         <div>
-          <div class="badge" style="margin-bottom:4px;">CLEAR TO UNLOCK NEXT</div>
-          <h2 class="modal-title" style="margin-bottom:0;">LEVELS MODE</h2>
+          <div class="badge" style="margin-bottom:4px;">CLEAR LEVELS TO UNLOCK MODES</div>
+          <h2 class="modal-title" style="margin-bottom:0;">100-LEVEL CAMPAIGN</h2>
         </div>
         <button id="closeLevelsBtn" type="button" class="btn-close">✕</button>
       </div>
-      <div id="levelsProgressText" style="font-size:11px;font-weight:800;letter-spacing:0.14em;color:#ff6b81;margin:8px 0 10px;">UNLOCKED: 1 / 10</div>
+      <div style="font-size:10px;font-weight:800;letter-spacing:0.1em;color:#f7c86a;margin:6px 0 6px;">MODE UNLOCKS: LVL 10 HARDCORE · LVL 25 ENDLESS · LVL 50 BOSS RUSH · LVL 75 BLACKOUT</div>
+      <div id="levelsProgressText" style="font-size:11px;font-weight:800;letter-spacing:0.14em;color:#ff6b81;margin:0 0 8px;">UNLOCKED: 1 / 100</div>
+      <div id="levelZoneTabs" class="rarity-tabs" style="margin-bottom:8px;">
+        <button type="button" class="rarity-tab active" data-zone="0">LVL 1–25</button>
+        <button type="button" class="rarity-tab" data-zone="1">LVL 26–50</button>
+        <button type="button" class="rarity-tab" data-zone="2">LVL 51–75</button>
+        <button type="button" class="rarity-tab" data-zone="3">LVL 76–100</button>
+      </div>
       <div id="levelsGrid" class="levels-grid"></div>
     </div>
   </div>

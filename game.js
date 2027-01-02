@@ -249,20 +249,57 @@
   const levelsGrid = document.getElementById('levelsGrid');
   const levelsProgressText = document.getElementById('levelsProgressText');
 
-  const LEVELS = [
-    { id: 1,  title: 'INTAKE WARD',       kills: 15,  bosses: 0, time: 0,   rewardCr: 40,  obj: 'Kill 15 Horrors' },
-    { id: 2,  title: 'FLOODED HALL',      kills: 30,  bosses: 0, time: 0,   rewardCr: 55,  obj: 'Kill 30 Horrors' },
-    { id: 3,  title: 'BREAKER CRISIS',    kills: 45,  bosses: 0, time: 90,  rewardCr: 70,  obj: 'Kill 45 Horrors & Survive 01:30' },
-    { id: 4,  title: 'SHADOW CORRIDOR',   kills: 65,  bosses: 0, time: 0,   rewardCr: 85,  obj: 'Kill 65 Horrors' },
-    { id: 5,  title: 'BOILER SECTOR',     kills: 0,   bosses: 1, time: 0,   rewardCr: 120, obj: 'Defeat 1 Boss Horror' },
-    { id: 6,  title: 'QUARANTINE BREACH', kills: 90,  bosses: 0, time: 0,   rewardCr: 110, obj: 'Kill 90 Horrors' },
-    { id: 7,  title: 'COLD STORAGE',      kills: 120, bosses: 0, time: 180, rewardCr: 135, obj: 'Kill 120 Horrors & Survive 03:00' },
-    { id: 8,  title: 'DEEP WARD',         kills: 0,   bosses: 2, time: 0,   rewardCr: 170, obj: 'Defeat 2 Boss Horrors' },
-    { id: 9,  title: 'RED PROTOCOL',      kills: 160, bosses: 0, time: 0,   rewardCr: 190, obj: 'Kill 160 Horrors' },
-    { id: 10, title: 'SECTOR ZERO',       kills: 0,   bosses: 3, time: 300, rewardCr: 300, obj: 'Defeat 3 Bosses & Survive 05:00' },
+  const MODE_UNLOCK_LEVEL = {
+    STANDARD: 1,
+    HARDCORE: 10,
+    ENDLESS: 25,
+    BOSS_RUSH: 50,
+    BLACKOUT: 75,
+  };
+  const MODE_BASE_LABELS = {
+    STANDARD: 'STANDARD',
+    HARDCORE: 'HARDCORE · 1.5×',
+    ENDLESS: 'ENDLESS · 1.2×',
+    BOSS_RUSH: 'BOSS RUSH · 1.6×',
+    BLACKOUT: 'BLACKOUT · 2.0×',
+  };
+
+  const SECTOR_NAMES = [
+    'INTAKE WARD', 'FLOODED HALL', 'BREAKER CRISIS', 'SHADOW CORRIDOR', 'BOILER SECTOR',
+    'QUARANTINE', 'COLD STORAGE', 'DEEP WARD', 'RED PROTOCOL', 'SECTOR ZERO',
   ];
 
+  const LEVELS = Array.from({ length: 100 }, (_, idx) => {
+    const id = idx + 1;
+    const isBossLvl = id % 5 === 0;
+    const kills = isBossLvl ? 0 : 12 + id * 3 + Math.floor(id / 10) * 10;
+    const bosses = isBossLvl ? Math.min(6, Math.max(1, Math.floor(id / 15) + 1)) : 0;
+    const time = (id % 3 === 0 || id === 100) ? Math.min(540, 45 + id * 4) : 0;
+    const rewardCr = id === 100 ? 1000 : 30 + id * 3 + (isBossLvl ? 40 : 0);
+    const unlockTag = id === 10 ? 'UNLOCKS HARDCORE MODE'
+      : id === 25 ? 'UNLOCKS ENDLESS MODE'
+        : id === 50 ? 'UNLOCKS BOSS RUSH MODE'
+          : id === 75 ? 'UNLOCKS BLACKOUT MODE'
+            : id === 100 ? 'FINAL SECTOR ZERO CROWN'
+              : '';
+    const objParts = [];
+    if (bosses > 0) objParts.push(`Defeat ${bosses} Boss${bosses > 1 ? 'es' : ''}`);
+    if (kills > 0) objParts.push(`Kill ${kills} Horrors`);
+    if (time > 0) objParts.push(`Survive ${String(Math.floor(time / 60)).padStart(2, '0')}:${String(time % 60).padStart(2, '0')}`);
+    return {
+      id,
+      title: `${SECTOR_NAMES[idx % SECTOR_NAMES.length]} ${Math.floor(idx / 10) + 1}`,
+      kills,
+      bosses,
+      time,
+      rewardCr,
+      unlockTag,
+      obj: objParts.join(' & '),
+    };
+  });
+
   let activeLevelObj = null;
+  let activeLevelZone = 0;
   let levelState = { unlocked: 1, cleared: [] };
   try {
     const savedLv = JSON.parse(localStorage.getItem('k26_levels_v1') || 'null');
@@ -271,15 +308,43 @@
       levelState.cleared = Array.isArray(savedLv.cleared) ? savedLv.cleared : [];
     }
   } catch {}
+  function isModeUnlocked(mode) {
+    const req = MODE_UNLOCK_LEVEL[mode] || 1;
+    if (req <= 1) return true;
+    return levelState.cleared.includes(req) || levelState.unlocked > req;
+  }
+  function syncModeLockPills() {
+    modePills.forEach((p) => {
+      const m = p.dataset.mode || 'STANDARD';
+      const ok = isModeUnlocked(m);
+      const req = MODE_UNLOCK_LEVEL[m] || 1;
+      p.textContent = ok ? (MODE_BASE_LABELS[m] || m) : `🔒 ${m.replace('_', ' ')} (LVL ${req})`;
+      p.classList.toggle('locked', !ok);
+      p.style.opacity = ok ? '1' : '0.52';
+    });
+  }
   function saveLevelState() {
     try { localStorage.setItem('k26_levels_v1', JSON.stringify(levelState)); } catch {}
+    syncModeLockPills();
+  }
+
+  const levelZoneTabs = document.getElementById('levelZoneTabs');
+  if (levelZoneTabs) {
+    levelZoneTabs.querySelectorAll('[data-zone]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeLevelZone = Number(btn.dataset.zone) || 0;
+        levelZoneTabs.querySelectorAll('[data-zone]').forEach((b) => b.classList.toggle('active', b === btn));
+        renderLevelsGrid();
+      });
+    });
   }
 
   function renderLevelsGrid() {
     if (!levelsGrid) return;
     if (levelsProgressText) levelsProgressText.textContent = `UNLOCKED: ${levelState.unlocked} / ${LEVELS.length} · CLEARED: ${levelState.cleared.length} / ${LEVELS.length}`;
     levelsGrid.innerHTML = '';
-    LEVELS.forEach((lv) => {
+    const startIdx = activeLevelZone * 25;
+    LEVELS.slice(startIdx, startIdx + 25).forEach((lv) => {
       const isUnlocked = lv.id <= levelState.unlocked;
       const isCleared = levelState.cleared.includes(lv.id);
       const card = document.createElement('div');
@@ -287,9 +352,10 @@
       card.innerHTML = `
         <div class="level-card-top">
           <span>LVL ${lv.id} · ${lv.title}</span>
-          <span>${isCleared ? '✓ CLEARED' : isUnlocked ? 'OPEN' : '🔒'}</span>
+          <span>${isCleared ? '✓' : isUnlocked ? 'OPEN' : '🔒'}</span>
         </div>
         <div class="level-card-obj">${isUnlocked ? lv.obj : `Clear Level ${lv.id - 1} to unlock`}</div>
+        ${lv.unlockTag ? `<div style="font-size:9px;font-weight:900;color:#7df5d2;letter-spacing:0.1em;">★ ${lv.unlockTag}</div>` : ''}
         <div class="level-card-reward">REWARD: +${lv.rewardCr} CR</div>
       `;
       const btn = document.createElement('button');
@@ -311,6 +377,10 @@
   if (openLevelsBtn && levelsScreen && closeLevelsBtn) {
     openLevelsBtn.addEventListener('click', () => {
       window.soundEngine.init();
+      activeLevelZone = Math.min(3, Math.floor((levelState.unlocked - 1) / 25));
+      if (levelZoneTabs) {
+        levelZoneTabs.querySelectorAll('[data-zone]').forEach((b) => b.classList.toggle('active', Number(b.dataset.zone) === activeLevelZone));
+      }
       renderLevelsGrid();
       levelsScreen.classList.remove('hidden');
     });
@@ -1666,10 +1736,19 @@
     return { hp: 1.0, spd: 1.0, dmg: 1.0, reward: 1.0, spawn: 1.0 };
   }
 
-  // Mode selector pills
+  // Mode selector pills (locked until required level is cleared!)
+  syncModeLockPills();
   modePills.forEach((pill) => {
     pill.addEventListener('click', () => {
-      currentMode = pill.dataset.mode || 'STANDARD';
+      const m = pill.dataset.mode || 'STANDARD';
+      if (!isModeUnlocked(m)) {
+        const req = MODE_UNLOCK_LEVEL[m] || 1;
+        pill.style.outline = '1px solid #ff475e';
+        setTimeout(() => { pill.style.outline = ''; }, 350);
+        if (levelsProgressText) levelsProgressText.textContent = `Clear Level ${req} in LEVELS MODE to unlock ${m.replace('_', ' ')}!`;
+        return;
+      }
+      currentMode = m;
       modePills.forEach((p) => p.classList.toggle('active', p === pill));
       stdDiffRow.classList.toggle('hidden', currentMode !== 'STANDARD');
     });
