@@ -182,6 +182,7 @@
               <button id="openCapsuleBtn" type="button" class="btn-meta">🎲 DROP</button>
               <button id="openRecordsBtn" type="button" class="btn-meta">📒 RECORDS</button>
               <button id="openSyncBtn" type="button" class="btn-meta">☁️ SYNC</button>
+              <button id="openAccountBtn" type="button" class="btn-meta">👤 ACCOUNT</button>
               <button id="openTutorialBtn" type="button" class="btn-meta">❓ GUIDE</button>
             </div>
           </div>
@@ -391,6 +392,30 @@
           <button id="endOpenRecordsBtn" type="button" class="btn-meta">📒 RECORDS</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- Account Management Modal -->
+  <div id="accountScreen" class="overlay hidden">
+    <div class="panel end-panel" style="max-width:440px;text-align:left;">
+      <div class="meta-header">
+        <div>
+          <div class="badge" style="margin-bottom:4px;">PLAYER ACCOUNT</div>
+          <h2 class="modal-title" style="margin-bottom:0;">MANAGE ACCOUNT</h2>
+        </div>
+        <button id="closeAccountBtn" type="button" class="btn-close">✕</button>
+      </div>
+      <div style="background:rgba(12,20,26,0.9);border:1px solid rgba(125,245,210,0.28);padding:12px;margin:14px 0;">
+        <div style="font-size:10px;letter-spacing:0.14em;color:#7c918e;">SIGNED IN AS</div>
+        <div id="accountEmailText" style="font-size:15px;font-weight:800;color:#fff;margin-top:3px;">Guest</div>
+        <div id="accountMetaText" style="font-size:11px;color:#7df5d2;margin-top:3px;">Callsign: GUARD-09 · LV 1</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button id="acctSwitchBtn" type="button" class="btn-primary" style="width:100%;">🔄 SWITCH ACCOUNT / SIGN IN</button>
+        <button id="acctSignOutBtn" type="button" class="btn-meta" style="width:100%;">🚪 SIGN OUT</button>
+        <button id="acctDeleteBtn" type="button" class="btn-ghost" style="width:100%;border-color:rgba(255,71,94,0.5);color:#ff8a9b;">🗑️ DELETE ACCOUNT DATA &amp; RESET</button>
+      </div>
+      <div id="accountStatusText" class="locker-toast"></div>
     </div>
   </div>
 

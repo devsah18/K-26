@@ -160,6 +160,53 @@
   const syncStatusText = document.getElementById('syncStatusText');
   const signOutBtn = document.getElementById('signOutBtn');
 
+  // Account Management Modal UI
+  const openAccountBtn = document.getElementById('openAccountBtn');
+  const accountScreen = document.getElementById('accountScreen');
+  const closeAccountBtn = document.getElementById('closeAccountBtn');
+  const accountEmailText = document.getElementById('accountEmailText');
+  const accountMetaText = document.getElementById('accountMetaText');
+  const acctSwitchBtn = document.getElementById('acctSwitchBtn');
+  const acctSignOutBtn = document.getElementById('acctSignOutBtn');
+  const acctDeleteBtn = document.getElementById('acctDeleteBtn');
+  const accountStatusText = document.getElementById('accountStatusText');
+
+  function renderAccountModal() {
+    const auth = meta.getAuth();
+    const p = meta.getProfile();
+    accountEmailText.textContent = auth ? (auth.mode === 'guest' ? 'Guest Mode (Local)' : auth.email || 'Signed In') : 'Not Signed In';
+    accountMetaText.textContent = `Callsign: ${p.name} · ACCT LV ${p.level} · ${p.credits} CR`;
+    accountStatusText.textContent = '';
+  }
+
+  if (openAccountBtn) {
+    openAccountBtn.addEventListener('click', () => {
+      window.soundEngine.init();
+      renderAccountModal();
+      accountScreen.classList.remove('hidden');
+    });
+    closeAccountBtn.addEventListener('click', () => accountScreen.classList.add('hidden'));
+    acctSwitchBtn.addEventListener('click', () => {
+      accountScreen.classList.add('hidden');
+      authStatusText.textContent = '';
+      authScreen.classList.remove('hidden');
+    });
+    acctSignOutBtn.addEventListener('click', () => {
+      meta.authSignOut();
+      accountScreen.classList.add('hidden');
+      authStatusText.textContent = 'Signed out.';
+      ensureAuthGate();
+    });
+    acctDeleteBtn.addEventListener('click', () => {
+      if (!confirm('Delete all local K-26 progress (Credits, Skins, Tech Lab, Records) and sign out? This cannot be undone.')) return;
+      meta.resetAllLocalData();
+      syncProfileUI();
+      accountScreen.classList.add('hidden');
+      authStatusText.textContent = 'Local account data deleted.';
+      ensureAuthGate();
+    });
+  }
+
   // Mandatory Sign-In Gate UI
   const authScreen = document.getElementById('authScreen');
   const authEmail = document.getElementById('authEmail');

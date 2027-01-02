@@ -476,6 +476,17 @@
     return { ok: true };
   }
 
+  function resetAllLocalData() {
+    saveAuth(null);
+    profile = defaultProfile();
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(AUTH_KEY);
+      localStorage.removeItem('k26_tutorial_seen_v1');
+    } catch {}
+    return profile;
+  }
+
   function authSignOut() {
     saveAuth(null);
   }
@@ -832,6 +843,7 @@
     authMagicLink,
     authGuest,
     authSignOut,
+    resetAllLocalData,
     recordRun,
     drawCharacter,
     drawSkinPreview,
