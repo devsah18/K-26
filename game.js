@@ -487,6 +487,14 @@
 
   const startBtn = document.getElementById('startBtn');
   const restartBtn = document.getElementById('restartBtn');
+  const modeSelectScreen = document.getElementById('modeSelectScreen');
+  const closeModeSelectBtn = document.getElementById('closeModeSelectBtn');
+  const confirmStartBtn = document.getElementById('confirmStartBtn');
+  const openAvatarBtn = document.getElementById('openAvatarBtn');
+  const topAvatarCanvas = document.getElementById('topAvatarCanvas');
+  const avatarScreen = document.getElementById('avatarScreen');
+  const closeAvatarBtn = document.getElementById('closeAvatarBtn');
+  const avatarGrid = document.getElementById('avatarGrid');
 
   // Touch control elements
   const touchControls = document.getElementById('touchControls');
@@ -1353,8 +1361,73 @@
     mouse.y = e.clientY;
   });
 
-  startBtn.addEventListener('click', startGame);
+  // Main screen START GAME opens the clean Mode & Difficulty selector modal
+  startBtn.addEventListener('click', () => {
+    window.soundEngine.init();
+    modeSelectScreen.classList.remove('hidden');
+  });
+  if (closeModeSelectBtn) {
+    closeModeSelectBtn.addEventListener('click', () => modeSelectScreen.classList.add('hidden'));
+  }
+  if (confirmStartBtn) {
+    confirmStartBtn.addEventListener('click', () => {
+      modeSelectScreen.classList.add('hidden');
+      startGame();
+    });
+  }
   restartBtn.addEventListener('click', startGame);
+
+  function renderTopAvatar() {
+    if (!topAvatarCanvas) return;
+    const avSkin = meta.getAvatarSkin();
+    meta.drawSkinPreview(topAvatarCanvas, avSkin);
+    if (openAvatarBtn) {
+      openAvatarBtn.style.borderColor = meta.RARITIES[avSkin.rarity].color;
+    }
+  }
+
+  function renderAvatarPicker() {
+    const p = meta.getProfile();
+    const activeId = meta.getAvatarSkin().id;
+    avatarGrid.innerHTML = '';
+    meta.SKINS.forEach((skin) => {
+      const owned = p.ownedSkins.includes(skin.id);
+      const equipped = skin.id === activeId;
+      const rColor = meta.RARITIES[skin.rarity].color;
+      const card = document.createElement('div');
+      card.className = 'avatar-card' + (equipped ? ' equipped' : '') + (!owned ? ' locked' : '');
+      card.style.setProperty('--rarity-color', rColor);
+
+      const cv = document.createElement('canvas');
+      cv.width = 96;
+      cv.height = 96;
+      meta.drawSkinPreview(cv, skin);
+
+      const nm = document.createElement('div');
+      nm.className = 'avatar-name';
+      nm.textContent = equipped ? `✓ ${skin.name}` : owned ? skin.name : `🔒 ${skin.name}`;
+
+      card.appendChild(cv);
+      card.appendChild(nm);
+      card.addEventListener('click', () => {
+        if (!owned) return;
+        meta.setAvatar(skin.id);
+        window.soundEngine.playPickup(false);
+        renderTopAvatar();
+        renderAvatarPicker();
+      });
+      avatarGrid.appendChild(card);
+    });
+  }
+
+  if (openAvatarBtn) {
+    openAvatarBtn.addEventListener('click', () => {
+      window.soundEngine.init();
+      renderAvatarPicker();
+      avatarScreen.classList.remove('hidden');
+    });
+    closeAvatarBtn.addEventListener('click', () => avatarScreen.classList.add('hidden'));
+  }
 
   function getModeLabel() {
     if (currentMode === 'STANDARD') return `STD · ${stdDifficulty}`;
@@ -1403,6 +1476,7 @@
     lockerCreditsText.textContent = p.credits;
     labCreditsText.textContent = p.credits;
     recCallsign.textContent = p.name;
+    renderTopAvatar();
     dailyDot.classList.toggle('hidden', !meta.canClaimDaily());
     missionDot.classList.toggle('hidden', !meta.hasClaimableMissions());
   }

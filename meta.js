@@ -132,6 +132,7 @@
       level: 1,
       ownedSkins: ['night_guard'],
       equippedSkin: 'night_guard',
+      equippedAvatar: 'night_guard',
       dailyStreak: 0,
       lastDailyDate: '',
       lab: {},
@@ -245,6 +246,20 @@
     const reward = DAILY_REWARDS[profile.dailyStreak - 1];
     const lvlInfo = addXpAndCredits(reward.xp, reward.credits);
     return { reward, ...lvlInfo };
+  }
+
+  function setAvatar(skinId) {
+    if (!profile.ownedSkins.includes(skinId)) return false;
+    profile.equippedAvatar = skinId;
+    saveProfile();
+    return true;
+  }
+
+  function getAvatarSkin() {
+    const id = profile.equippedAvatar && profile.ownedSkins.includes(profile.equippedAvatar)
+      ? profile.equippedAvatar
+      : profile.equippedSkin;
+    return getSkin(id);
   }
 
   function buyOrEquipSkin(skinId) {
@@ -822,6 +837,8 @@
     getNextDailyIndex,
     claimDaily,
     buyOrEquipSkin,
+    setAvatar,
+    getAvatarSkin,
     buyLabPerk,
     getLabCost,
     ensureDailyMissions,

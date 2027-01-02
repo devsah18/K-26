@@ -121,37 +121,32 @@
   <div id="titleScreen" class="overlay title-horror-menu">
     <div class="horror-menu-backdrop"></div>
 
-    <!-- Minimal top-right profile strip -->
-    <div class="horror-topbar">
-      <input id="callsignInput" class="horror-callsign" type="text" maxlength="16" placeholder="GUARD-09" aria-label="Callsign" />
-      <span class="horror-stat">LV <strong id="acctLevelText">1</strong></span>
-      <div class="bar-wrap xp-wrap horror-xp-bar">
-        <div id="acctXpBar" class="bar-fill acct-xp-fill"></div>
+    <!-- Top-Left Customizable Horror Profile Badge -->
+    <div class="horror-topbar horror-topbar-left">
+      <button id="openAvatarBtn" type="button" class="horror-avatar-btn" title="Change Profile Icon">
+        <canvas id="topAvatarCanvas" width="44" height="44"></canvas>
+      </button>
+      <div class="horror-profile-meta">
+        <div class="horror-profile-line">
+          <input id="callsignInput" class="horror-callsign horror-callsign-left" type="text" maxlength="16" placeholder="GUARD-09" aria-label="Callsign" title="Click to rename" />
+          <span class="horror-stat">LV <strong id="acctLevelText">1</strong></span>
+        </div>
+        <div class="horror-profile-line">
+          <div class="bar-wrap xp-wrap horror-xp-bar">
+            <div id="acctXpBar" class="bar-fill acct-xp-fill"></div>
+          </div>
+          <span id="acctXpText" class="horror-xp-num">0 / 90</span>
+          <span class="horror-credits">● <strong id="creditsText">25</strong> CR</span>
+        </div>
       </div>
-      <span id="acctXpText" class="horror-xp-num">0 / 90</span>
-      <span class="horror-credits">● <strong id="creditsText">25</strong> CR</span>
     </div>
 
     <div class="horror-menu-stage">
-      <!-- Left: Stark Giant K-26 Title -->
+      <!-- Left: Stark Giant K-26 Title (Clean!) -->
       <div class="horror-title-left">
         <div class="horror-eyebrow">SECTOR 09</div>
         <h1 class="horror-logo">K-<span>26</span></h1>
         <div class="horror-tagline">SURVIVE THE DARK</div>
-        <div class="horror-modes">
-          <div class="mode-row">
-            <button type="button" class="mode-pill active" data-mode="STANDARD">STANDARD</button>
-            <button type="button" class="mode-pill" data-mode="HARDCORE">HARDCORE · 1.5×</button>
-            <button type="button" class="mode-pill" data-mode="ENDLESS">ENDLESS · 1.2×</button>
-            <button type="button" class="mode-pill" data-mode="BOSS_RUSH">BOSS RUSH · 1.6×</button>
-            <button type="button" class="mode-pill" data-mode="BLACKOUT">BLACKOUT · 2.0×</button>
-          </div>
-          <div id="stdDiffRow" class="diff-row">
-            <button type="button" class="diff-pill" data-diff="EASY">EASY · 0.8×</button>
-            <button type="button" class="diff-pill active" data-diff="MEDIUM">MEDIUM · 1.0×</button>
-            <button type="button" class="diff-pill" data-diff="HARD">HARD · 1.25×</button>
-          </div>
-        </div>
       </div>
 
       <!-- Right: Clean Vertical Survival-Horror Menu -->
@@ -167,6 +162,47 @@
         <button id="openSyncBtn" type="button" class="horror-nav-item">CLOUD SYNC</button>
         <button id="openAccountBtn" type="button" class="horror-nav-item">ACCOUNT</button>
       </nav>
+    </div>
+  </div>
+
+  <!-- Shift / Mode Select Modal (Opens on START GAME) -->
+  <div id="modeSelectScreen" class="overlay hidden">
+    <div class="panel end-panel" style="max-width:560px;text-align:center;">
+      <div class="meta-header">
+        <div>
+          <div class="badge" style="margin-bottom:4px;">DEPLOYMENT TERMINAL</div>
+          <h2 class="modal-title" style="margin-bottom:0;">SELECT YOUR SHIFT</h2>
+        </div>
+        <button id="closeModeSelectBtn" type="button" class="btn-close">✕</button>
+      </div>
+      <div class="mode-row" style="margin:18px 0 12px;">
+        <button type="button" class="mode-pill active" data-mode="STANDARD">STANDARD</button>
+        <button type="button" class="mode-pill" data-mode="HARDCORE">HARDCORE · 1.5×</button>
+        <button type="button" class="mode-pill" data-mode="ENDLESS">ENDLESS · 1.2×</button>
+        <button type="button" class="mode-pill" data-mode="BOSS_RUSH">BOSS RUSH · 1.6×</button>
+        <button type="button" class="mode-pill" data-mode="BLACKOUT">BLACKOUT · 2.0×</button>
+      </div>
+      <div id="stdDiffRow" class="diff-row" style="margin-bottom:18px;">
+        <button type="button" class="diff-pill" data-diff="EASY">EASY · 0.8×</button>
+        <button type="button" class="diff-pill active" data-diff="MEDIUM">MEDIUM · 1.0×</button>
+        <button type="button" class="diff-pill" data-diff="HARD">HARD · 1.25×</button>
+      </div>
+      <button id="confirmStartBtn" type="button" class="btn-primary" style="width:100%;">CLOCK IN →</button>
+    </div>
+  </div>
+
+  <!-- Profile Icon / Avatar Picker Modal (Unlocked via Skins) -->
+  <div id="avatarScreen" class="overlay hidden">
+    <div class="panel meta-panel" style="max-width:760px;">
+      <div class="meta-header">
+        <div>
+          <div class="badge" style="margin-bottom:4px;">UNLOCKED FROM SKINS</div>
+          <h2 class="modal-title" style="margin-bottom:0;">PROFILE ICONS</h2>
+        </div>
+        <button id="closeAvatarBtn" type="button" class="btn-close">✕</button>
+      </div>
+      <p class="modal-sub" style="margin:10px 0 14px;">Every skin you buy in <strong>LOCKER (30)</strong> unlocks its horror avatar icon here.</p>
+      <div id="avatarGrid" class="avatar-grid"></div>
     </div>
   </div>
 
