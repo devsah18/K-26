@@ -4341,6 +4341,78 @@
     }, 3600);
   };
 
+  // Cinematic Real-Asset Loading Screen (tracks actual image, manifest & font loads)
+  const loadingScreen = document.getElementById('loadingScreen');
+  if (loadingScreen) {
+    const loadingBg = document.getElementById('loadingBg');
+    const loadingBarFill = document.getElementById('loadingBarFill');
+    const loadingPctText = document.getElementById('loadingPctText');
+    const loadingAssetText = document.getElementById('loadingAssetText');
+    const loadingTipText = document.getElementById('loadingTipText');
+
+    const bgs = ['og-banner.jpg', 'feature-graphic.png', 'icon-1024.png'];
+    const tips = [
+      'TIP: Shadow Dashers freeze inside your flashlight beam — keep them pinned!',
+      'TIP: Flip the active Breaker Box during a Blackout to banish the Stalker and heal +15 HP.',
+      'TIP: Halogen Lens LV 4 + Warning Beacon LV 2 evolves into the SOLAR ARRAY super weapon.',
+      'TIP: Arc Taser LV 3 + Active Sonar LV 2 evolves into the STORM COIL chain-lightning rig.',
+      'TIP: Walking through flooded puddles creates sound ripples that alert nearby horrors.',
+      'TIP: Check your Sector Radar before touching a glowing breaker — it could be a Mimic!',
+      'TIP: Use your 6-character Cloud Sync Code to carry skins & Credits between PC and Android.',
+    ];
+    loadingBg.style.backgroundImage = `url('${bgs[Math.floor(Math.random() * bgs.length)]}')`;
+    loadingTipText.textContent = tips[Math.floor(Math.random() * tips.length)];
+
+    const assets = [
+      { kind: 'img', src: 'og-banner.jpg', label: 'FACILITY ART' },
+      { kind: 'img', src: 'feature-graphic.png', label: 'SECTOR VISUALS' },
+      { kind: 'img', src: 'icon-192.png', label: 'SECURITY ICON' },
+      { kind: 'img', src: 'icon-512.png', label: 'ARMORY EMBLEM' },
+      { kind: 'img', src: 'icon-1024.png', label: 'HD LOGO' },
+      { kind: 'fetch', src: 'manifest.json', label: 'SYSTEM MANIFEST' },
+      { kind: 'fonts', src: 'fonts', label: 'TYPOGRAPHY' },
+    ];
+
+    let done = 0;
+    const total = assets.length;
+    const updateProgress = (label) => {
+      const pct = Math.min(100, Math.round((done / total) * 100));
+      loadingBarFill.style.width = `${pct}%`;
+      loadingPctText.textContent = `${pct}%`;
+      loadingAssetText.textContent = done >= total ? 'READY' : `LOADING ${label}...`;
+      if (done >= total) {
+        setTimeout(() => {
+          loadingScreen.classList.add('fade-out');
+          setTimeout(() => loadingScreen.remove(), 680);
+        }, 220);
+      }
+    };
+
+    const markOne = (label) => {
+      done++;
+      updateProgress(label);
+    };
+
+    loadingScreen.addEventListener('pointerdown', () => window.soundEngine.init(), { once: true });
+
+    assets.forEach((a) => {
+      if (a.kind === 'img') {
+        const im = new Image();
+        im.onload = () => markOne(a.label);
+        im.onerror = () => markOne(a.label);
+        im.src = a.src;
+      } else if (a.kind === 'fetch') {
+        fetch(a.src).catch(() => {}).finally(() => markOne(a.label));
+      } else if (a.kind === 'fonts') {
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.catch(() => {}).finally(() => markOne(a.label));
+        } else {
+          markOne(a.label);
+        }
+      }
+    });
+  }
+
   // Splash Intro (MADE BY DEV-26)
   const splashIntro = document.getElementById('splashIntro');
   if (splashIntro) {
