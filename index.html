@@ -54,6 +54,8 @@
   <canvas id="gameCanvas"></canvas>
   <div class="scanlines"></div>
   <div id="corruptionVignette" class="corruption-vignette"></div>
+  <div id="damageFlash" class="damage-flash"></div>
+  <div id="lowHpVignette" class="low-hp-vignette"></div>
 
   <!-- Achievement Unlocked Popup Queue -->
   <div id="achToastStack" class="ach-toast-stack"></div>
@@ -77,6 +79,10 @@
         <div class="bar-wrap hp-wrap">
           <div id="hpBar" class="bar-fill hp-fill"></div>
           <span id="hpText" class="bar-text">100 / 100</span>
+        </div>
+        <div class="bar-wrap stam-wrap" style="margin-top:4px;">
+          <div id="stamBar" class="bar-fill stam-fill"></div>
+          <span id="statusText" class="bar-text stam-text">WALKING</span>
         </div>
         <div class="stat-label" style="margin-top:6px;">ICHOR · LV <span id="levelText">1</span></div>
         <div class="bar-wrap xp-wrap">
@@ -111,7 +117,7 @@
     <div class="hud-bottom">
       <div id="gearStrip" class="gear-strip"></div>
       <div class="controls-hint">
-        <kbd>WASD</kbd> Move &nbsp;·&nbsp; <kbd>MOUSE</kbd> Aim Light &nbsp;·&nbsp; <kbd>SPACE</kbd> Sonar Ping &nbsp;·&nbsp; <kbd>E</kbd> Door / Breaker
+        <kbd>WASD</kbd> Move &nbsp;·&nbsp; <kbd>SHIFT</kbd> Run &nbsp;·&nbsp; <kbd>C</kbd> Crouch &nbsp;·&nbsp; <kbd>MOUSE</kbd> Light &nbsp;·&nbsp; <kbd>SPACE</kbd> Sonar &nbsp;·&nbsp; <kbd>E</kbd> Use
       </div>
     </div>
   </div>
@@ -119,6 +125,10 @@
   <!-- Mobile Touch Controls -->
   <div id="touchControls" class="touch-controls hidden">
     <div id="moveZone" class="stick-zone move-zone">
+      <div class="touch-move-actions">
+        <button id="touchSprintBtn" type="button" class="touch-mini-btn">RUN</button>
+        <button id="touchCrouchBtn" type="button" class="touch-mini-btn">CROUCH</button>
+      </div>
       <div class="stick-base">
         <div id="moveKnob" class="stick-knob"></div>
       </div>
@@ -457,6 +467,19 @@
       <h2 class="modal-title">CHOOSE AN UPGRADE</h2>
       <p class="modal-sub">Security gear keeps you human. <span class="crimson">Mutations</span> accelerate your corruption.</p>
       <div id="upgradeCards" class="cards-row"></div>
+    </div>
+  </div>
+
+  <!-- Emergency Respawn Modal (1x per shift) -->
+  <div id="respawnScreen" class="overlay hidden" style="z-index:35;">
+    <div class="panel end-panel" style="max-width:420px;">
+      <div class="badge" style="color:#ff475e;border-color:rgba(255,71,94,0.5);">CRITICAL FAILURE</div>
+      <h2 class="modal-title" style="color:#ff475e;">DOWNED</h2>
+      <p class="modal-sub">Emergency Defibrillator ready (1× per shift). Revive with <strong>50% HP</strong> and clear nearby horrors.</p>
+      <div class="title-actions">
+        <button id="respawnBtn" type="button" class="btn-primary" style="width:100%;">⚡ RESPAWN (50% HP)</button>
+        <button id="giveUpBtn" type="button" class="btn-ghost" style="width:100%;">END SHIFT</button>
+      </div>
     </div>
   </div>
 

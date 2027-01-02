@@ -10,6 +10,83 @@
   const hud = document.getElementById('hud');
   const hpBar = document.getElementById('hpBar');
   const hpText = document.getElementById('hpText');
+  const stamBar = document.getElementById('stamBar');
+  const statusText = document.getElementById('statusText');
+  const damageFlash = document.getElementById('damageFlash');
+  const lowHpVignette = document.getElementById('lowHpVignette');
+  const respawnScreen = document.getElementById('respawnScreen');
+  const respawnBtn = document.getElementById('respawnBtn');
+  const giveUpBtn = document.getElementById('giveUpBtn');
+  const touchSprintBtn = document.getElementById('touchSprintBtn');
+  const touchCrouchBtn = document.getElementById('touchCrouchBtn');
+
+  let touchSprint = false;
+  let touchCrouch = false;
+  let damageFlashAlpha = 0;
+
+  if (touchSprintBtn) {
+    touchSprintBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      touchSprint = !touchSprint;
+      if (touchSprint) touchCrouch = false;
+      touchSprintBtn.classList.toggle('active', touchSprint);
+      if (touchCrouchBtn) touchCrouchBtn.classList.toggle('active', touchCrouch);
+    });
+  }
+  if (touchCrouchBtn) {
+    touchCrouchBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      touchCrouch = !touchCrouch;
+      if (touchCrouch) touchSprint = false;
+      touchCrouchBtn.classList.toggle('active', touchCrouch);
+      if (touchSprintBtn) touchSprintBtn.classList.toggle('active', touchSprint);
+    });
+  }
+
+  function handlePlayerFatalHit() {
+    if (!player.respawnUsed && !liveTutorial) {
+      player.respawnUsed = true;
+      player.hp = 0;
+      gameState = 'respawn';
+      resetSticks();
+      touchControls.classList.add('hidden');
+      respawnScreen.classList.remove('hidden');
+      return;
+    }
+    endGame(false);
+  }
+
+  if (respawnBtn) {
+    respawnBtn.addEventListener('click', () => {
+      respawnScreen.classList.add('hidden');
+      player.hp = Math.round(player.maxHp * 0.5);
+      player.stamina = player.maxStamina;
+      player.invuln = 2.6;
+      player.hurtSlow = 0;
+      globalStrobe = 0.85;
+      cam.shake = 14;
+      window.soundEngine.playBreakerRestore();
+      // Shockwave pushes nearby enemies away cleanly
+      for (const e of enemies) {
+        const dx = e.x - player.x;
+        const dy = e.y - player.y;
+        const d = Math.hypot(dx, dy) || 1;
+        if (d < 280) {
+          moveWithCollisions(e, (dx / d) * 140, (dy / d) * 140, true);
+          e.stun = Math.max(e.stun, 1.5);
+        }
+      }
+      addFloatingText(player.x, player.y - 34, 'REVIVED · 50% HP!', '#7df5d2');
+      if (touchActive) touchControls.classList.remove('hidden');
+      gameState = 'playing';
+    });
+  }
+  if (giveUpBtn) {
+    giveUpBtn.addEventListener('click', () => {
+      respawnScreen.classList.add('hidden');
+      endGame(false);
+    });
+  }
   const xpBar = document.getElementById('xpBar');
   const levelText = document.getElementById('levelText');
   const clockText = document.getElementById('clockText');
@@ -1067,6 +1144,13 @@
       angle: 0,
       hp: 100 + bonusHp,
       maxHp: 100 + bonusHp,
+      stamina: 100,
+      maxStamina: 100,
+      exhausted: false,
+      crouching: false,
+      sprinting: false,
+      hurtSlow: 0,
+      respawnUsed: false,
       xp: 0,
       xpNext: 22,
       level: 1,
@@ -2695,7 +2779,36 @@
       ix /= len;
       iy /= len;
     }
-    const moveSpd = player.speed * (1 + (player.gear.bloodrush || 0) * 0.18);
+    const isMoving = Math.hypot(ix, iy) > 0.08;
+    const wantCrouch = !!(keys['c'] || keys['control'] || touchCrouch);
+    const wantSprint = !!(keys['shift'] || touchSprint) && !wantCrouch;
+    player.crouching = wantCrouch;
+    if (wantSprint && isMoving && !player.exhausted && player.stamina > 0) {
+      player.sprinting = true;
+      player.stamina = Math.max(0, player.stamina - 28 * dt);
+      if (player.stamina <= 0) {
+        player.exhausted = true;
+        player.sprinting = false;
+      }
+    } else {
+      player.sprinting = false;
+      const regen = player.crouching ? 28 : isMoving ? 14 : 24;
+      player.stamina = Math.min(player.maxStamina, player.stamina + regen * dt);
+      if (player.exhausted && player.stamina >= 28) player.exhausted = false;
+    }
+
+    player.hurtSlow = Math.max(0, (player.hurtSlow || 0) - dt);
+    damageFlashAlpha = Math.max(0, damageFlashAlpha - dt * 2.8);
+    if (damageFlash) damageFlash.style.opacity = damageFlashAlpha.toFixed(2);
+    if (lowHpVignette) {
+      const hpRatio = player.hp / player.maxHp;
+      lowHpVignette.style.opacity = hpRatio <= 0.32 ? String(((0.32 - hpRatio) / 0.32) * 0.85) : '0';
+      if (hpRatio <= 0.28) window.soundEngine.playHeartbeat(0.75);
+    }
+
+    const stanceMult = player.sprinting ? 1.52 : player.crouching ? 0.58 : player.exhausted ? 0.88 : 1.0;
+    const hurtMult = player.hurtSlow > 0 ? 0.68 : 1.0;
+    const moveSpd = player.speed * (1 + (player.gear.bloodrush || 0) * 0.18) * stanceMult * hurtMult;
     moveWithCollisions(player, ix * moveSpd * dt, iy * moveSpd * dt, false);
 
     if (liveTutorial) {
@@ -2709,11 +2822,11 @@
       updateLiveTutBanner();
     }
 
-    // Water puddle splash sound-aggro!
+    // Water puddle splash sound-aggro! (SILENT when crouching!)
     rippleTimer -= dt;
     const ptx = Math.floor(player.x / TILE);
     const pty = Math.floor(player.y / TILE);
-    if ((ix || iy) && currentMap[pty] && currentMap[pty][ptx] === 'W' && rippleTimer <= 0) {
+    if ((ix || iy) && !player.crouching && currentMap[pty] && currentMap[pty][ptx] === 'W' && rippleTimer <= 0) {
       rippleTimer = 0.55;
       window.soundEngine.playSplash();
       noiseRings.push({ x: player.x, y: player.y, r: 8, maxR: 130, life: 0.65 });
@@ -2869,11 +2982,13 @@
       if (bdist < boss.r + player.r && player.invuln <= 0) {
         player.hp -= boss.dmg;
         player.invuln = 0.7;
+        player.hurtSlow = 1.0;
+        damageFlashAlpha = 0.85;
         cam.shake = 12;
         window.soundEngine.playHurt();
         haptic(70);
         addFloatingText(player.x, player.y - 24, `-${boss.dmg}`, '#ff475e');
-        if (player.hp <= 0) { endGame(false); return; }
+        if (player.hp <= 0) { handlePlayerFatalHit(); return; }
       }
       if (boss.hp <= 0) {
         runBosses++;
@@ -3148,12 +3263,14 @@
         if (dist < e.r + player.r && player.invuln <= 0) {
           player.hp -= e.dmg;
           player.invuln = 0.55;
+          player.hurtSlow = 0.9;
+          damageFlashAlpha = 0.72;
           cam.shake = Math.max(cam.shake, 9);
           window.soundEngine.playHurt();
           haptic(55);
           addFloatingText(player.x, player.y - 22, '-' + e.dmg, '#ff475e');
           if (player.hp <= 0) {
-            endGame(false);
+            handlePlayerFatalHit();
             return;
           }
         }
@@ -3195,7 +3312,7 @@
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
       const lit = dist < beamRange && Math.abs(diff) < beamHalfAng && hasLineOfSight(player.x, player.y, stalker.x, stalker.y);
-      const sSpd = stalker.speed * (lit ? 0.55 : 1);
+      const sSpd = stalker.speed * (lit ? 0.55 : player.crouching ? 0.72 : 1);
       moveWithCollisions(stalker, (dx / dist) * sSpd * dt, (dy / dist) * sSpd * dt, false);
 
       // Heartbeat intensity based on proximity
@@ -3205,13 +3322,15 @@
       if (dist < stalker.r + player.r && player.invuln <= 0) {
         player.hp -= 26;
         player.invuln = 0.9;
+        player.hurtSlow = 1.2;
+        damageFlashAlpha = 0.95;
         cam.shake = 16;
         window.soundEngine.playHurt();
         addFloatingText(player.x, player.y - 28, '-26 STALKER', '#ff1e3c');
         // Knock stalker back slightly so player can react
         moveWithCollisions(stalker, -(dx / dist) * 110, -(dy / dist) * 110, false);
         if (player.hp <= 0) {
-          endGame(false);
+          handlePlayerFatalHit();
           return;
         }
       }
@@ -3316,6 +3435,21 @@
   function updateHUD() {
     hpBar.style.width = Math.max(0, (player.hp / player.maxHp) * 100) + '%';
     hpText.textContent = `${Math.max(0, Math.ceil(player.hp))} / ${player.maxHp}`;
+    if (stamBar) stamBar.style.width = Math.max(0, ((player.stamina ?? 100) / (player.maxStamina || 100)) * 100) + '%';
+    if (statusText) {
+      const hpRatio = player.hp / player.maxHp;
+      statusText.textContent = hpRatio <= 0.3
+        ? 'CRITICAL'
+        : player.hurtSlow > 0
+          ? 'INJURED'
+          : player.exhausted
+            ? 'EXHAUSTED'
+            : player.sprinting
+              ? 'SPRINTING'
+              : player.crouching
+                ? 'STEALTH'
+                : 'WALKING';
+    }
     xpBar.style.width = Math.min(100, (player.xp / player.xpNext) * 100) + '%';
     levelText.textContent = player.level;
     clockText.textContent = formatClock(elapsed);

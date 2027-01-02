@@ -2926,3 +2926,70 @@ body.is-touch .gear-strip {
   border-radius: 6px;
   width: 100%;
 }
+
+/* Survival Mechanics: Stamina Bar, Damage Flash, Low-HP Vignette & Mobile Run/Crouch */
+.stam-wrap {
+  height: 11px;
+  border-color: rgba(125, 245, 210, 0.35);
+}
+
+.stam-fill {
+  background: linear-gradient(90deg, #0ea5e9, #7df5d2);
+}
+
+.stam-text {
+  font-size: 8.5px;
+  letter-spacing: 0.14em;
+}
+
+.damage-flash {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  background: radial-gradient(circle at center, rgba(255, 20, 48, 0.18) 0%, rgba(210, 10, 32, 0.65) 100%);
+  opacity: 0;
+  transition: opacity 0.12s ease-out;
+}
+
+.low-hp-vignette {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  background: radial-gradient(circle at center, transparent 38%, rgba(190, 8, 30, 0.68) 100%);
+  opacity: 0;
+  animation: lowHpPulse 1.15s ease-in-out infinite;
+}
+
+@keyframes lowHpPulse {
+  0%, 100% { filter: brightness(0.85); }
+  50% { filter: brightness(1.25); }
+}
+
+.touch-move-actions {
+  position: absolute;
+  top: -38px;
+  left: 0;
+  display: flex;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.touch-mini-btn {
+  padding: 5px 10px;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  border-radius: 999px;
+  color: #dce7e5;
+  background: rgba(10, 18, 22, 0.8);
+  border: 1.5px solid rgba(125, 245, 210, 0.35);
+  cursor: pointer;
+}
+
+.touch-mini-btn.active {
+  color: #031511;
+  background: var(--accent);
+  border-color: var(--accent);
+}
