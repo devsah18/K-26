@@ -392,15 +392,32 @@
     <div class="panel meta-panel">
       <div class="meta-header">
         <div>
-          <div class="badge" style="margin-bottom:4px;">DAILY CONTRACTS &amp; BADGES</div>
-          <h2 class="modal-title" style="margin-bottom:0;">MISSIONS &amp; ACHIEVEMENTS</h2>
+          <div class="badge" style="margin-bottom:4px;">SIGNAL · CHAPTERS · CONTRACTS</div>
+          <h2 class="modal-title" style="margin-bottom:0;">MISSIONS &amp; STORY</h2>
         </div>
         <button id="closeMissionsBtn" type="button" class="btn-close">✕</button>
       </div>
-      <div class="sub-section-title">DAILY SHIFT CONTRACTS</div>
-      <div id="missionsList" class="missions-list"></div>
-      <div class="sub-section-title" style="margin-top:16px;">ACHIEVEMENTS (<span id="achCountText">0 / 12</span>)</div>
-      <div id="achievementsGrid" class="ach-grid"></div>
+      <div class="rarity-tabs" style="margin:10px 0 8px;">
+        <button id="tabContractsBtn" type="button" class="rarity-tab active">CONTRACTS</button>
+        <button id="tabStoryBtn" type="button" class="rarity-tab">STORY</button>
+        <button id="tabTapesBtn" type="button" class="rarity-tab">AUDIO LOGS</button>
+      </div>
+      <div id="contractsSection">
+        <div class="sub-section-title">DAILY SHIFT CONTRACTS</div>
+        <div id="missionsList" class="missions-list"></div>
+        <div class="sub-section-title" style="margin-top:16px;">ACHIEVEMENTS (<span id="achCountText">0 / 12</span>)</div>
+        <div id="achievementsGrid" class="ach-grid"></div>
+      </div>
+      <div id="storySection" class="hidden">
+        <div class="story-signal-box">
+          <div class="story-signal-tag">INCOMING DISTRESS FREQUENCY · 114.2 MHz</div>
+          <div class="story-signal-text">"…Do not open Sector 09. If you are hearing this, the lockbox is failing. Find the tapes before it learns your voice…"</div>
+        </div>
+        <div id="storyChaptersList" class="story-list"></div>
+      </div>
+      <div id="tapesSection" class="hidden">
+        <div id="audioTapesList" class="story-list"></div>
+      </div>
     </div>
   </div>
 

@@ -2292,7 +2292,149 @@
       `;
       achievementsGrid.appendChild(card);
     });
+    renderStoryAndTapes();
   }
+
+  const STORY_CHAPTERS = [
+    {
+      ch: 'CH. 01', loc: 'hospital', title: 'THE DEAD FREQUENCY', char: 'Dr. Helena Voss',
+      main: 'Answer the 114.2 MHz distress signal inside Ward 09.',
+      side: 'Find 1 Lore Note & breach a drywall shortcut.',
+      clue: 'Gurneys point inward—not toward the exit.',
+      twist: false,
+    },
+    {
+      ch: 'CH. 02', loc: 'lab', title: 'SHATTERED GLASS', char: 'Unit-04 ("Echo")',
+      main: 'Restore 2 Power Relays to unlock the Bio-Vault.',
+      side: 'Activate a CCTV Console to track Ward subjects.',
+      clue: 'One cryo pod is labeled with your exact badge prefix.',
+      twist: false,
+    },
+    {
+      ch: 'CH. 03', loc: 'bunker', title: 'SEALED ORDER', char: 'Foreman K. Mercer',
+      main: 'Turn 2 Pressure Valves & find a Keycard.',
+      side: 'Barricade a door ([R]) during a blackout.',
+      clue: 'Blast locks were welded shut from the inside.',
+      twist: false,
+    },
+    {
+      ch: 'CH. 04', loc: 'forest', title: 'OUTPOST ECHO', char: 'The Signal',
+      main: 'Power 2 Signal Pylons to trace the beacon source.',
+      side: 'Collect 2 hidden items from breakable crates.',
+      clue: 'The distress broadcast loops every 10 minutes.',
+      twist: false,
+    },
+    {
+      ch: 'CH. 05', loc: 'tunnels', title: 'BELOW THE DRAIN', char: 'Drowned Matron',
+      main: 'Open 2 Drainage Valves & survive the ambush.',
+      side: 'Hide in a locker while the Stalker hunts.',
+      clue: 'The ichor didn’t leak in—it was pumped down.',
+      twist: false,
+    },
+    {
+      ch: 'CH. 06', loc: 'chamber', title: 'SUBJECT K-26', char: 'UNKNOWN (YOUR VOICE)',
+      main: 'Trigger 2 Containment Pylons & extract alive.',
+      side: 'Defeat the Sector Zero Warden with its weakness.',
+      clue: 'TWIST: The distress voice matches your own recording.',
+      twist: true,
+    },
+  ];
+
+  const AUDIO_TAPES = [
+    { id: 'tape_01', reqLore: 0, title: 'TAPE-01 · 114.2 MHz', who: 'Dr. Voss', text: '"If anyone hears this… keep your light steady. It hates the halogen."' },
+    { id: 'tape_02', reqLore: 1, title: 'TAPE-02 · CRYO LOG', who: 'Unit-04', text: '"We sealed Sector 09 at 02:14. Not to keep them in. To keep the shift going."' },
+    { id: 'tape_03', reqLore: 2, title: 'TAPE-03 · BOILER 4', who: 'Mercer', text: '"My torch ran dry. Don’t trust the bright breaker boxes. Some of them breathe."' },
+    { id: 'tape_04', reqLore: 4, title: 'TAPE-04 · RELAY LOOP', who: 'System', text: '"Warning: broadcast origin is local. Sector 09 has been calling itself for 412 days."' },
+    { id: 'tape_05', reqLore: 6, title: 'TAPE-05 · CCTV #09', who: 'Dr. Voss', text: '"Look at the badge number on the tape. K-26 isn’t the facility. It’s the volunteer."' },
+    { id: 'tape_06', reqLore: 8, title: 'TAPE-06 · FINAL ECHO', who: 'YOU', text: '"If you survive the Chamber, send the signal again. Someone has to keep the lockbox shut."' },
+  ];
+
+  function renderStoryAndTapes() {
+    const storyList = document.getElementById('storyChaptersList');
+    const tapesList = document.getElementById('audioTapesList');
+    const loreCount = ((meta.getProfile().lore) || []).length;
+
+    if (storyList) {
+      storyList.innerHTML = '';
+      STORY_CHAPTERS.forEach((sc) => {
+        const card = document.createElement('div');
+        card.className = 'story-card' + (sc.twist ? ' twist' : '');
+        card.innerHTML = `
+          <div class="story-card-body">
+            <div class="story-card-title">${sc.ch} · ${sc.title}</div>
+            <div class="story-card-meta">LOCATION: ${(LOCATIONS[sc.loc] || LOCATIONS.hospital).short} · CONTACT: ${sc.char}</div>
+            <div class="story-card-desc"><strong>Main:</strong> ${sc.main}<br/><strong>Side:</strong> ${sc.side}<br/><em>Clue: ${sc.clue}</em></div>
+          </div>
+        `;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'skin-action-btn buy';
+        btn.style.marginTop = '0';
+        btn.style.minWidth = '82px';
+        btn.textContent = 'PLAY →';
+        btn.addEventListener('click', () => {
+          currentLocation = sc.loc;
+          if (locationRow) {
+            locationRow.querySelectorAll('.loc-pill').forEach((b) => b.classList.toggle('active', b.dataset.loc === sc.loc));
+          }
+          if (locationDesc && LOCATIONS[sc.loc]) locationDesc.textContent = LOCATIONS[sc.loc].desc;
+          missionsScreen.classList.add('hidden');
+          window.soundEngine.init();
+          startGame();
+        });
+        card.appendChild(btn);
+        storyList.appendChild(card);
+      });
+    }
+
+    if (tapesList) {
+      tapesList.innerHTML = '';
+      AUDIO_TAPES.forEach((tp) => {
+        const unlocked = loreCount >= tp.reqLore;
+        const card = document.createElement('div');
+        card.className = 'story-card' + (tp.id === 'tape_06' ? ' twist' : '');
+        card.innerHTML = `
+          <div class="story-card-body">
+            <div class="story-card-title">${unlocked ? '📼 ' : '🔒 '}${tp.title}</div>
+            <div class="story-card-meta">${unlocked ? `VOICE: ${tp.who}` : `LOCKED · FIND ${tp.reqLore} LORE NOTES`}</div>
+            <div class="story-card-desc">${unlocked ? tp.text : 'Signal encrypted. Explore Sector 09 and recover hidden documents.'}</div>
+          </div>
+        `;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'skin-action-btn ' + (unlocked ? 'buy' : 'locked');
+        btn.style.marginTop = '0';
+        btn.style.minWidth = '74px';
+        btn.textContent = unlocked ? '▶ PLAY' : 'LOCKED';
+        btn.disabled = !unlocked;
+        btn.addEventListener('click', () => {
+          window.soundEngine.init();
+          if (window.soundEngine.playAudioTape) window.soundEngine.playAudioTape();
+        });
+        card.appendChild(btn);
+        tapesList.appendChild(card);
+      });
+    }
+  }
+
+  const tabContractsBtn = document.getElementById('tabContractsBtn');
+  const tabStoryBtn = document.getElementById('tabStoryBtn');
+  const tabTapesBtn = document.getElementById('tabTapesBtn');
+  const contractsSection = document.getElementById('contractsSection');
+  const storySection = document.getElementById('storySection');
+  const tapesSection = document.getElementById('tapesSection');
+  function setMissionTab(tab) {
+    if (tabContractsBtn) tabContractsBtn.classList.toggle('active', tab === 'contracts');
+    if (tabStoryBtn) tabStoryBtn.classList.toggle('active', tab === 'story');
+    if (tabTapesBtn) tabTapesBtn.classList.toggle('active', tab === 'tapes');
+    if (contractsSection) contractsSection.classList.toggle('hidden', tab !== 'contracts');
+    if (storySection) storySection.classList.toggle('hidden', tab !== 'story');
+    if (tapesSection) tapesSection.classList.toggle('hidden', tab !== 'tapes');
+    if (tab !== 'contracts') renderStoryAndTapes();
+  }
+  if (tabContractsBtn) tabContractsBtn.addEventListener('click', () => setMissionTab('contracts'));
+  if (tabStoryBtn) tabStoryBtn.addEventListener('click', () => setMissionTab('story'));
+  if (tabTapesBtn) tabTapesBtn.addEventListener('click', () => setMissionTab('tapes'));
 
   function renderLab() {
     const p = meta.getProfile();
@@ -3520,12 +3662,25 @@
     const sk = meta.getSkin();
     lastShareText = `K-26 Shift Report (${getModeLabel()})\nUnit: ${meta.getProfile().name} | Skin: ${sk.name}\nTime: ${formatClock(elapsed)} | Kills: ${kills} | Corruption: ${Math.round(player.corruption)}%\nResult: ${victory ? 'SURVIVED TO DAWN' : 'LOST IN THE DARK'}\nPlay: https://k-26.onrender.com/`;
 
-    endBadge.textContent = victory ? 'DAWN REACHED · POWER RESTORED' : 'SHIFT TERMINATED';
-    endTitle.textContent = victory
-      ? 'YOU SURVIVED THE WARD'
-      : lastDefeatedBy
+    const loreTotal = (meta.getProfile().lore || []).length;
+    const hasCore = (meta.getProfile().inventory || []).some((s) => s && s.id === 'core');
+    if (victory) {
+      if (currentLocation === 'chamber' || loreTotal >= 6) {
+        endBadge.textContent = 'ENDING C · TRUE SIGNAL: SUBJECT K-26';
+        endTitle.textContent = 'YOU SENT THE DISTRESS SIGNAL';
+      } else if (hasCore) {
+        endBadge.textContent = 'ENDING B · SILENT EXTRACTION';
+        endTitle.textContent = 'RELIC SECURED · LOCKBOX INTACT';
+      } else {
+        endBadge.textContent = 'ENDING A · THE LOCKBOX SEALED';
+        endTitle.textContent = 'YOU SURVIVED THE WARD';
+      }
+    } else {
+      endBadge.textContent = 'SHIFT TERMINATED';
+      endTitle.textContent = lastDefeatedBy
         ? `FALLEN TO ${lastDefeatedBy}`
         : 'LOST IN THE DARK';
+    }
     endTitle.style.color = victory ? '#7df5d2' : '#ff475e';
     endTime.textContent = formatClock(elapsed);
     endKills.textContent = kills;

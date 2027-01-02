@@ -469,6 +469,41 @@ class SoundEngine {
       osc.stop(t + 0.7);
     });
   }
+
+  playAudioTape() {
+    if (!this.initialized || this.muted || !this.noiseBuffer) return;
+    const now = this.ctx.currentTime;
+    // Brief radio static burst
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 1450;
+    bp.Q.value = 2.4;
+    const ng = this.ctx.createGain();
+    ng.gain.setValueAtTime(0.001, now);
+    ng.gain.linearRampToValueAtTime(0.09, now + 0.08);
+    ng.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
+    src.connect(bp);
+    bp.connect(ng);
+    ng.connect(this.master);
+    src.start(now);
+    src.stop(now + 0.9);
+    // Cryptic distress signal Morse-like pulses
+    [0.12, 0.34, 0.56].forEach((off, i) => {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(i === 1 ? 680 : 540, now + off);
+      g.gain.setValueAtTime(0.001, now + off);
+      g.gain.linearRampToValueAtTime(0.09, now + off + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, now + off + 0.14);
+      osc.connect(g);
+      g.connect(this.master);
+      osc.start(now + off);
+      osc.stop(now + off + 0.16);
+    });
+  }
 }
 
 window.soundEngine = new SoundEngine();
