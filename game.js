@@ -426,6 +426,16 @@
       p.classList.toggle('locked', !ok);
       p.style.opacity = ok ? '1' : '0.52';
     });
+    if (confirmStartBtn) {
+      const selOk = isModeUnlocked(currentMode);
+      const selReq = MODE_UNLOCK_LEVEL[currentMode] || 1;
+      confirmStartBtn.disabled = !selOk;
+      confirmStartBtn.textContent = selOk
+        ? 'CLOCK IN →'
+        : `🔒 LOCKED — CLEAR LVL ${selReq} IN LEVELS MODE`;
+      confirmStartBtn.style.opacity = selOk ? '1' : '0.55';
+    }
+    if (stdDiffRow) stdDiffRow.classList.toggle('hidden', currentMode !== 'STANDARD' || !isModeUnlocked('STANDARD'));
   }
   function saveLevelState() {
     try { localStorage.setItem('k26_levels_v1', JSON.stringify(levelState)); } catch {}
@@ -1726,9 +1736,10 @@
     mouse.y = e.clientY;
   });
 
-  // Main screen START GAME opens the clean Mode & Difficulty selector modal
+  // Main screen OTHER MODES opens the mode selector (re-sync locks every time!)
   startBtn.addEventListener('click', () => {
     window.soundEngine.init();
+    syncModeLockPills();
     modeSelectScreen.classList.remove('hidden');
   });
   if (closeModeSelectBtn) {
@@ -1736,6 +1747,11 @@
   }
   if (confirmStartBtn) {
     confirmStartBtn.addEventListener('click', () => {
+      if (!isModeUnlocked(currentMode)) {
+        syncModeLockPills();
+        return; // Hard block: locked mode CANNOT clock in!
+      }
+      activeLevelObj = null;
       modeSelectScreen.classList.add('hidden');
       startGame();
     });
