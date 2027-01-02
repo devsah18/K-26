@@ -171,9 +171,19 @@
     ammo:     { id: 'ammo',     name: 'Taser Charge',    icon: '⚡', cat: 'ammo',     stack: 8,  desc: 'Overcharge capacitor. Triggers an instant 3-target shock burst.' },
     document: { id: 'document', name: 'Sector Report',   icon: '📄', cat: 'document', stack: 10, desc: 'Classified Sector 09 document. Grants +12 CR & +35 XP.' },
     core:     { id: 'core',     name: 'Ichor Core',      icon: '🔮', cat: 'quest',    stack: 5,  desc: 'Special boss relic. Extract for +25 CR & +60 Account XP.' },
-    scrap:    { id: 'scrap',    name: 'Crafting Scrap',  icon: '⚙️', cat: 'material', stack: 20, desc: 'Salvaged alloy. Spend 2 Scrap to craft Medkit, Cell, or Trap.' },
+    scrap:    { id: 'scrap',    name: 'Crafting Scrap',  icon: '⚙️', cat: 'material', stack: 20, desc: 'Salvaged alloy. Used to craft survival gear at the workbench.' },
     trap:     { id: 'trap',     name: 'Shock Trap',      icon: '🪤', cat: 'trap',     stack: 5,  desc: 'Deploys an armed floor trap that stuns & burns pursuing horrors.' },
+    decoy:    { id: 'decoy',    name: 'Noise Decoy',     icon: '🔊', cat: 'utility',  stack: 5,  desc: 'Deploys a beeping lure that distracts nearby horrors & Stalker for 6s.' },
   };
+
+  const CRAFT_RECIPES = [
+    { id: 'medkit',  name: 'Medkit',         icon: '🩹', unlockLv: 1, timeMs: 900,  cost: { scrap: 2 },             desc: 'Restores +30 HP immediately.' },
+    { id: 'battery', name: 'Power Cell',     icon: '🔋', unlockLv: 1, timeMs: 900,  cost: { scrap: 2 },             desc: 'Recharges flashlight by +45%.' },
+    { id: 'trap',    name: 'Shock Trap',     icon: '🪤', unlockLv: 1, timeMs: 1200, cost: { scrap: 2 },             desc: 'Stuns & burns pursuing horrors.' },
+    { id: 'decoy',   name: 'Noise Decoy',    icon: '🔊', unlockLv: 2, timeMs: 1400, cost: { scrap: 2, battery: 1 }, desc: 'Lures monsters & Stalker away for 6s.' },
+    { id: 'ammo',    name: 'Taser Charge',   icon: '⚡', unlockLv: 3, timeMs: 1600, cost: { scrap: 2, battery: 1 }, desc: '3-target shock burst capacitor.' },
+    { id: 'keycard', name: 'Sector Keycard', icon: '🗝️', unlockLv: 5, timeMs: 2000, cost: { scrap: 4, core: 1 },    desc: 'Silently opens Supply Crates.' },
+  ];
 
   function defaultInventory() {
     const slots = Array(INV_SIZE).fill(null);
@@ -1043,25 +1053,55 @@
     return (profile.inventory || []).reduce((sum, s) => sum + (s && s.id === itemId ? s.qty : 0), 0);
   }
 
+  function getRecipeStatus(recipeId) {
+    const rec = CRAFT_RECIPES.find((r) => r.id === recipeId);
+    if (!rec) return { ok: false, msg: 'Recipe not found.' };
+    if (profile.level < rec.unlockLv) {
+      return { ok: false, locked: true, rec, msg: `Unlocks at Account LV ${rec.unlockLv}.` };
+    }
+    const missing = [];
+    for (const [mat, need] of Object.entries(rec.cost)) {
+      const have = countInventoryItem(mat);
+      if (have < need) missing.push(`${need - have}× ${INV_ITEMS[mat].name}`);
+    }
+    if (missing.length) {
+      return { ok: false, rec, msg: `Missing: ${missing.join(', ')}` };
+    }
+    const def = INV_ITEMS[rec.id];
+    const hasRoom = (profile.inventory || []).some((s) => !s || (s.id === rec.id && s.qty < def.stack));
+    if (!hasRoom) return { ok: false, rec, msg: 'Inventory full (12/12 slots)!' };
+    return { ok: true, rec };
+  }
+
   function craftItem(targetId) {
-    if (countInventoryItem('scrap') < 2) return { ok: false, msg: 'Need 2 Crafting Scrap.' };
-    if (!['medkit', 'battery', 'trap'].includes(targetId)) return { ok: false, msg: 'Cannot craft that item.' };
-    let need = 2;
-    for (let i = 0; i < INV_SIZE && need > 0; i++) {
-      const s = profile.inventory[i];
-      if (s && s.id === 'scrap') {
-        const take = Math.min(need, s.qty);
-        s.qty -= take;
-        need -= take;
-        if (s.qty <= 0) profile.inventory[i] = null;
+    const status = getRecipeStatus(targetId);
+    if (!status.ok) return status;
+    const rec = status.rec;
+    const backup = profile.inventory.map((s) => (s ? { ...s } : null));
+    for (const [mat, amt] of Object.entries(rec.cost)) {
+      let need = amt;
+      for (let i = 0; i < INV_SIZE && need > 0; i++) {
+        const s = profile.inventory[i];
+        if (s && s.id === mat) {
+          const take = Math.min(need, s.qty);
+          s.qty -= take;
+          need -= take;
+          if (s.qty <= 0) profile.inventory[i] = null;
+        }
+      }
+      if (need > 0) {
+        profile.inventory = backup;
+        return { ok: false, msg: `Missing ${INV_ITEMS[mat].name}.` };
       }
     }
-    const ok = addInventoryItem(targetId, 1);
-    if (!ok) {
-      addInventoryItem('scrap', 2);
-      return { ok: false, msg: 'Inventory full (12/12)!' };
+    const added = addInventoryItem(rec.id, 1);
+    if (!added) {
+      profile.inventory = backup;
+      saveProfile();
+      return { ok: false, msg: 'Inventory full (12/12 slots)!' };
     }
-    return { ok: true, item: INV_ITEMS[targetId] };
+    saveProfile();
+    return { ok: true, item: INV_ITEMS[rec.id], rec };
   }
 
   window.k26Meta = {
@@ -1070,6 +1110,7 @@
     BOOSTS,
     INV_SIZE,
     INV_ITEMS,
+    CRAFT_RECIPES,
     DAILY_REWARDS,
     LAB_PERKS,
     ACHIEVEMENTS,
@@ -1094,6 +1135,7 @@
     swapInventorySlots,
     sortInventory,
     countInventoryItem,
+    getRecipeStatus,
     craftItem,
     buyLabPerk,
     getLabCost,

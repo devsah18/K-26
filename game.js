@@ -174,10 +174,15 @@
   const invUseBtn = document.getElementById('invUseBtn');
   const invDropBtn = document.getElementById('invDropBtn');
   const invToast = document.getElementById('invToast');
+  const craftRecipeGrid = document.getElementById('craftRecipeGrid');
+  const craftProgWrap = document.getElementById('craftProgWrap');
+  const craftProgFill = document.getElementById('craftProgFill');
 
   let selectedInvSlot = 0;
   let dragFromSlot = null;
+  let isCrafting = false;
   let floorTraps = [];
+  let floorDecoys = [];
   let floorItems = [];
 
   function renderInventory() {
@@ -231,6 +236,53 @@
       invUseBtn.disabled = true;
       invDropBtn.disabled = true;
     }
+
+    if (craftRecipeGrid) {
+      craftRecipeGrid.innerHTML = '';
+      meta.CRAFT_RECIPES.forEach((r) => {
+        const st = meta.getRecipeStatus(r.id);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'inv-craft-btn';
+        btn.style.opacity = st.ok ? '1' : '0.45';
+        btn.title = `${r.name} — ${st.ok ? r.desc : st.msg}`;
+        btn.textContent = st.locked ? '🔒' : r.icon;
+        btn.addEventListener('click', () => startTimedCraft(r.id));
+        craftRecipeGrid.appendChild(btn);
+      });
+    }
+  }
+
+  function startTimedCraft(recipeId) {
+    if (isCrafting) {
+      invToast.textContent = 'Workbench busy — finish current craft first.';
+      return;
+    }
+    const st = meta.getRecipeStatus(recipeId);
+    if (!st.ok) {
+      invToast.textContent = st.msg;
+      return;
+    }
+    isCrafting = true;
+    invToast.textContent = `Crafting ${st.rec.name}...`;
+    if (craftProgWrap) {
+      craftProgWrap.classList.remove('hidden');
+      craftProgFill.style.transition = 'none';
+      craftProgFill.style.width = '0%';
+      requestAnimationFrame(() => {
+        craftProgFill.style.transition = `width ${st.rec.timeMs}ms linear`;
+        craftProgFill.style.width = '100%';
+      });
+    }
+    window.soundEngine.playClick();
+    setTimeout(() => {
+      const res = meta.craftItem(recipeId);
+      isCrafting = false;
+      if (craftProgWrap) craftProgWrap.classList.add('hidden');
+      invToast.textContent = res.ok ? `Crafted 1× ${res.item.name}!` : res.msg;
+      if (res.ok) window.soundEngine.playPickup(true);
+      renderInventory();
+    }, st.rec.timeMs);
   }
 
   function toggleInventory() {
@@ -276,6 +328,10 @@
         floorTraps.push({ x: player.x, y: player.y, armed: true, life: 35 });
         window.soundEngine.playDoor();
         addFloatingText(player.x, player.y - 24, 'TRAP ARMED', '#ff8a3d');
+      } else if (slot.id === 'decoy') {
+        floorDecoys.push({ x: player.x, y: player.y, life: 6.5, ping: 0 });
+        window.soundEngine.playSonar(false);
+        addFloatingText(player.x, player.y - 24, 'DECOY ACTIVE!', '#7df5d2');
       } else if (slot.id === 'ammo') {
         const targets = enemies.slice(0, 3);
         targets.forEach((t) => {
@@ -313,14 +369,7 @@
       renderInventory();
     });
   }
-  document.querySelectorAll('.inv-craft-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const res = meta.craftItem(btn.dataset.craft);
-      invToast.textContent = res.ok ? `Crafted ${res.item.name}!` : res.msg;
-      if (res.ok) window.soundEngine.playPickup(true);
-      renderInventory();
-    });
-  });
+  // Legacy quick-craft listener removed — handled by startTimedCraft() above
   const pauseScreen = document.getElementById('pauseScreen');
   const resumeBtn = document.getElementById('resumeBtn');
   const pauseMuteBtn = document.getElementById('pauseMuteBtn');
@@ -1421,6 +1470,7 @@
     medkits = [];
     batteries = [];
     floorTraps = [];
+    floorDecoys = [];
     floorItems = [];
     particles = [];
     decals = [];
@@ -3484,8 +3534,14 @@
       e.hitFlash = Math.max(0, e.hitFlash - dt);
 
       if (e.stun <= 0) {
-        const dx = player.x - e.x;
-        const dy = player.y - e.y;
+        let tx = player.x;
+        let ty = player.y;
+        if (floorDecoys.length) {
+          const d0 = floorDecoys[0];
+          if (Math.hypot(e.x - d0.x, e.y - d0.y) < 360) { tx = d0.x; ty = d0.y; }
+        }
+        const dx = tx - e.x;
+        const dy = ty - e.y;
         const dist = Math.hypot(dx, dy) || 1;
         let spd = e.speed;
         if (e.type === 'leech' && isBlackout) spd *= 1.35;
@@ -3672,6 +3728,18 @@
           batteries.splice(i, 1);
         }
       }
+    }
+
+    // Active Noise Decoys lure horrors with pulsing rings
+    for (let i = floorDecoys.length - 1; i >= 0; i--) {
+      const dc = floorDecoys[i];
+      dc.life -= dt;
+      dc.ping -= dt;
+      if (dc.ping <= 0) {
+        dc.ping = 0.8;
+        noiseRings.push({ x: dc.x, y: dc.y, r: 8, maxR: 170, life: 0.6 });
+      }
+      if (dc.life <= 0) floorDecoys.splice(i, 1);
     }
 
     // Floor Shock Traps & dropped items update
