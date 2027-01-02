@@ -140,6 +140,12 @@
         } else if (subEvt === 'start') {
           mpMode = p.mpMode === 'race' ? 'race' : 'coop';
           if (callbacks.onStart) callbacks.onStart(mpMode, roomCode);
+        } else if (subEvt === 'ping') {
+          if (peers[p.id]) {
+            peers[p.id].pingText = String(p.label || 'PING').slice(0, 8);
+            peers[p.id].pingUntil = Date.now() + 4000;
+          }
+          if (callbacks.onPing) callbacks.onPing(p);
         } else if (subEvt === 'state') {
           peers[p.id] = {
             ...(peers[p.id] || {}),
@@ -194,6 +200,15 @@
     if (callbacks.onStart) callbacks.onStart(mpMode, roomCode);
   }
 
+  function sendPing(label) {
+    const clean = String(label || 'HERE!').slice(0, 8);
+    if (peers[clientId]) {
+      peers[clientId].pingText = clean;
+      peers[clientId].pingUntil = Date.now() + 4000;
+    }
+    broadcast('ping', { label: clean, name: (peers[clientId] && peers[clientId].name) || 'ALLY' });
+  }
+
   function createRoomCode() {
     return 'K26-' + Math.random().toString(36).slice(2, 6).toUpperCase();
   }
@@ -205,6 +220,7 @@
     disconnect,
     startMatch,
     sendState,
+    sendPing,
     getPeers: getPeerList,
     getRemotePeers: () => Object.values(peers).filter((p) => p.id !== clientId),
     getRoomCode: () => roomCode,

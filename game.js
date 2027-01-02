@@ -172,6 +172,80 @@
   const signOutBtn = document.getElementById('signOutBtn');
 
   // Account Management Modal UI
+  // Quick Pings, Kill Streak Combo, Top Warden, Login Streak Milestones, Reticle & High-Contrast
+  const mpPingBar = document.getElementById('mpPingBar');
+  if (mpPingBar) {
+    mpPingBar.querySelectorAll('.mp-ping-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const lbl = btn.dataset.ping || 'HERE!';
+        if (window.k26MP && window.k26MP.sendPing) window.k26MP.sendPing(lbl);
+        if (player) addFloatingText(player.x, player.y - 36, `📢 ${lbl}`, '#38bdf8');
+      });
+    });
+  }
+  const topWardenBanner = document.getElementById('topWardenBanner');
+  async function loadTopWarden() {
+    if (!topWardenBanner) return;
+    const rows = meta.fetchGlobalLeaderboard ? await meta.fetchGlobalLeaderboard() : null;
+    if (rows && rows.length) {
+      const top = rows[0];
+      topWardenBanner.textContent = `🏆 TOP WARDEN: ${top.name} · ${formatClock(Number(top.time) || 0)} · ${top.kills || 0} KILLS`;
+    } else {
+      const best = (meta.getProfile().stats || {}).bestTime || 0;
+      topWardenBanner.textContent = best > 0 ? `YOUR BEST: ${formatClock(best)} · Offline Ranking` : 'TOP WARDEN: Finish a shift to claim #1!';
+    }
+  }
+  if (openLevelsBtn) openLevelsBtn.addEventListener('click', loadTopWarden);
+
+  // Streak Milestone Rewards (3 / 7 / 30 consecutive days!)
+  (function checkStreakMilestones() {
+    try {
+      const today = new Date().toISOString().slice(0, 10);
+      const st = JSON.parse(localStorage.getItem('k26_streak_v1') || '{"days":0,"last":"","claimed":[]}');
+      if (st.last !== today) {
+        const yest = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+        st.days = st.last === yest ? (st.days || 0) + 1 : 1;
+        st.last = today;
+        const milestones = [[3, 75], [7, 200], [30, 600]];
+        milestones.forEach(([req, cr]) => {
+          if (st.days >= req && !(st.claimed || []).includes(req)) {
+            st.claimed = [...(st.claimed || []), req];
+            const prof = meta.getProfile();
+            prof.credits = (prof.credits || 0) + cr;
+            try { localStorage.setItem('k26_profile_v1', JSON.stringify(prof)); } catch {}
+            setTimeout(() => alert(`🔥 ${req}-DAY STREAK BONUS: +${cr} CR!`), 900);
+          }
+        });
+        localStorage.setItem('k26_streak_v1', JSON.stringify(st));
+      }
+    } catch {}
+  })();
+
+  let comboCount = 0;
+  let comboTimer = 0;
+  let highContrast = false;
+  let reticleStyle = 'cross';
+  try {
+    highContrast = localStorage.getItem('k26_hc') === '1';
+    reticleStyle = localStorage.getItem('k26_reticle') || 'cross';
+  } catch {}
+  const hcToggle = document.getElementById('hcToggle');
+  const reticleSelect = document.getElementById('reticleSelect');
+  if (hcToggle) {
+    hcToggle.checked = highContrast;
+    hcToggle.addEventListener('change', () => {
+      highContrast = hcToggle.checked;
+      try { localStorage.setItem('k26_hc', highContrast ? '1' : '0'); } catch {}
+    });
+  }
+  if (reticleSelect) {
+    reticleSelect.value = reticleStyle;
+    reticleSelect.addEventListener('change', () => {
+      reticleStyle = reticleSelect.value;
+      try { localStorage.setItem('k26_reticle', reticleStyle); } catch {}
+    });
+  }
+
   const openRulesBtn = document.getElementById('openRulesBtn');
   const rulesScreen = document.getElementById('rulesScreen');
   const closeRulesBtn = document.getElementById('closeRulesBtn');
@@ -2833,14 +2907,20 @@
     }
     if (e.hp <= 0) {
       kills++;
+      comboCount = comboTimer > 0 ? comboCount + 1 : 1;
+      comboTimer = 3.2;
+      const comboMult = comboCount >= 25 ? 5 : comboCount >= 12 ? 3 : comboCount >= 5 ? 2 : 1;
+      if (comboCount === 5 || comboCount === 12 || comboCount === 25) {
+        addFloatingText(e.x, e.y - 26, `🔥 ${comboCount} KILL STREAK · ${comboMult}× XP!`, '#f7c86a');
+      }
       const isTough = e.type === 'mannequin' || e.type === 'leech';
       if (isTough) {
         runKillCredits += 1;
-        runXp += 5;
+        runXp += 5 * comboMult;
       } else {
         runNormalKills++;
         if (runNormalKills % 4 === 0) runKillCredits += 1;
-        runXp += 2;
+        runXp += 2 * comboMult;
       }
       window.soundEngine.playKill();
       decals.push({ x: e.x, y: e.y, r: e.r * (0.9 + Math.random() * 0.6), alpha: 0.48 });
@@ -3134,6 +3214,7 @@
       if (isBlackout) flickerMult = Math.random() < 0.22 ? 0.55 : 0.92;
       else flickerMult = Math.random() < 0.08 ? 0.72 : 1;
     }
+    if (comboTimer > 0) comboTimer = Math.max(0, comboTimer - dt);
     if (globalStrobe > 0) globalStrobe = Math.max(0, globalStrobe - dt * 1.4);
 
     // Sound ambient
@@ -3821,6 +3902,7 @@
     const mutTag = ` · ${getDailyMutator().label}`;
     // Sync & render live Multiplayer scoreboard
     if (window.k26MP && window.k26MP.isActive()) {
+      if (mpPingBar) mpPingBar.classList.remove('hidden');
       const sk = meta.getSkin();
       window.k26MP.sendState({
         name: meta.getProfile().name,
@@ -3852,6 +3934,7 @@
       }
     } else if (mpHudBoard) {
       mpHudBoard.classList.add('hidden');
+      if (mpPingBar) mpPingBar.classList.add('hidden');
     }
 
     // Time-based level countdown HUD + Win/Fail check
@@ -4183,6 +4266,11 @@
         ctx.font = '800 10px system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText(peer.name || 'ALLY', peer.x, peer.y - 24);
+        if (peer.pingText && peer.pingUntil > Date.now()) {
+          ctx.fillStyle = '#38bdf8';
+          ctx.font = '900 11px system-ui, sans-serif';
+          ctx.fillText(`📢 ${peer.pingText}`, peer.x, peer.y - 36);
+        }
         ctx.fillStyle = 'rgba(0,0,0,0.6)';
         ctx.fillRect(peer.x - 16, peer.y - 20, 32, 4);
         ctx.fillStyle = '#4ade80';
@@ -4276,6 +4364,11 @@
       ctx.beginPath();
       ctx.arc(e.x, e.y - 2, e.r, 0, Math.PI * 2);
       ctx.fill();
+      if (highContrast) {
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+      }
       ctx.fillStyle = 'rgba(255,255,255,0.12)';
       ctx.beginPath();
       ctx.arc(e.x - e.r * 0.28, e.y - 2 - e.r * 0.28, e.r * 0.32, 0, Math.PI * 2);
@@ -4374,6 +4467,24 @@
 
     // 11. Player & Mutations
     if (player) {
+      // Custom Aim Reticle (Cross / Dot / Ring)
+      if (gameState === 'playing') {
+        const rx = player.x + Math.cos(player.angle) * 68;
+        const ry = player.y + Math.sin(player.angle) * 68;
+        ctx.strokeStyle = 'rgba(125, 245, 210, 0.78)';
+        ctx.fillStyle = 'rgba(125, 245, 210, 0.85)';
+        ctx.lineWidth = 1.6;
+        if (reticleStyle === 'dot') {
+          ctx.beginPath(); ctx.arc(rx, ry, 3, 0, Math.PI * 2); ctx.fill();
+        } else if (reticleStyle === 'ring') {
+          ctx.beginPath(); ctx.arc(rx, ry, 7, 0, Math.PI * 2); ctx.stroke();
+        } else {
+          ctx.beginPath();
+          ctx.moveTo(rx - 6, ry); ctx.lineTo(rx + 6, ry);
+          ctx.moveTo(rx, ry - 6); ctx.lineTo(rx, ry + 6);
+          ctx.stroke();
+        }
+      }
       // Ribcage Halo spikes
       if (player.gear.spikes) {
         const count = 2 + player.gear.spikes;

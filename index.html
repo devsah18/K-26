@@ -175,8 +175,14 @@
     </div>
   </div>
 
-  <!-- Live Multiplayer Room Scoreboard HUD -->
+  <!-- Live Multiplayer Room Scoreboard HUD & Quick Pings -->
   <div id="mpHudBoard" class="mp-hud-board hidden"></div>
+  <div id="mpPingBar" class="mp-ping-bar hidden">
+    <button type="button" class="mp-ping-btn" data-ping="HELP!">HELP!</button>
+    <button type="button" class="mp-ping-btn" data-ping="BOSS!">BOSS!</button>
+    <button type="button" class="mp-ping-btn" data-ping="HERE!">HERE!</button>
+    <button type="button" class="mp-ping-btn" data-ping="RUN!">RUN!</button>
+  </div>
 
   <!-- Multiplayer Rooms Modal (Co-op + Room Race via Supabase Realtime) -->
   <div id="mpScreen" class="overlay hidden">
@@ -249,6 +255,7 @@
         <button id="closeLevelsBtn" type="button" class="btn-close">✕</button>
       </div>
       <div style="font-size:10px;font-weight:800;letter-spacing:0.1em;color:#f7c86a;margin:6px 0 6px;">UNLOCKS: LVL 10 STANDARD · LVL 15 MULTIPLAYER · LVL 25 HARDCORE · LVL 45 ENDLESS · LVL 65 BOSS RUSH · LVL 85 BLACKOUT</div>
+      <div id="topWardenBanner" style="font-size:10px;font-weight:900;letter-spacing:0.12em;color:#7df5d2;background:rgba(125,245,210,0.08);border:1px solid rgba(125,245,210,0.28);border-radius:6px;padding:4px 8px;margin:4px 0 6px;text-align:center;">TOP WARDEN: Loading...</div>
       <div id="levelsProgressText" style="font-size:11px;font-weight:800;letter-spacing:0.14em;color:#ff6b81;margin:0 0 8px;">UNLOCKED: 1 / 100</div>
       <div id="levelZoneTabs" class="rarity-tabs" style="margin-bottom:8px;">
         <button type="button" class="rarity-tab active" data-zone="0">LVL 1–25</button>
@@ -561,6 +568,18 @@
           <label class="pause-slider-row">
             <span>STICK SIZE</span>
             <input id="stickSizeSlider" type="range" min="0.8" max="1.25" step="0.05" value="1" />
+          </label>
+          <label class="pause-slider-row">
+            <span>HIGH CONTRAST</span>
+            <input id="hcToggle" type="checkbox" />
+          </label>
+          <label class="pause-slider-row">
+            <span>RETICLE</span>
+            <select id="reticleSelect" style="background:#0e151a;color:#e6f4f1;border:1px solid rgba(125,245,210,0.3);border-radius:5px;padding:2px 6px;font-size:10px;font-weight:800;">
+              <option value="cross">CROSS</option>
+              <option value="dot">DOT</option>
+              <option value="ring">RING</option>
+            </select>
           </label>
         </div>
         <div class="meta-btn-row" style="width:100%;">
