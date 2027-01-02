@@ -172,6 +172,80 @@
   const signOutBtn = document.getElementById('signOutBtn');
 
   // Account Management Modal UI
+  const openLevelsBtn = document.getElementById('openLevelsBtn');
+  const levelsScreen = document.getElementById('levelsScreen');
+  const closeLevelsBtn = document.getElementById('closeLevelsBtn');
+  const levelsGrid = document.getElementById('levelsGrid');
+  const levelsProgressText = document.getElementById('levelsProgressText');
+
+  const LEVELS = [
+    { id: 1,  title: 'INTAKE WARD',       kills: 15,  bosses: 0, time: 0,   rewardCr: 40,  obj: 'Kill 15 Horrors' },
+    { id: 2,  title: 'FLOODED HALL',      kills: 30,  bosses: 0, time: 0,   rewardCr: 55,  obj: 'Kill 30 Horrors' },
+    { id: 3,  title: 'BREAKER CRISIS',    kills: 45,  bosses: 0, time: 90,  rewardCr: 70,  obj: 'Kill 45 Horrors & Survive 01:30' },
+    { id: 4,  title: 'SHADOW CORRIDOR',   kills: 65,  bosses: 0, time: 0,   rewardCr: 85,  obj: 'Kill 65 Horrors' },
+    { id: 5,  title: 'BOILER SECTOR',     kills: 0,   bosses: 1, time: 0,   rewardCr: 120, obj: 'Defeat 1 Boss Horror' },
+    { id: 6,  title: 'QUARANTINE BREACH', kills: 90,  bosses: 0, time: 0,   rewardCr: 110, obj: 'Kill 90 Horrors' },
+    { id: 7,  title: 'COLD STORAGE',      kills: 120, bosses: 0, time: 180, rewardCr: 135, obj: 'Kill 120 Horrors & Survive 03:00' },
+    { id: 8,  title: 'DEEP WARD',         kills: 0,   bosses: 2, time: 0,   rewardCr: 170, obj: 'Defeat 2 Boss Horrors' },
+    { id: 9,  title: 'RED PROTOCOL',      kills: 160, bosses: 0, time: 0,   rewardCr: 190, obj: 'Kill 160 Horrors' },
+    { id: 10, title: 'SECTOR ZERO',       kills: 0,   bosses: 3, time: 300, rewardCr: 300, obj: 'Defeat 3 Bosses & Survive 05:00' },
+  ];
+
+  let activeLevelObj = null;
+  let levelState = { unlocked: 1, cleared: [] };
+  try {
+    const savedLv = JSON.parse(localStorage.getItem('k26_levels_v1') || 'null');
+    if (savedLv && typeof savedLv === 'object') {
+      levelState.unlocked = Math.max(1, Math.min(LEVELS.length, Number(savedLv.unlocked) || 1));
+      levelState.cleared = Array.isArray(savedLv.cleared) ? savedLv.cleared : [];
+    }
+  } catch {}
+  function saveLevelState() {
+    try { localStorage.setItem('k26_levels_v1', JSON.stringify(levelState)); } catch {}
+  }
+
+  function renderLevelsGrid() {
+    if (!levelsGrid) return;
+    if (levelsProgressText) levelsProgressText.textContent = `UNLOCKED: ${levelState.unlocked} / ${LEVELS.length} · CLEARED: ${levelState.cleared.length} / ${LEVELS.length}`;
+    levelsGrid.innerHTML = '';
+    LEVELS.forEach((lv) => {
+      const isUnlocked = lv.id <= levelState.unlocked;
+      const isCleared = levelState.cleared.includes(lv.id);
+      const card = document.createElement('div');
+      card.className = 'level-card' + (isCleared ? ' cleared' : (!isUnlocked ? ' locked' : ''));
+      card.innerHTML = `
+        <div class="level-card-top">
+          <span>LVL ${lv.id} · ${lv.title}</span>
+          <span>${isCleared ? '✓ CLEARED' : isUnlocked ? 'OPEN' : '🔒'}</span>
+        </div>
+        <div class="level-card-obj">${isUnlocked ? lv.obj : `Clear Level ${lv.id - 1} to unlock`}</div>
+        <div class="level-card-reward">REWARD: +${lv.rewardCr} CR</div>
+      `;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'level-play-btn';
+      btn.disabled = !isUnlocked;
+      btn.textContent = !isUnlocked ? 'LOCKED' : isCleared ? 'REPLAY' : 'PLAY →';
+      btn.addEventListener('click', () => {
+        activeLevelObj = lv;
+        currentMode = lv.bosses > 0 ? 'BOSS_RUSH' : 'STANDARD';
+        levelsScreen.classList.add('hidden');
+        window.soundEngine.init();
+        startGame();
+      });
+      card.appendChild(btn);
+      levelsGrid.appendChild(card);
+    });
+  }
+  if (openLevelsBtn && levelsScreen && closeLevelsBtn) {
+    openLevelsBtn.addEventListener('click', () => {
+      window.soundEngine.init();
+      renderLevelsGrid();
+      levelsScreen.classList.remove('hidden');
+    });
+    closeLevelsBtn.addEventListener('click', () => levelsScreen.classList.add('hidden'));
+  }
+
   const openAccountBtn = document.getElementById('openAccountBtn');
   const openCreditsBtn = document.getElementById('openCreditsBtn');
   const creditsScreen = document.getElementById('creditsScreen');
@@ -3329,11 +3403,36 @@
     const bestT = (meta.getProfile().stats || {}).bestTime || 0;
     const ghostTag = bestT > 0 ? ` · BEST ${formatClock(bestT)}` : '';
     const mutTag = ` · ${getDailyMutator().label}`;
-    shiftLabel.textContent = (currentMode === 'ENDLESS'
-      ? 'ENDLESS NIGHT · 1.2×'
-      : currentMode === 'HARDCORE'
-        ? 'HARDCORE · 10:00 · 1.5×'
-        : `STANDARD (${stdDifficulty}) · 10:00`) + ghostTag + mutTag;
+    // Check active level objective every HUD update!
+    shiftLabel.textContent = (activeLevelObj
+      ? `LVL ${activeLevelObj.id} · ${activeLevelObj.bosses > 0 ? `BOSS ${runBosses}/${activeLevelObj.bosses}` : `KILL ${kills}/${activeLevelObj.kills}`}${activeLevelObj.time > 0 ? ` · ${formatClock(activeLevelObj.time)}` : ''}`
+      : (currentMode === 'ENDLESS'
+        ? 'ENDLESS NIGHT · 1.2×'
+        : currentMode === 'HARDCORE'
+          ? 'HARDCORE · 10:00 · 1.5×'
+          : `STANDARD (${stdDifficulty}) · 10:00`) + ghostTag + mutTag);
+    if (activeLevelObj && gameState === 'playing') {
+      const kOk = activeLevelObj.kills === 0 || kills >= activeLevelObj.kills;
+      const bOk = activeLevelObj.bosses === 0 || runBosses >= activeLevelObj.bosses;
+      const tOk = activeLevelObj.time === 0 || elapsed >= activeLevelObj.time;
+      if (kOk && bOk && tOk) {
+        const cleared = activeLevelObj;
+        const firstClear = !levelState.cleared.includes(cleared.id);
+        if (firstClear) {
+          levelState.cleared.push(cleared.id);
+          runCredits += cleared.rewardCr;
+          if (cleared.id < LEVELS.length && levelState.unlocked <= cleared.id) {
+            levelState.unlocked = cleared.id + 1;
+          }
+          saveLevelState();
+        }
+        activeLevelObj = null;
+        window.soundEngine.playLevelUp();
+        endGame(true);
+        if (endBadge) endBadge.textContent = firstClear ? `LEVEL ${cleared.id} CLEARED · UNLOCKED LVL ${Math.min(LEVELS.length, cleared.id + 1)}` : `LEVEL ${cleared.id} REPLAY CLEARED`;
+        return;
+      }
+    }
     killsText.textContent = kills;
     corruptionText.textContent = Math.round(player.corruption) + '%';
     sonarText.textContent = player.sonarCd <= 0 ? 'READY' : player.sonarCd.toFixed(1) + 's';
