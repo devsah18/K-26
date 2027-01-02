@@ -2699,6 +2699,19 @@ body.is-touch .gear-strip {
   box-shadow: 0 0 14px rgba(215, 35, 65, 0.3);
 }
 
+.horror-topbar-left {
+  position: fixed !important;
+  top: max(12px, env(safe-area-inset-top)) !important;
+  left: max(16px, env(safe-area-inset-left)) !important;
+  z-index: 25 !important;
+}
+
+.horror-logo {
+  font-size: clamp(68px, 12vw, 138px) !important;
+  line-height: 0.9 !important;
+  letter-spacing: 0.1em !important;
+}
+
 .horror-nav-organized .horror-nav-item.game-modes-btn {
   background: linear-gradient(90deg, rgba(112, 74, 18, 0.92), rgba(74, 34, 14, 0.92));
   border: 1px solid rgba(247, 200, 106, 0.78);
