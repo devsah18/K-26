@@ -10,125 +10,6 @@
   const hud = document.getElementById('hud');
   const hpBar = document.getElementById('hpBar');
   const hpText = document.getElementById('hpText');
-  const stamBar = document.getElementById('stamBar');
-  const statusText = document.getElementById('statusText');
-  const battBar = document.getElementById('battBar');
-  const battText = document.getElementById('battText');
-  const touchLightBtn = document.getElementById('touchLightBtn');
-  const touchBeamTypeBtn = document.getElementById('touchBeamTypeBtn');
-
-  const BEAM_TYPES = [
-    { id: 'standard', label: 'STANDARD', rangeMult: 1.0,  widthMult: 1.0,  dpsMult: 1.0,  drain: 3.1 },
-    { id: 'flood',    label: 'FLOOD',    rangeMult: 0.85, widthMult: 1.48, dpsMult: 0.9,  drain: 4.1 },
-    { id: 'sniper',   label: 'SPOT',     rangeMult: 1.48, widthMult: 0.56, dpsMult: 1.38, drain: 3.7 },
-  ];
-  let beamTypeIdx = 0;
-  let batteries = [];
-
-  function toggleFlashlight() {
-    if (!player) return;
-    if (!player.lightOn && player.battery <= 2) {
-      addFloatingText(player.x, player.y - 26, 'BATTERY DEAD!', '#ff475e');
-      return;
-    }
-    player.lightOn = !player.lightOn;
-    window.soundEngine.playClick();
-    if (touchLightBtn) {
-      touchLightBtn.textContent = player.lightOn ? 'LIGHT' : 'OFF';
-      touchLightBtn.className = player.lightOn ? 'touch-btn sonar-btn ready' : 'touch-btn sonar-btn cooling';
-    }
-  }
-
-  function cycleBeamType() {
-    beamTypeIdx = (beamTypeIdx + 1) % BEAM_TYPES.length;
-    window.soundEngine.playClick();
-    if (player) addFloatingText(player.x, player.y - 28, `BEAM: ${BEAM_TYPES[beamTypeIdx].label}`, '#f7c86a');
-  }
-
-  if (touchLightBtn) {
-    touchLightBtn.addEventListener('touchstart', (e) => { e.preventDefault(); if (gameState === 'playing') toggleFlashlight(); }, { passive: false });
-    touchLightBtn.addEventListener('click', () => { if (gameState === 'playing') toggleFlashlight(); });
-  }
-  if (touchBeamTypeBtn) {
-    touchBeamTypeBtn.addEventListener('touchstart', (e) => { e.preventDefault(); if (gameState === 'playing') cycleBeamType(); }, { passive: false });
-    touchBeamTypeBtn.addEventListener('click', () => { if (gameState === 'playing') cycleBeamType(); });
-  }
-  const damageFlash = document.getElementById('damageFlash');
-  const lowHpVignette = document.getElementById('lowHpVignette');
-  const respawnScreen = document.getElementById('respawnScreen');
-  const respawnBtn = document.getElementById('respawnBtn');
-  const giveUpBtn = document.getElementById('giveUpBtn');
-  const touchSprintBtn = document.getElementById('touchSprintBtn');
-  const touchCrouchBtn = document.getElementById('touchCrouchBtn');
-
-  let touchSprint = false;
-  let touchCrouch = false;
-  let damageFlashAlpha = 0;
-  let showAiDebug = false;
-
-  if (touchSprintBtn) {
-    touchSprintBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      touchSprint = !touchSprint;
-      if (touchSprint) touchCrouch = false;
-      touchSprintBtn.classList.toggle('active', touchSprint);
-      if (touchCrouchBtn) touchCrouchBtn.classList.toggle('active', touchCrouch);
-    });
-  }
-  if (touchCrouchBtn) {
-    touchCrouchBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      touchCrouch = !touchCrouch;
-      if (touchCrouch) touchSprint = false;
-      touchCrouchBtn.classList.toggle('active', touchCrouch);
-      if (touchSprintBtn) touchSprintBtn.classList.toggle('active', touchSprint);
-    });
-  }
-
-  function handlePlayerFatalHit() {
-    if (!player.respawnUsed && !liveTutorial) {
-      player.respawnUsed = true;
-      player.hp = 0;
-      gameState = 'respawn';
-      resetSticks();
-      touchControls.classList.add('hidden');
-      respawnScreen.classList.remove('hidden');
-      return;
-    }
-    endGame(false);
-  }
-
-  if (respawnBtn) {
-    respawnBtn.addEventListener('click', () => {
-      respawnScreen.classList.add('hidden');
-      player.hp = Math.round(player.maxHp * 0.5);
-      player.stamina = player.maxStamina;
-      player.invuln = 2.6;
-      player.hurtSlow = 0;
-      globalStrobe = 0.85;
-      cam.shake = 14;
-      window.soundEngine.playBreakerRestore();
-      // Shockwave pushes nearby enemies away cleanly
-      for (const e of enemies) {
-        const dx = e.x - player.x;
-        const dy = e.y - player.y;
-        const d = Math.hypot(dx, dy) || 1;
-        if (d < 280) {
-          moveWithCollisions(e, (dx / d) * 140, (dy / d) * 140, true);
-          e.stun = Math.max(e.stun, 1.5);
-        }
-      }
-      addFloatingText(player.x, player.y - 34, 'REVIVED · 50% HP!', '#7df5d2');
-      if (touchActive) touchControls.classList.remove('hidden');
-      gameState = 'playing';
-    });
-  }
-  if (giveUpBtn) {
-    giveUpBtn.addEventListener('click', () => {
-      respawnScreen.classList.add('hidden');
-      endGame(false);
-    });
-  }
   const xpBar = document.getElementById('xpBar');
   const levelText = document.getElementById('levelText');
   const clockText = document.getElementById('clockText');
@@ -162,217 +43,6 @@
 
   const muteBtn = document.getElementById('muteBtn');
   const pauseBtn = document.getElementById('pauseBtn');
-  const bagBtn = document.getElementById('bagBtn');
-  const inventoryScreen = document.getElementById('inventoryScreen');
-  const closeInvBtn = document.getElementById('closeInvBtn');
-  const invCapText = document.getElementById('invCapText');
-  const invSortBtn = document.getElementById('invSortBtn');
-  const invGrid = document.getElementById('invGrid');
-  const invDetailIcon = document.getElementById('invDetailIcon');
-  const invDetailName = document.getElementById('invDetailName');
-  const invDetailCat = document.getElementById('invDetailCat');
-  const invDetailDesc = document.getElementById('invDetailDesc');
-  const invUseBtn = document.getElementById('invUseBtn');
-  const invDropBtn = document.getElementById('invDropBtn');
-  const invToast = document.getElementById('invToast');
-  const craftRecipeGrid = document.getElementById('craftRecipeGrid');
-  const craftProgWrap = document.getElementById('craftProgWrap');
-  const craftProgFill = document.getElementById('craftProgFill');
-
-  let selectedInvSlot = 0;
-  let dragFromSlot = null;
-  let isCrafting = false;
-  let floorTraps = [];
-  let floorDecoys = [];
-  let floorItems = [];
-  let footprints = [];
-  let footprintTimer = 0;
-
-  function renderInventory() {
-    const inv = meta.getProfile().inventory || [];
-    const used = inv.filter(Boolean).length;
-    invCapText.textContent = `${used} / ${meta.INV_SIZE}`;
-    invGrid.innerHTML = '';
-
-    inv.forEach((slot, idx) => {
-      const el = document.createElement('div');
-      el.className = 'inv-slot' + (idx === selectedInvSlot ? ' selected' : '');
-      el.draggable = !!slot;
-      if (slot && meta.INV_ITEMS[slot.id]) {
-        const def = meta.INV_ITEMS[slot.id];
-        el.innerHTML = `<span class="inv-slot-icon">${def.icon}</span><span class="inv-slot-qty">×${slot.qty}</span>`;
-      }
-      el.addEventListener('click', () => {
-        selectedInvSlot = idx;
-        renderInventory();
-      });
-      el.addEventListener('dragstart', () => { dragFromSlot = idx; });
-      el.addEventListener('dragover', (e) => { e.preventDefault(); el.classList.add('drag-over'); });
-      el.addEventListener('dragleave', () => el.classList.remove('drag-over'));
-      el.addEventListener('drop', (e) => {
-        e.preventDefault();
-        el.classList.remove('drag-over');
-        if (dragFromSlot !== null && dragFromSlot !== idx) {
-          meta.swapInventorySlots(dragFromSlot, idx);
-          selectedInvSlot = idx;
-          dragFromSlot = null;
-          renderInventory();
-        }
-      });
-      invGrid.appendChild(el);
-    });
-
-    const sel = inv[selectedInvSlot];
-    if (sel && meta.INV_ITEMS[sel.id]) {
-      const def = meta.INV_ITEMS[sel.id];
-      invDetailIcon.textContent = def.icon;
-      invDetailName.textContent = `${def.name} (×${sel.qty})`;
-      invDetailCat.textContent = def.cat.toUpperCase();
-      invDetailDesc.textContent = def.desc;
-      invUseBtn.disabled = false;
-      invDropBtn.disabled = false;
-    } else {
-      invDetailIcon.textContent = '🎒';
-      invDetailName.textContent = 'Empty Slot';
-      invDetailCat.textContent = 'DRAG TO REORDER';
-      invDetailDesc.textContent = 'Select any item in your pack to view details, use, or drop onto the floor.';
-      invUseBtn.disabled = true;
-      invDropBtn.disabled = true;
-    }
-
-    if (craftRecipeGrid) {
-      craftRecipeGrid.innerHTML = '';
-      meta.CRAFT_RECIPES.forEach((r) => {
-        const st = meta.getRecipeStatus(r.id);
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'inv-craft-btn';
-        btn.style.opacity = st.ok ? '1' : '0.45';
-        btn.title = `${r.name} — ${st.ok ? r.desc : st.msg}`;
-        btn.textContent = st.locked ? '🔒' : r.icon;
-        btn.addEventListener('click', () => startTimedCraft(r.id));
-        craftRecipeGrid.appendChild(btn);
-      });
-    }
-  }
-
-  function startTimedCraft(recipeId) {
-    if (isCrafting) {
-      invToast.textContent = 'Workbench busy — finish current craft first.';
-      return;
-    }
-    const st = meta.getRecipeStatus(recipeId);
-    if (!st.ok) {
-      invToast.textContent = st.msg;
-      return;
-    }
-    isCrafting = true;
-    invToast.textContent = `Crafting ${st.rec.name}...`;
-    if (craftProgWrap) {
-      craftProgWrap.classList.remove('hidden');
-      craftProgFill.style.transition = 'none';
-      craftProgFill.style.width = '0%';
-      requestAnimationFrame(() => {
-        craftProgFill.style.transition = `width ${st.rec.timeMs}ms linear`;
-        craftProgFill.style.width = '100%';
-      });
-    }
-    window.soundEngine.playClick();
-    setTimeout(() => {
-      const res = meta.craftItem(recipeId);
-      isCrafting = false;
-      if (craftProgWrap) craftProgWrap.classList.add('hidden');
-      invToast.textContent = res.ok ? `Crafted 1× ${res.item.name}!` : res.msg;
-      if (res.ok) window.soundEngine.playPickup(true);
-      renderInventory();
-    }, st.rec.timeMs);
-  }
-
-  function toggleInventory() {
-    if (gameState === 'playing') {
-      gameState = 'inventory';
-      resetSticks();
-      touchControls.classList.add('hidden');
-      invToast.textContent = '';
-      renderInventory();
-      inventoryScreen.classList.remove('hidden');
-    } else if (gameState === 'inventory') {
-      gameState = 'playing';
-      inventoryScreen.classList.add('hidden');
-      if (touchActive) touchControls.classList.remove('hidden');
-    }
-  }
-
-  if (bagBtn) bagBtn.addEventListener('click', toggleInventory);
-  if (closeInvBtn) closeInvBtn.addEventListener('click', toggleInventory);
-  if (invSortBtn) {
-    invSortBtn.addEventListener('click', () => {
-      meta.sortInventory();
-      invToast.textContent = 'Inventory sorted.';
-      window.soundEngine.playClick();
-      renderInventory();
-    });
-  }
-  if (invUseBtn) {
-    invUseBtn.addEventListener('click', () => {
-      const inv = meta.getProfile().inventory || [];
-      const slot = inv[selectedInvSlot];
-      if (!slot || !player) return;
-      if (slot.id === 'medkit') {
-        if (player.hp >= player.maxHp) { invToast.textContent = 'HP already full!'; return; }
-        player.hp = Math.min(player.maxHp, player.hp + 30);
-        window.soundEngine.playHeal();
-        addFloatingText(player.x, player.y - 24, '+30 HP', '#5ef2a8');
-      } else if (slot.id === 'battery') {
-        player.battery = Math.min(100, player.battery + 45);
-        window.soundEngine.playPickup(true);
-        addFloatingText(player.x, player.y - 24, '+45% BATT', '#fde047');
-      } else if (slot.id === 'trap') {
-        floorTraps.push({ x: player.x, y: player.y, armed: true, life: 35 });
-        window.soundEngine.playDoor();
-        addFloatingText(player.x, player.y - 24, 'TRAP ARMED', '#ff8a3d');
-      } else if (slot.id === 'decoy') {
-        floorDecoys.push({ x: player.x, y: player.y, life: 6.5, ping: 0 });
-        window.soundEngine.playSonar(false);
-        addFloatingText(player.x, player.y - 24, 'DECOY ACTIVE!', '#7df5d2');
-      } else if (slot.id === 'ammo') {
-        const targets = enemies.slice(0, 3);
-        targets.forEach((t) => {
-          damageEnemy(t, 55 * getDamageMult(), '#6ef7ff');
-          t.stun = Math.max(t.stun, 1.2);
-          lightningArcs.push({ x1: player.x, y1: player.y, x2: t.x, y2: t.y, life: 0.2, color: '#6ef7ff' });
-        });
-        window.soundEngine.playTaser();
-        addFloatingText(player.x, player.y - 24, 'TASER OVERCHARGE!', '#6ef7ff');
-      } else if (slot.id === 'core') {
-        runCredits += 25;
-        runXp += 60;
-        window.soundEngine.playLevelUp();
-        addFloatingText(player.x, player.y - 24, '+25 CR · +60 XP', '#f7c86a');
-      } else if (slot.id === 'document') {
-        runCredits += 12;
-        runXp += 35;
-        window.soundEngine.playPickup(true);
-        addFloatingText(player.x, player.y - 24, 'REPORT LOGGED +12 CR', '#f7c86a');
-      } else {
-        invToast.textContent = 'Used automatically at Supply Crates / Crafting.';
-        return;
-      }
-      meta.removeInventoryAt(selectedInvSlot, 1);
-      renderInventory();
-    });
-  }
-  if (invDropBtn) {
-    invDropBtn.addEventListener('click', () => {
-      const rem = meta.removeInventoryAt(selectedInvSlot, 1);
-      if (!rem || !player) return;
-      floorItems.push({ x: player.x + 26, y: player.y, id: rem.id, phase: 0 });
-      invToast.textContent = `Dropped ${meta.INV_ITEMS[rem.id].name} on floor.`;
-      window.soundEngine.playClick();
-      renderInventory();
-    });
-  }
-  // Legacy quick-craft listener removed — handled by startTimedCraft() above
   const pauseScreen = document.getElementById('pauseScreen');
   const resumeBtn = document.getElementById('resumeBtn');
   const pauseMuteBtn = document.getElementById('pauseMuteBtn');
@@ -827,17 +497,6 @@
   let noiseRings = [];
 
   const startBtn = document.getElementById('startBtn');
-  const continueBtn = document.getElementById('continueBtn');
-  const survivalModeBtn = document.getElementById('survivalModeBtn');
-  const openSettingsBtn = document.getElementById('openSettingsBtn');
-  const settingsScreen = document.getElementById('settingsScreen');
-  const closeSettingsBtn = document.getElementById('closeSettingsBtn');
-  const settingsMuteBtn = document.getElementById('settingsMuteBtn');
-  const settingsVibeBtn = document.getElementById('settingsVibeBtn');
-  const settingsSyncBtn = document.getElementById('settingsSyncBtn');
-  const openCreditsBtn = document.getElementById('openCreditsBtn');
-  const creditsScreen = document.getElementById('creditsScreen');
-  const closeCreditsBtn = document.getElementById('closeCreditsBtn');
   const restartBtn = document.getElementById('restartBtn');
   const modeSelectScreen = document.getElementById('modeSelectScreen');
   const closeModeSelectBtn = document.getElementById('closeModeSelectBtn');
@@ -1263,8 +922,6 @@
   let height = 720;
   let gameState = 'title'; // title | playing | levelup | gameover | victory
   let lastTime = 0;
-  let lastDt = 0.016;
-  let cachedBeamPts = null;
 
   let walls = [];
   let waters = [];
@@ -1397,15 +1054,6 @@
       angle: 0,
       hp: 100 + bonusHp,
       maxHp: 100 + bonusHp,
-      stamina: 100,
-      maxStamina: 100,
-      exhausted: false,
-      crouching: false,
-      sprinting: false,
-      hurtSlow: 0,
-      respawnUsed: false,
-      lightOn: true,
-      battery: 100,
       xp: 0,
       xpNext: 22,
       level: 1,
@@ -1471,12 +1119,6 @@
     }));
     ichorDrops = [];
     medkits = [];
-    batteries = [];
-    floorTraps = [];
-    floorDecoys = [];
-    floorItems = [];
-    footprints = [];
-    footprintTimer = 0;
     particles = [];
     decals = [];
     floatingTexts = [];
@@ -1519,10 +1161,6 @@
     for (let i = 0; i < (activeBoosts.medpack ? 5 : 2); i++) {
       const mpos = findOpenSpawnNear(player.x, player.y, 140, 520);
       medkits.push({ x: mpos.x, y: mpos.y, r: 10, phase: Math.random() * Math.PI * 2 });
-    }
-    for (let i = 0; i < 3; i++) {
-      const bpos = findOpenSpawnNear(player.x, player.y, 200, 620);
-      batteries.push({ x: bpos.x, y: bpos.y, r: 9, phase: Math.random() * Math.PI * 2 });
     }
     const boostNames = Object.keys(activeBoosts);
     if (boostNames.length) {
@@ -1716,15 +1354,9 @@
   window.addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase();
     keys[k] = true;
-    if (k === 'escape' && (gameState === 'playing' || gameState === 'paused' || gameState === 'inventory')) {
+    if (k === 'escape' && (gameState === 'playing' || gameState === 'paused')) {
       e.preventDefault();
-      if (gameState === 'inventory') toggleInventory();
-      else togglePause();
-      return;
-    }
-    if (k === 'i' && (gameState === 'playing' || gameState === 'inventory')) {
-      e.preventDefault();
-      toggleInventory();
+      togglePause();
       return;
     }
     if (gameState !== 'playing') return;
@@ -1733,14 +1365,6 @@
       triggerSonar(false);
     } else if (k === 'e') {
       interact();
-    } else if (k === 'f') {
-      toggleFlashlight();
-    } else if (k === 't') {
-      cycleBeamType();
-    } else if (k === 'f3') {
-      e.preventDefault();
-      showAiDebug = !showAiDebug;
-      addFloatingText(player.x, player.y - 32, showAiDebug ? 'AI DEBUG: ON' : 'AI DEBUG: OFF', '#7df5d2');
     }
   });
 
@@ -1753,75 +1377,7 @@
     mouse.y = e.clientY;
   });
 
-  // Wire cinematic hover & click SFX across all main menu items
-  document.querySelectorAll('.cinema-item, .cinema-pill').forEach((el) => {
-    el.addEventListener('mouseenter', () => {
-      window.soundEngine.init();
-      window.soundEngine.playHover();
-    });
-    el.addEventListener('click', () => {
-      window.soundEngine.init();
-      window.soundEngine.playClick();
-    });
-  });
-
-  // Main menu: CONTINUE (launches immediately in last/selected mode)
-  if (continueBtn) {
-    continueBtn.addEventListener('click', () => {
-      window.soundEngine.init();
-      startGame();
-    });
-  }
-
-  // Main menu: SURVIVAL MODE (launches directly into ENDLESS biome)
-  if (survivalModeBtn) {
-    survivalModeBtn.addEventListener('click', () => {
-      window.soundEngine.init();
-      currentMode = 'ENDLESS';
-      modePills.forEach((p) => p.classList.toggle('active', p.dataset.mode === 'ENDLESS'));
-      stdDiffRow.classList.add('hidden');
-      startGame();
-    });
-  }
-
-  // Main menu: SETTINGS modal
-  if (openSettingsBtn) {
-    openSettingsBtn.addEventListener('click', () => {
-      window.soundEngine.init();
-      if (settingsMuteBtn) settingsMuteBtn.textContent = window.soundEngine.muted ? '🔇 SOUND: OFF' : '🔊 SOUND: ON';
-      if (settingsVibeBtn) settingsVibeBtn.textContent = vibeEnabled ? '📳 VIBRATION: ON' : '📴 VIBRATION: OFF';
-      settingsScreen.classList.remove('hidden');
-    });
-    closeSettingsBtn.addEventListener('click', () => settingsScreen.classList.add('hidden'));
-    settingsMuteBtn.addEventListener('click', () => {
-      window.soundEngine.toggleMute();
-      syncMuteUI();
-      settingsMuteBtn.textContent = window.soundEngine.muted ? '🔇 SOUND: OFF' : '🔊 SOUND: ON';
-    });
-    settingsVibeBtn.addEventListener('click', () => {
-      vibeEnabled = !vibeEnabled;
-      if (pauseVibeBtn) pauseVibeBtn.textContent = vibeEnabled ? '📳 VIBE ON' : '📴 VIBE OFF';
-      settingsVibeBtn.textContent = vibeEnabled ? '📳 VIBRATION: ON' : '📴 VIBRATION: OFF';
-      if (vibeEnabled) haptic(35);
-    });
-    settingsSyncBtn.addEventListener('click', () => {
-      settingsScreen.classList.add('hidden');
-      syncCodeDisplay.textContent = meta.getSyncCode();
-      syncStatusText.textContent = '';
-      syncScreen.classList.remove('hidden');
-    });
-  }
-
-  // Main menu: CREDITS modal
-  if (openCreditsBtn) {
-    openCreditsBtn.addEventListener('click', () => {
-      window.soundEngine.init();
-      creditsScreen.classList.remove('hidden');
-    });
-    closeCreditsBtn.addEventListener('click', () => creditsScreen.classList.add('hidden'));
-  }
-
-  // Main screen NEW GAME opens the clean Mode & Difficulty selector modal
+  // Main screen START GAME opens the clean Mode & Difficulty selector modal
   startBtn.addEventListener('click', () => {
     window.soundEngine.init();
     modeSelectScreen.classList.remove('hidden');
@@ -2065,19 +1621,14 @@
     rows.forEach((r, idx) => {
       const tr = document.createElement('tr');
       if (r.isMe) tr.className = 'me-row';
-      const cells = [
-        `#${idx + 1}`,
-        String(r.name || 'UNKNOWN'),
-        String(r.skin || 'Night Guard'),
-        String(r.mode || 'STANDARD'),
-        formatClock(Number(r.time) || 0),
-        String(Math.max(0, Math.floor(Number(r.kills) || 0))),
-      ];
-      cells.forEach((val) => {
-        const td = document.createElement('td');
-        td.textContent = val;
-        tr.appendChild(td);
-      });
+      tr.innerHTML = `
+        <td>#${idx + 1}</td>
+        <td>${r.name}</td>
+        <td>${r.skin}</td>
+        <td>${r.mode}</td>
+        <td>${formatClock(r.time)}</td>
+        <td>${r.kills}</td>
+      `;
       boardBody.appendChild(tr);
     });
   }
@@ -2357,14 +1908,15 @@
     p.history.forEach((h) => {
       const tr = document.createElement('tr');
       const rColor = (meta.RARITIES[h.rarity] || { color: '#ccc' }).color;
-      const tdDate = document.createElement('td'); tdDate.textContent = String(h.date || '');
-      const tdName = document.createElement('td'); tdName.textContent = String(h.name || '');
-      const tdSkin = document.createElement('td'); tdSkin.textContent = String(h.skin || ''); tdSkin.style.color = rColor; tdSkin.style.fontWeight = '700';
-      const tdMode = document.createElement('td'); tdMode.textContent = String(h.mode || 'STANDARD');
-      const tdTime = document.createElement('td'); tdTime.textContent = formatClock(Number(h.time) || 0);
-      const tdKills = document.createElement('td'); tdKills.textContent = String(Math.max(0, Math.floor(Number(h.kills) || 0)));
-      const tdRes = document.createElement('td'); tdRes.className = h.victory ? 'win-tag' : 'loss-tag'; tdRes.textContent = h.victory ? 'DAWN' : 'LOST';
-      tr.append(tdDate, tdName, tdSkin, tdMode, tdTime, tdKills, tdRes);
+      tr.innerHTML = `
+        <td>${h.date}</td>
+        <td>${h.name}</td>
+        <td style="color:${rColor};font-weight:700;">${h.skin}</td>
+        <td>${h.mode || 'STANDARD'}</td>
+        <td>${formatClock(h.time)}</td>
+        <td>${h.kills}</td>
+        <td class="${h.victory ? 'win-tag' : 'loss-tag'}">${h.victory ? 'DAWN' : 'LOST'}</td>
+      `;
       historyBody.appendChild(tr);
     });
   }
@@ -2562,8 +2114,8 @@
   }
 
   function interact() {
-    // Check active breaker first during blackout (skip permanent BLACKOUT mode)
-    if (currentMode !== 'BLACKOUT' && isBlackout && activeBreakerIdx >= 0) {
+    // Check active breaker first during blackout
+    if (isBlackout && activeBreakerIdx >= 0) {
       const b = breakers[activeBreakerIdx];
       if (Math.hypot(player.x - b.wx, player.y - b.wy) < 88) {
         restorePower(true);
@@ -2581,19 +2133,11 @@
       for (let i = 0; i < 4; i++) {
         ichorDrops.push({ x: supplyCrate.x + (Math.random() - 0.5) * 44, y: supplyCrate.y + (Math.random() - 0.5) * 44, val: 12, r: 7, phase: i });
       }
-      // Use Sector Keycard automatically if carried for a silent unlock!
-      const invArr = meta.getProfile().inventory || [];
-      const keyIdx = invArr.findIndex((s) => s && s.id === 'keycard');
-      if (keyIdx >= 0) {
-        meta.removeInventoryAt(keyIdx, 1);
-        addFloatingText(supplyCrate.x, supplyCrate.y - 24, 'KEYCARD USED · SILENT +15 CR!', '#7df5d2');
-      } else {
-        addFloatingText(supplyCrate.x, supplyCrate.y - 24, 'SUPPLY CRATE · +15 CR & MEDKIT!', '#7df5d2');
-        // Mini-ambush ripple attracts nearby horrors
-        noiseRings.push({ x: supplyCrate.x, y: supplyCrate.y, r: 12, maxR: 220, life: 0.9 });
-        for (const e of enemies) {
-          if (Math.hypot(e.x - supplyCrate.x, e.y - supplyCrate.y) < 360) e.sonarTimer = Math.max(e.sonarTimer, 1.8);
-        }
+      addFloatingText(supplyCrate.x, supplyCrate.y - 24, 'SUPPLY CRATE · +15 CR & MEDKIT!', '#7df5d2');
+      // Mini-ambush ripple attracts nearby horrors
+      noiseRings.push({ x: supplyCrate.x, y: supplyCrate.y, r: 12, maxR: 220, life: 0.9 });
+      for (const e of enemies) {
+        if (Math.hypot(e.x - supplyCrate.x, e.y - supplyCrate.y) < 360) e.sonarTimer = Math.max(e.sonarTimer, 1.8);
       }
       return;
     }
@@ -2702,27 +2246,19 @@
     const t = elapsed;
     const roll = Math.random();
     let type = 'crawler';
-    if (t > 80 && roll > 0.91) type = 'mimic';
-    else if (t > 65 && roll > 0.84) type = 'hunter';
-    else if (t > 55 && roll > 0.77) type = 'watcher';
-    else if (t > 30 && roll > 0.70) type = 'runner';
-    else if (t > 60 && roll > 0.63) type = 'dasher';
-    else if (t > 45 && roll > 0.56) type = 'spitter';
-    else if (t > 35 && roll > 0.49) type = 'leech';
-    else if (t > 18 && roll > 0.38) type = 'mannequin';
+    if (t > 65 && roll > 0.85) type = 'dasher';
+    else if (t > 45 && roll > 0.72) type = 'spitter';
+    else if (t > 35 && roll > 0.62) type = 'leech';
+    else if (t > 18 && roll > 0.48) type = 'mannequin';
 
     const dm = getDiffMultipliers();
     const diffScale = (1 + t / 210 + player.corruption * 0.008) * dm.hp;
     const stats = {
-      crawler:   { hp: 36, speed: 92,  r: 12, dmg: 10, xp: 6,  color: '#89a894' },
-      mannequin: { hp: 82, speed: 70,  r: 15, dmg: 16, xp: 11, color: '#c8bfb0' },
-      leech:     { hp: 48, speed: 126, r: 11, dmg: 13, xp: 9,  color: '#b05dff' },
-      spitter:   { hp: 58, speed: 64,  r: 13, dmg: 12, xp: 11, color: '#5eff8a' },
-      dasher:    { hp: 62, speed: 118, r: 12, dmg: 15, xp: 12, color: '#38bdf8' },
-      runner:    { hp: 26, speed: 168, r: 10, dmg: 9,  xp: 10, color: '#fb7185' },
-      watcher:   { hp: 54, speed: 58,  r: 14, dmg: 8,  xp: 13, color: '#facc15' },
-      hunter:    { hp: 74, speed: 106, r: 14, dmg: 15, xp: 14, color: '#f97316' },
-      mimic:     { hp: 66, speed: 94,  r: 13, dmg: 14, xp: 14, color: '#e879f9' },
+      crawler: { hp: 36, speed: 92, r: 12, dmg: 10, xp: 6, color: '#89a894' },
+      mannequin: { hp: 82, speed: 70, r: 15, dmg: 16, xp: 11, color: '#c8bfb0' },
+      leech: { hp: 48, speed: 126, r: 11, dmg: 13, xp: 9, color: '#b05dff' },
+      spitter: { hp: 58, speed: 64, r: 13, dmg: 12, xp: 11, color: '#5eff8a' },
+      dasher: { hp: 62, speed: 118, r: 12, dmg: 15, xp: 12, color: '#38bdf8' },
     }[type];
 
     enemies.push({
@@ -2742,17 +2278,6 @@
       stun: 0,
       slow: 0,
       hitFlash: 0,
-      // 8-state dynamic AI fields
-      aiState: 'patrol',
-      homeX: pos.x,
-      homeY: pos.y,
-      patrolX: pos.x + (Math.random() - 0.5) * 160,
-      patrolY: pos.y + (Math.random() - 0.5) * 160,
-      lastSeenX: null,
-      lastSeenY: null,
-      memoryTimer: 0,
-      idleTimer: 0,
-      searchTimer: 0,
     });
   }
 
@@ -2788,19 +2313,10 @@
         phase: Math.random() * Math.PI * 2,
       });
 
-      // Rare medkit & battery cell drop (higher chance from tougher horrors)
+      // Rare medkit drop (higher chance from tougher horrors)
       const medChance = e.type === 'mannequin' ? 0.13 : e.type === 'leech' ? 0.11 : 0.025;
       if (medkits.length < 4 && Math.random() < medChance) {
         medkits.push({ x: e.x, y: e.y, r: 10, phase: Math.random() * Math.PI * 2 });
-      }
-      if (batteries.length < 5 && Math.random() < (e.type === 'crawler' ? 0.04 : 0.12)) {
-        batteries.push({ x: e.x + 12, y: e.y, r: 9, phase: Math.random() * Math.PI * 2 });
-      }
-      if (Math.random() < 0.18) {
-        meta.addInventoryItem('scrap', 1);
-      }
-      if (e.type === 'mannequin' && Math.random() < 0.12) {
-        meta.addInventoryItem('ammo', 1);
       }
 
       // Cursed Mutation: Ichor Leech lifesteal on kill
@@ -2915,7 +2431,6 @@
   }
 
   function endGame(victory) {
-    if (gameState === 'gameover' || gameState === 'victory') return;
     gameState = victory ? 'victory' : 'gameover';
     resetSticks();
     touchControls.classList.add('hidden');
@@ -3067,38 +2582,14 @@
       }
     }
 
-    // Subtle flashlight flicker + real low-battery flicker!
+    // Subtle flashlight flicker
     flickerTimer -= dt;
     if (flickerTimer <= 0) {
-      flickerTimer = 0.07 + Math.random() * 0.2;
-      if (!player.lightOn || player.battery <= 0) {
-        flickerMult = 0;
-      } else if (player.battery <= 25) {
-        flickerMult = Math.random() < 0.38 ? 0.25 : 0.85;
-      } else if (isBlackout) {
-        flickerMult = Math.random() < 0.22 ? 0.55 : 0.92;
-      } else {
-        flickerMult = Math.random() < 0.08 ? 0.72 : 1;
-      }
+      flickerTimer = 0.08 + Math.random() * 0.22;
+      if (isBlackout) flickerMult = Math.random() < 0.22 ? 0.55 : 0.92;
+      else flickerMult = Math.random() < 0.08 ? 0.72 : 1;
     }
     if (globalStrobe > 0) globalStrobe = Math.max(0, globalStrobe - dt * 1.4);
-
-    // Battery drain when ON, slow emergency recharge when OFF
-    const bt = BEAM_TYPES[beamTypeIdx];
-    if (!liveTutorial) {
-      if (player.lightOn && player.battery > 0) {
-        player.battery = Math.max(0, player.battery - bt.drain * dt);
-        if (player.battery <= 0) {
-          player.lightOn = false;
-          addFloatingText(player.x, player.y - 26, 'BATTERY DEPLETED!', '#ff475e');
-        }
-      } else if (!player.lightOn) {
-        player.battery = Math.min(100, player.battery + 6.5 * dt);
-      }
-    } else {
-      player.battery = 100;
-      player.lightOn = true;
-    }
 
     // Sound ambient
     window.soundEngine.updateAmbient(isBlackout, player.corruption);
@@ -3118,49 +2609,8 @@
       ix /= len;
       iy /= len;
     }
-    const isMoving = Math.hypot(ix, iy) > 0.08;
-    const wantCrouch = !!(keys['c'] || keys['control'] || touchCrouch);
-    const wantSprint = !!(keys['shift'] || touchSprint) && !wantCrouch;
-    player.crouching = wantCrouch;
-    if (wantSprint && isMoving && !player.exhausted && player.stamina > 0) {
-      player.sprinting = true;
-      player.stamina = Math.max(0, player.stamina - 28 * dt);
-      if (player.stamina <= 0) {
-        player.exhausted = true;
-        player.sprinting = false;
-      }
-    } else {
-      player.sprinting = false;
-      const regen = player.crouching ? 28 : isMoving ? 14 : 24;
-      player.stamina = Math.min(player.maxStamina, player.stamina + regen * dt);
-      if (player.exhausted && player.stamina >= 28) player.exhausted = false;
-    }
-
-    player.hurtSlow = Math.max(0, (player.hurtSlow || 0) - dt);
-    damageFlashAlpha = Math.max(0, damageFlashAlpha - dt * 2.8);
-    if (damageFlash) damageFlash.style.opacity = damageFlashAlpha.toFixed(2);
-    if (lowHpVignette) {
-      const hpRatio = player.hp / player.maxHp;
-      lowHpVignette.style.opacity = hpRatio <= 0.32 ? String(((0.32 - hpRatio) / 0.32) * 0.85) : '0';
-      if (hpRatio <= 0.28) window.soundEngine.playHeartbeat(0.75);
-    }
-
-    const stanceMult = player.sprinting ? 1.52 : player.crouching ? 0.58 : player.exhausted ? 0.88 : 1.0;
-    const hurtMult = player.hurtSlow > 0 ? 0.68 : 1.0;
-    const moveSpd = player.speed * (1 + (player.gear.bloodrush || 0) * 0.18) * stanceMult * hurtMult;
+    const moveSpd = player.speed * (1 + (player.gear.bloodrush || 0) * 0.18);
     moveWithCollisions(player, ix * moveSpd * dt, iy * moveSpd * dt, false);
-
-    // Leave subtle player footprint clues for The Hunter (less frequent when crouching)
-    footprintTimer -= dt;
-    if (isMoving && footprintTimer <= 0) {
-      footprintTimer = player.crouching ? 0.9 : 0.35;
-      footprints.push({ x: player.x, y: player.y, life: 12 });
-      if (footprints.length > 28) footprints.shift();
-    }
-    for (let i = footprints.length - 1; i >= 0; i--) {
-      footprints[i].life -= dt;
-      if (footprints[i].life <= 0) footprints.splice(i, 1);
-    }
 
     if (liveTutorial) {
       const movedNow = Math.hypot(ix, iy) * moveSpd * dt;
@@ -3173,11 +2623,11 @@
       updateLiveTutBanner();
     }
 
-    // Water puddle splash sound-aggro! (SILENT when crouching!)
+    // Water puddle splash sound-aggro!
     rippleTimer -= dt;
     const ptx = Math.floor(player.x / TILE);
     const pty = Math.floor(player.y / TILE);
-    if ((ix || iy) && !player.crouching && currentMap[pty] && currentMap[pty][ptx] === 'W' && rippleTimer <= 0) {
+    if ((ix || iy) && currentMap[pty] && currentMap[pty][ptx] === 'W' && rippleTimer <= 0) {
       rippleTimer = 0.55;
       window.soundEngine.playSplash();
       noiseRings.push({ x: player.x, y: player.y, r: 8, maxR: 130, life: 0.65 });
@@ -3259,12 +2709,11 @@
     player.eyeCd = Math.max(0, player.eyeCd - dt);
     player.spikeAngle += dt * 3.4;
 
-    // Auto-weapon logic (boosted by Weapon Evolutions & Flashlight Type!)
+    // Auto-weapon logic (boosted by Weapon Evolutions!)
     const beamLv = player.gear.beam || 1;
-    const activeBeam = player.lightOn && player.battery > 0;
-    const beamRange = activeBeam ? (255 + beamLv * 38) * bt.rangeMult * (evoSolar ? 1.32 : 1) * (isBlackout ? 0.85 : 1) : 0;
-    const beamHalfAng = (0.34 + beamLv * 0.05) * bt.widthMult * (evoSolar ? 1.25 : 1);
-    const beamDps = activeBeam ? (36 + beamLv * 18) * bt.dpsMult * (evoSolar ? 1.75 : 1) * getDamageMult() * flickerMult : 0;
+    const beamRange = (255 + beamLv * 38) * (evoSolar ? 1.32 : 1) * (isBlackout ? 0.85 : 1);
+    const beamHalfAng = (0.34 + beamLv * 0.05) * (evoSolar ? 1.25 : 1);
+    const beamDps = (36 + beamLv * 18) * (evoSolar ? 1.75 : 1) * getDamageMult() * flickerMult;
 
     // Flashlight burn (enemies + boss)
     for (const e of enemies) {
@@ -3334,18 +2783,14 @@
       if (bdist < boss.r + player.r && player.invuln <= 0) {
         player.hp -= boss.dmg;
         player.invuln = 0.7;
-        player.hurtSlow = 1.0;
-        damageFlashAlpha = 0.85;
         cam.shake = 12;
         window.soundEngine.playHurt();
         haptic(70);
         addFloatingText(player.x, player.y - 24, `-${boss.dmg}`, '#ff475e');
-        if (player.hp <= 0) { handlePlayerFatalHit(); return; }
+        if (player.hp <= 0) { endGame(false); return; }
       }
       if (boss.hp <= 0) {
         runBosses++;
-        meta.addInventoryItem('core', 1);
-        meta.addInventoryItem('keycard', 1);
         hitstopTimer = 0.08;
         globalStrobe = 0.65;
         cam.shake = 16;
@@ -3574,160 +3019,30 @@
       e.hitFlash = Math.max(0, e.hitFlash - dt);
 
       if (e.stun <= 0) {
-        const dToPlayer = Math.hypot(player.x - e.x, player.y - e.y) || 1;
-        const los = dToPlayer < 460 && hasLineOfSight(e.x, e.y, player.x, player.y);
-        const diffDet = currentMode === 'HARDCORE' ? 1.25 : stdDifficulty === 'HARD' ? 1.12 : stdDifficulty === 'EASY' ? 0.78 : 1.0;
-
-        // Dynamic detection radius (considers flashlight ON/OFF, blackout, crouch, sprint & difficulty!)
-        let sightRange = (isBlackout ? 190 : 285) * diffDet;
-        if (player.lightOn && player.battery > 0) sightRange += 105;
-        if (player.crouching) sightRange *= 0.62;
-        if (player.sprinting) sightRange += 95;
-        const hearingRange = (player.sprinting ? 310 : player.crouching ? 65 : 145) * diffDet;
-
-        const seesPlayer = (dToPlayer <= sightRange && los) || e.burnTimer > 0;
-        const hearsPlayer = dToPlayer <= hearingRange && Math.hypot(ix, iy) > 0.1;
-
-        // Decoy distraction override
-        let decoyTarget = null;
-        if (floorDecoys.length) {
-          const d0 = floorDecoys[0];
-          if (Math.hypot(e.x - d0.x, e.y - d0.y) < 380) decoyTarget = d0;
-        }
-
-        // 8-state FSM transitions
-        if (e.type === 'spitter' && dToPlayer < 190 && seesPlayer) {
-          e.aiState = 'retreat';
-        } else if (e.hp < e.maxHp * 0.22 && e.burnTimer > 0 && dToPlayer < 220) {
-          e.aiState = 'retreat';
-        } else if (decoyTarget && !seesPlayer) {
-          e.aiState = 'investigate';
-          e.lastSeenX = decoyTarget.x;
-          e.lastSeenY = decoyTarget.y;
-          e.memoryTimer = 2.5;
-        } else if (seesPlayer) {
-          e.lastSeenX = player.x;
-          e.lastSeenY = player.y;
-          e.memoryTimer = 4.2;
-          e.aiState = dToPlayer <= e.r + player.r + 18 ? 'attack' : 'chase';
-        } else if (hearsPlayer && e.aiState !== 'chase') {
-          e.lastSeenX = player.x;
-          e.lastSeenY = player.y;
-          e.memoryTimer = 3.0;
-          e.aiState = 'investigate';
-        } else if (e.aiState === 'chase' || e.aiState === 'attack') {
-          e.aiState = 'search';
-          e.searchTimer = 2.6;
-        } else if (e.aiState === 'search') {
-          e.searchTimer -= dt;
-          if (e.searchTimer <= 0) e.aiState = 'return';
-        } else if (e.aiState === 'investigate') {
-          e.memoryTimer -= dt;
-          if (e.memoryTimer <= 0) e.aiState = 'search';
-        } else if (e.aiState === 'return') {
-          if (Math.hypot(e.homeX - e.x, e.homeY - e.y) < 32) {
-            e.aiState = 'idle';
-            e.idleTimer = 1.4;
-          }
-        } else if (e.aiState === 'idle') {
-          e.idleTimer -= dt;
-          if (e.idleTimer <= 0) {
-            e.aiState = 'patrol';
-            e.patrolX = e.homeX + (Math.random() - 0.5) * 180;
-            e.patrolY = e.homeY + (Math.random() - 0.5) * 180;
-          }
-        }
-
-        // Compute target & speed for active AI state
-        let tx = e.x;
-        let ty = e.y;
-        let spd = e.speed;
-        if (e.aiState === 'idle') {
-          spd = 0;
-        } else if (e.aiState === 'patrol') {
-          tx = e.patrolX; ty = e.patrolY; spd *= 0.55;
-          if (Math.hypot(tx - e.x, ty - e.y) < 20) {
-            e.aiState = 'idle';
-            e.idleTimer = 1.1;
-          }
-        } else if (e.aiState === 'investigate' || e.aiState === 'search') {
-          tx = e.lastSeenX ?? e.homeX;
-          ty = e.lastSeenY ?? e.homeY;
-          spd *= 0.78;
-        } else if (e.aiState === 'return') {
-          tx = e.homeX; ty = e.homeY; spd *= 0.65;
-        } else if (e.aiState === 'retreat') {
-          tx = e.x - (player.x - e.x);
-          ty = e.y - (player.y - e.y);
-          spd *= 0.85;
-        } else {
-          // chase or attack
-          tx = player.x; ty = player.y;
-        }
-
-        const dx = tx - e.x;
-        const dy = ty - e.y;
+        const dx = player.x - e.x;
+        const dy = player.y - e.y;
         const dist = Math.hypot(dx, dy) || 1;
+        let spd = e.speed;
         if (e.type === 'leech' && isBlackout) spd *= 1.35;
-        if (e.type === 'runner') {
-          spd *= 1.0 + Math.max(0, Math.sin(elapsed * 8 + e.id)) * 0.35;
-        }
-        if (e.type === 'watcher') {
-          e.alertCd = Math.max(0, (e.alertCd || 0) - dt);
-          if (seesPlayer && dToPlayer < 320 && e.alertCd <= 0) {
-            e.alertCd = 6.0;
-            window.soundEngine.playWatcherAlert();
-            noiseRings.push({ x: e.x, y: e.y, r: 10, maxR: 260, life: 0.75 });
-            for (const other of enemies) {
-              if (other !== e && Math.hypot(other.x - e.x, other.y - e.y) < 340) {
-                other.aiState = 'chase';
-                other.lastSeenX = player.x;
-                other.lastSeenY = player.y;
-                other.memoryTimer = 5.0;
-              }
-            }
-          }
-          if (dToPlayer < 210) spd = -spd * 0.45;
-        }
-        if (e.type === 'hunter' && !seesPlayer && footprints.length) {
-          const clue = footprints[footprints.length - 1];
-          if (Math.hypot(clue.x - e.x, clue.y - e.y) < 420) {
-            e.aiState = 'investigate';
-            e.lastSeenX = clue.x;
-            e.lastSeenY = clue.y;
-            e.memoryTimer = 3.5;
-          }
-        }
-        if (e.type === 'mimic') {
-          e.mimicCd = (e.mimicCd || 4.5) - dt;
-          if (e.mimicCd <= 0 && dToPlayer < 460) {
-            e.mimicCd = 5.5 + Math.random() * 2.5;
-            window.soundEngine.playMimicPing();
-            const fx = e.x + (Math.random() - 0.5) * 90;
-            const fy = e.y + (Math.random() - 0.5) * 90;
-            noiseRings.push({ x: fx, y: fy, r: 6, maxR: 120, life: 0.7 });
-          }
-        }
         if (e.type === 'dasher') {
+          // Freezes when lit by your beam, surges when you look away!
           if (e.burnTimer > 0) spd *= 0.1;
           else spd *= 1.95;
         }
         if (e.type === 'spitter') {
           e.spitCd = (e.spitCd || 2.4) - dt;
-          if (e.spitCd <= 0 && dToPlayer < 360 && los) {
+          if (dist < 260) spd = -spd * 0.35; // keep distance
+          if (e.spitCd <= 0 && dist < 360) {
             e.spitCd = 3.0;
-            const pdx = player.x - e.x;
-            const pdy = player.y - e.y;
-            const pd = Math.hypot(pdx, pdy) || 1;
             bossProjectiles.push({
               x: e.x, y: e.y,
-              vx: (pdx / pd) * 165, vy: (pdy / pd) * 165,
+              vx: (dx / dist) * 165, vy: (dy / dist) * 165,
               life: 2.0, color: '#5eff8a', dmg: e.dmg,
             });
           }
         }
         if (e.slow > 0) spd *= 0.48;
-        if (spd > 0) moveWithCollisions(e, (dx / dist) * spd * dt, (dy / dist) * spd * dt, true);
+        moveWithCollisions(e, (dx / dist) * spd * dt, (dy / dist) * spd * dt, true);
 
         // Enemies batter closed doors if pressed against one
         for (const d of doors) {
@@ -3744,43 +3059,17 @@
         }
 
         // Player contact damage
-        if (dToPlayer < e.r + player.r && player.invuln <= 0) {
+        if (dist < e.r + player.r && player.invuln <= 0) {
           player.hp -= e.dmg;
           player.invuln = 0.55;
-          player.hurtSlow = 0.9;
-          damageFlashAlpha = 0.72;
           cam.shake = Math.max(cam.shake, 9);
           window.soundEngine.playHurt();
           haptic(55);
           addFloatingText(player.x, player.y - 22, '-' + e.dmg, '#ff475e');
           if (player.hp <= 0) {
-            handlePlayerFatalHit();
+            endGame(false);
             return;
           }
-        }
-      }
-    }
-
-    // Lightweight enemy-to-enemy separation so hordes fan out organically
-    for (let i = 0; i < enemies.length; i++) {
-      const a = enemies[i];
-      for (let j = i + 1; j < enemies.length; j++) {
-        const b = enemies[j];
-        const dx = b.x - a.x;
-        const dy = b.y - a.y;
-        const minDist = a.r + b.r + 2;
-        const d2 = dx * dx + dy * dy;
-        if (d2 > 0 && d2 < minDist * minDist) {
-          const d = Math.sqrt(d2) || 0.01;
-          const push = (minDist - d) * 0.25;
-          const nx = dx / d;
-          const ny = dy / d;
-          a.x -= nx * push;
-          a.y -= ny * push;
-          b.x += nx * push;
-          b.y += ny * push;
-          resolveTileCollision(a, true);
-          resolveTileCollision(b, true);
         }
       }
     }
@@ -3796,7 +3085,7 @@
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
       const lit = dist < beamRange && Math.abs(diff) < beamHalfAng && hasLineOfSight(player.x, player.y, stalker.x, stalker.y);
-      const sSpd = stalker.speed * (lit ? 0.55 : (!player.lightOn ? 0.58 : player.crouching ? 0.72 : 1));
+      const sSpd = stalker.speed * (lit ? 0.55 : 1);
       moveWithCollisions(stalker, (dx / dist) * sSpd * dt, (dy / dist) * sSpd * dt, false);
 
       // Heartbeat intensity based on proximity
@@ -3806,15 +3095,13 @@
       if (dist < stalker.r + player.r && player.invuln <= 0) {
         player.hp -= 26;
         player.invuln = 0.9;
-        player.hurtSlow = 1.2;
-        damageFlashAlpha = 0.95;
         cam.shake = 16;
         window.soundEngine.playHurt();
         addFloatingText(player.x, player.y - 28, '-26 STALKER', '#ff1e3c');
         // Knock stalker back slightly so player can react
         moveWithCollisions(stalker, -(dx / dist) * 110, -(dy / dist) * 110, false);
         if (player.hp <= 0) {
-          handlePlayerFatalHit();
+          endGame(false);
           return;
         }
       }
@@ -3880,60 +3167,6 @@
       }
     }
 
-    // Battery cell pickups (+40% battery)
-    for (let i = batteries.length - 1; i >= 0; i--) {
-      const b = batteries[i];
-      b.phase += dt * 4;
-      if (Math.hypot(player.x - b.x, player.y - b.y) < player.r + b.r + 8) {
-        if (player.battery < 98) {
-          player.battery = Math.min(100, player.battery + 40);
-          window.soundEngine.playPickup(true);
-          addFloatingText(b.x, b.y - 16, '+40% BATTERY', '#fde047');
-          batteries.splice(i, 1);
-        }
-      }
-    }
-
-    // Active Noise Decoys lure horrors with pulsing rings
-    for (let i = floorDecoys.length - 1; i >= 0; i--) {
-      const dc = floorDecoys[i];
-      dc.life -= dt;
-      dc.ping -= dt;
-      if (dc.ping <= 0) {
-        dc.ping = 0.8;
-        noiseRings.push({ x: dc.x, y: dc.y, r: 8, maxR: 170, life: 0.6 });
-      }
-      if (dc.life <= 0) floorDecoys.splice(i, 1);
-    }
-
-    // Floor Shock Traps & dropped items update
-    for (let i = floorTraps.length - 1; i >= 0; i--) {
-      const tr = floorTraps[i];
-      tr.life -= dt;
-      if (tr.life <= 0) { floorTraps.splice(i, 1); continue; }
-      for (const e of enemies) {
-        if (Math.hypot(e.x - tr.x, e.y - tr.y) < 34) {
-          damageEnemy(e, 75 * getDamageMult(), '#ff8a3d');
-          e.stun = 2.2;
-          window.soundEngine.playTaser();
-          addFloatingText(tr.x, tr.y - 16, 'TRAP SPRUNG!', '#ff8a3d');
-          floorTraps.splice(i, 1);
-          break;
-        }
-      }
-    }
-    for (let i = floorItems.length - 1; i >= 0; i--) {
-      const fi = floorItems[i];
-      fi.phase += dt * 4;
-      if (Math.hypot(player.x - fi.x, player.y - fi.y) < player.r + 18) {
-        if (meta.addInventoryItem(fi.id, 1)) {
-          window.soundEngine.playPickup(false);
-          addFloatingText(fi.x, fi.y - 14, `+1 ${meta.INV_ITEMS[fi.id].name}`, '#7df5d2');
-          floorItems.splice(i, 1);
-        }
-      }
-    }
-
     // Collectible Secret Lore Note pickup
     if (lorePickup && !lorePickup.collected && Math.hypot(player.x - lorePickup.x, player.y - lorePickup.y) < player.r + 18) {
       lorePickup.collected = true;
@@ -3973,32 +3206,6 @@
   function updateHUD() {
     hpBar.style.width = Math.max(0, (player.hp / player.maxHp) * 100) + '%';
     hpText.textContent = `${Math.max(0, Math.ceil(player.hp))} / ${player.maxHp}`;
-    if (stamBar) stamBar.style.width = Math.max(0, ((player.stamina ?? 100) / (player.maxStamina || 100)) * 100) + '%';
-    if (battBar) {
-      const bPct = Math.max(0, Math.min(100, player.battery ?? 100));
-      battBar.style.width = `${bPct}%`;
-      battBar.className = 'bar-fill batt-fill' + (!player.lightOn ? ' off' : bPct <= 25 ? ' low' : '');
-    }
-    if (battText) {
-      const btLabel = BEAM_TYPES[beamTypeIdx].label;
-      battText.textContent = player.lightOn
-        ? `🔋 ${Math.ceil(player.battery ?? 100)}% · ${btLabel}`
-        : `OFF · RECHARGING ${Math.ceil(player.battery ?? 100)}%`;
-    }
-    if (statusText) {
-      const hpRatio = player.hp / player.maxHp;
-      statusText.textContent = hpRatio <= 0.3
-        ? 'CRITICAL'
-        : player.hurtSlow > 0
-          ? 'INJURED'
-          : player.exhausted
-            ? 'EXHAUSTED'
-            : player.sprinting
-              ? 'SPRINTING'
-              : player.crouching
-                ? 'STEALTH'
-                : 'WALKING';
-    }
     xpBar.style.width = Math.min(100, (player.xp / player.xpNext) * 100) + '%';
     levelText.textContent = player.level;
     clockText.textContent = formatClock(elapsed);
@@ -4202,22 +3409,22 @@
       ctx.fillRect(lorePickup.x - 4, lorePickup.y + bob, 8, 2);
     }
 
-    // Bio-hazard drifting spores in Endless mode (dt-consistent!)
+    // Bio-hazard drifting spores in Endless mode
     if (currentMode === 'ENDLESS') {
       ctx.fillStyle = 'rgba(130, 255, 165, 0.35)';
       for (const sp of spores) {
-        sp.x = (sp.x + sp.vx * lastDt + MAP_W * TILE) % (MAP_W * TILE);
-        sp.y = (sp.y + sp.vy * lastDt + MAP_H * TILE) % (MAP_H * TILE);
+        sp.x = (sp.x + sp.vx * 0.016 + MAP_W * TILE) % (MAP_W * TILE);
+        sp.y = (sp.y + sp.vy * 0.016 + MAP_H * TILE) % (MAP_H * TILE);
         ctx.beginPath();
         ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
         ctx.fill();
       }
     }
 
-    // Visual Atmosphere V2: drifting dust motes (dt-consistent!) + blackout pulsing red wall alarms
+    // Visual Atmosphere V2: drifting dust motes + blackout pulsing red wall alarms
     for (const dm of dustMotes) {
-      dm.x = (dm.x + dm.vx * lastDt + MAP_W * TILE) % (MAP_W * TILE);
-      dm.y = (dm.y + dm.vy * lastDt + MAP_H * TILE) % (MAP_H * TILE);
+      dm.x = (dm.x + dm.vx * 0.016 + MAP_W * TILE) % (MAP_W * TILE);
+      dm.y = (dm.y + dm.vy * 0.016 + MAP_H * TILE) % (MAP_H * TILE);
       ctx.fillStyle = `rgba(220, 240, 238, ${dm.a * 0.35})`;
       ctx.beginPath();
       ctx.arc(dm.x, dm.y, dm.r, 0, Math.PI * 2);
@@ -4290,33 +3497,6 @@
       ctx.fillRect(m.x - 5, m.y - 2 + bob, 10, 4);
     }
 
-    // 8c. Battery cell pickups
-    for (const b of batteries) {
-      const bob = Math.sin(b.phase) * 2;
-      ctx.fillStyle = '#fde047';
-      ctx.fillRect(b.x - 6, b.y - 8 + bob, 12, 16);
-      ctx.fillStyle = '#78350f';
-      ctx.fillRect(b.x - 3, b.y - 11 + bob, 6, 3);
-      ctx.fillStyle = '#111827';
-      ctx.fillRect(b.x - 4, b.y - 3 + bob, 8, 6);
-    }
-
-    // 8d. Floor Shock Traps & dropped items
-    for (const tr of floorTraps) {
-      ctx.strokeStyle = '#ff8a3d';
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(tr.x, tr.y, 12, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = '#ff3b57';
-      ctx.beginPath(); ctx.arc(tr.x, tr.y, 4, 0, Math.PI * 2); ctx.fill();
-    }
-    for (const fi of floorItems) {
-      const def = meta.INV_ITEMS[fi.id];
-      if (!def) continue;
-      ctx.font = '16px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(def.icon, fi.x, fi.y + Math.sin(fi.phase) * 2);
-    }
-
     // 9. Enemies + 2.5D grounded shadows, layered silhouettes & health bars
     for (const e of enemies) {
       // Grounded drop shadow
@@ -4351,24 +3531,6 @@
         ctx.beginPath();
         ctx.arc(e.x - 4, e.y, e.r, 0, Math.PI * 2);
         ctx.stroke();
-      } else if (e.type === 'watcher') {
-        const wp = (Math.sin(elapsed * 6 + e.id) + 1) * 0.5;
-        ctx.strokeStyle = `rgba(250, 204, 21, ${0.35 + wp * 0.45})`;
-        ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(e.x, e.y - 2, e.r + 5 + wp * 4, 0, Math.PI * 2); ctx.stroke();
-      } else if (e.type === 'runner') {
-        ctx.strokeStyle = 'rgba(251, 113, 133, 0.65)';
-        ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(e.x - e.r - 6, e.y); ctx.lineTo(e.x - 2, e.y); ctx.stroke();
-      } else if (e.type === 'hunter') {
-        ctx.strokeStyle = '#f97316';
-        ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(e.x, e.y - 2, e.r + 3, 0, Math.PI * 2); ctx.stroke();
-      } else if (e.type === 'mimic') {
-        ctx.strokeStyle = 'rgba(232, 121, 249, 0.55)';
-        ctx.setLineDash([4, 4]);
-        ctx.beginPath(); ctx.arc(e.x, e.y - 2, e.r + 4, 0, Math.PI * 2); ctx.stroke();
-        ctx.setLineDash([]);
       }
 
       // Main raised body (shifted slightly up for 2.5D depth)
@@ -4494,25 +3656,20 @@
       const hurtFlash = player.invuln > 0 && Math.floor(elapsed * 20) % 2 === 0;
       meta.drawCharacter(ctx, player.x, player.y, player.r, player.angle, skin, elapsed, hurtFlash);
 
-      // Subtle raycasted tinted flashlight beam glow in world space (cached for darkness cutout!)
+      // Subtle raycasted tinted flashlight beam glow in world space
       const beamLv = player.gear.beam || 1;
-      const btDraw = BEAM_TYPES[beamTypeIdx];
-      if (player.lightOn && player.battery > 0 && flickerMult > 0) {
-        const beamRange = (255 + beamLv * 38) * btDraw.rangeMult * (isBlackout ? 0.85 : 1) * flickerMult;
-        const beamHalfAng = (0.34 + beamLv * 0.05) * btDraw.widthMult;
-        cachedBeamPts = castLightPolygon(player.x, player.y, player.angle, beamHalfAng, beamRange, 38);
-        const tGrad = ctx.createRadialGradient(player.x, player.y, 10, player.x, player.y, beamRange);
-        tGrad.addColorStop(0, skin.beam);
-        tGrad.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = tGrad;
-        ctx.beginPath();
-        ctx.moveTo(player.x, player.y);
-        for (const pt of cachedBeamPts) ctx.lineTo(pt.x, pt.y);
-        ctx.closePath();
-        ctx.fill();
-      } else {
-        cachedBeamPts = null;
-      }
+      const beamRange = (255 + beamLv * 38) * (isBlackout ? 0.85 : 1) * flickerMult;
+      const beamHalfAng = 0.34 + beamLv * 0.05;
+      const beamPts = castLightPolygon(player.x, player.y, player.angle, beamHalfAng, beamRange, 36);
+      const tGrad = ctx.createRadialGradient(player.x, player.y, 10, player.x, player.y, beamRange);
+      tGrad.addColorStop(0, skin.beam);
+      tGrad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = tGrad;
+      ctx.beginPath();
+      ctx.moveTo(player.x, player.y);
+      for (const pt of beamPts) ctx.lineTo(pt.x, pt.y);
+      ctx.closePath();
+      ctx.fill();
 
       // Floating Third Eye mutation
       if (player.gear.eye) {
@@ -4644,29 +3801,6 @@
     }
     ctx.globalAlpha = 1;
 
-    // Optional AI Debug Visualizer (toggle with F3)
-    if (showAiDebug) {
-      ctx.font = 'bold 9px monospace';
-      ctx.textAlign = 'center';
-      const stateColors = {
-        idle: '#94a3b8', patrol: '#38bdf8', investigate: '#facc15',
-        search: '#fb923c', chase: '#ff475e', attack: '#ff1e3c',
-        retreat: '#c084fc', return: '#4ade80',
-      };
-      for (const e of enemies) {
-        const col = stateColors[e.aiState] || '#fff';
-        ctx.fillStyle = col;
-        ctx.fillText((e.aiState || 'chase').toUpperCase(), e.x, e.y - e.r - 16);
-        if (e.lastSeenX !== null && e.lastSeenY !== null && (e.aiState === 'search' || e.aiState === 'investigate')) {
-          ctx.strokeStyle = col;
-          ctx.lineWidth = 1;
-          ctx.setLineDash([3, 3]);
-          ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(e.lastSeenX, e.lastSeenY); ctx.stroke();
-          ctx.setLineDash([]);
-        }
-      }
-    }
-
     ctx.restore();
 
     // 15. Diegetic Facility Radar / Minimap
@@ -4747,12 +3881,6 @@
       ctx.beginPath();
       ctx.arc(m.x * sx, m.y * sy, compact ? 2 : 2.6, 0, Math.PI * 2);
       ctx.fill();
-    }
-
-    // Battery cells (yellow dots on radar)
-    for (const b of batteries) {
-      ctx.fillStyle = '#fde047';
-      ctx.fillRect(b.x * sx - 1.5, b.y * sy - 1.5, 3, 3);
     }
 
     // Secret Supply Crate (cyan diamond on radar)
@@ -4851,24 +3979,21 @@
     lctx.arc(px, py, ambR, 0, Math.PI * 2);
     lctx.fill();
 
-    // True raycasted flashlight cone cutout (reuses cached polygon — 2x fewer raycasts!)
-    if (player.lightOn && player.battery > 0 && flickerMult > 0) {
-      const beamLv = player.gear.beam || 1;
-      const btDraw = BEAM_TYPES[beamTypeIdx];
-      const beamRange = (265 + beamLv * 38) * btDraw.rangeMult * (isBlackout ? 0.85 : 1) * flickerMult;
-      const beamHalfAng = (0.36 + beamLv * 0.05) * btDraw.widthMult;
-      const conePts = cachedBeamPts || castLightPolygon(player.x, player.y, player.angle, beamHalfAng, beamRange, 38);
-      const fg = lctx.createRadialGradient(px, py, 10, px, py, beamRange);
-      fg.addColorStop(0, 'rgba(0,0,0,1)');
-      fg.addColorStop(0.75, 'rgba(0,0,0,0.92)');
-      fg.addColorStop(1, 'rgba(0,0,0,0)');
-      lctx.fillStyle = fg;
-      lctx.beginPath();
-      lctx.moveTo(px, py);
-      for (const pt of conePts) lctx.lineTo(pt.x + ox, pt.y + oy);
-      lctx.closePath();
-      lctx.fill();
-    }
+    // True raycasted flashlight cone cutout (walls & closed doors block light!)
+    const beamLv = player.gear.beam || 1;
+    const beamRange = (265 + beamLv * 38) * (isBlackout ? 0.85 : 1) * flickerMult;
+    const beamHalfAng = 0.36 + beamLv * 0.05;
+    const conePts = castLightPolygon(player.x, player.y, player.angle, beamHalfAng, beamRange, 40);
+    const fg = lctx.createRadialGradient(px, py, 10, px, py, beamRange);
+    fg.addColorStop(0, 'rgba(0,0,0,1)');
+    fg.addColorStop(0.75, 'rgba(0,0,0,0.92)');
+    fg.addColorStop(1, 'rgba(0,0,0,0)');
+    lctx.fillStyle = fg;
+    lctx.beginPath();
+    lctx.moveTo(px, py);
+    for (const pt of conePts) lctx.lineTo(pt.x + ox, pt.y + oy);
+    lctx.closePath();
+    lctx.fill();
 
     // Warning Beacons cutout
     if (!isBlackout) {
@@ -5079,7 +4204,6 @@
     if (!lastTime) lastTime = ts;
     const dt = Math.min(0.05, (ts - lastTime) / 1000);
     lastTime = ts;
-    lastDt = gameState === 'playing' ? dt : 0;
     update(dt);
     render();
     renderTutorialDemo(ts * 0.001);
@@ -5105,78 +4229,6 @@
       setTimeout(() => el.remove(), 340);
     }, 3600);
   };
-
-  // Cinematic Real-Asset Loading Screen (tracks actual image, manifest & font loads)
-  const loadingScreen = document.getElementById('loadingScreen');
-  if (loadingScreen) {
-    const loadingBg = document.getElementById('loadingBg');
-    const loadingBarFill = document.getElementById('loadingBarFill');
-    const loadingPctText = document.getElementById('loadingPctText');
-    const loadingAssetText = document.getElementById('loadingAssetText');
-    const loadingTipText = document.getElementById('loadingTipText');
-
-    const bgs = ['og-banner.jpg', 'feature-graphic.png', 'icon-1024.png'];
-    const tips = [
-      'TIP: Shadow Dashers freeze inside your flashlight beam — keep them pinned!',
-      'TIP: Flip the active Breaker Box during a Blackout to banish the Stalker and heal +15 HP.',
-      'TIP: Halogen Lens LV 4 + Warning Beacon LV 2 evolves into the SOLAR ARRAY super weapon.',
-      'TIP: Arc Taser LV 3 + Active Sonar LV 2 evolves into the STORM COIL chain-lightning rig.',
-      'TIP: Walking through flooded puddles creates sound ripples that alert nearby horrors.',
-      'TIP: Check your Sector Radar before touching a glowing breaker — it could be a Mimic!',
-      'TIP: Use your 6-character Cloud Sync Code to carry skins & Credits between PC and Android.',
-    ];
-    loadingBg.style.backgroundImage = `url('${bgs[Math.floor(Math.random() * bgs.length)]}')`;
-    loadingTipText.textContent = tips[Math.floor(Math.random() * tips.length)];
-
-    const assets = [
-      { kind: 'img', src: 'og-banner.jpg', label: 'FACILITY ART' },
-      { kind: 'img', src: 'feature-graphic.png', label: 'SECTOR VISUALS' },
-      { kind: 'img', src: 'icon-192.png', label: 'SECURITY ICON' },
-      { kind: 'img', src: 'icon-512.png', label: 'ARMORY EMBLEM' },
-      { kind: 'img', src: 'icon-1024.png', label: 'HD LOGO' },
-      { kind: 'fetch', src: 'manifest.json', label: 'SYSTEM MANIFEST' },
-      { kind: 'fonts', src: 'fonts', label: 'TYPOGRAPHY' },
-    ];
-
-    let done = 0;
-    const total = assets.length;
-    const updateProgress = (label) => {
-      const pct = Math.min(100, Math.round((done / total) * 100));
-      loadingBarFill.style.width = `${pct}%`;
-      loadingPctText.textContent = `${pct}%`;
-      loadingAssetText.textContent = done >= total ? 'READY' : `LOADING ${label}...`;
-      if (done >= total) {
-        setTimeout(() => {
-          loadingScreen.classList.add('fade-out');
-          setTimeout(() => loadingScreen.remove(), 680);
-        }, 220);
-      }
-    };
-
-    const markOne = (label) => {
-      done++;
-      updateProgress(label);
-    };
-
-    loadingScreen.addEventListener('pointerdown', () => window.soundEngine.init(), { once: true });
-
-    assets.forEach((a) => {
-      if (a.kind === 'img') {
-        const im = new Image();
-        im.onload = () => markOne(a.label);
-        im.onerror = () => markOne(a.label);
-        im.src = a.src;
-      } else if (a.kind === 'fetch') {
-        fetch(a.src).catch(() => {}).finally(() => markOne(a.label));
-      } else if (a.kind === 'fonts') {
-        if (document.fonts && document.fonts.ready) {
-          document.fonts.ready.catch(() => {}).finally(() => markOne(a.label));
-        } else {
-          markOne(a.label);
-        }
-      }
-    });
-  }
 
   // Splash Intro (MADE BY DEV-26)
   const splashIntro = document.getElementById('splashIntro');

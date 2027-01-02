@@ -163,37 +163,6 @@
     return `${p}-${num}`;
   }
 
-  const INV_SIZE = 12;
-  const INV_ITEMS = {
-    medkit:   { id: 'medkit',   name: 'Medkit',          icon: '🩹', cat: 'medical',  stack: 5,  desc: 'Field trauma kit. Restores +30 HP immediately.' },
-    battery:  { id: 'battery',  name: 'Power Cell',      icon: '🔋', cat: 'utility',  stack: 5,  desc: 'High-density battery. Recharges flashlight by +45%.' },
-    keycard:  { id: 'keycard',  name: 'Sector Keycard',  icon: '🗝️', cat: 'key',      stack: 3,  desc: 'Opens Supply Crates silently without alerting horrors.' },
-    ammo:     { id: 'ammo',     name: 'Taser Charge',    icon: '⚡', cat: 'ammo',     stack: 8,  desc: 'Overcharge capacitor. Triggers an instant 3-target shock burst.' },
-    document: { id: 'document', name: 'Sector Report',   icon: '📄', cat: 'document', stack: 10, desc: 'Classified Sector 09 document. Grants +12 CR & +35 XP.' },
-    core:     { id: 'core',     name: 'Ichor Core',      icon: '🔮', cat: 'quest',    stack: 5,  desc: 'Special boss relic. Extract for +25 CR & +60 Account XP.' },
-    scrap:    { id: 'scrap',    name: 'Crafting Scrap',  icon: '⚙️', cat: 'material', stack: 20, desc: 'Salvaged alloy. Used to craft survival gear at the workbench.' },
-    trap:     { id: 'trap',     name: 'Shock Trap',      icon: '🪤', cat: 'trap',     stack: 5,  desc: 'Deploys an armed floor trap that stuns & burns pursuing horrors.' },
-    decoy:    { id: 'decoy',    name: 'Noise Decoy',     icon: '🔊', cat: 'utility',  stack: 5,  desc: 'Deploys a beeping lure that distracts nearby horrors & Stalker for 6s.' },
-  };
-
-  const CRAFT_RECIPES = [
-    { id: 'medkit',  name: 'Medkit',         icon: '🩹', unlockLv: 1, timeMs: 900,  cost: { scrap: 2 },             desc: 'Restores +30 HP immediately.' },
-    { id: 'battery', name: 'Power Cell',     icon: '🔋', unlockLv: 1, timeMs: 900,  cost: { scrap: 2 },             desc: 'Recharges flashlight by +45%.' },
-    { id: 'trap',    name: 'Shock Trap',     icon: '🪤', unlockLv: 1, timeMs: 1200, cost: { scrap: 2 },             desc: 'Stuns & burns pursuing horrors.' },
-    { id: 'decoy',   name: 'Noise Decoy',    icon: '🔊', unlockLv: 2, timeMs: 1400, cost: { scrap: 2, battery: 1 }, desc: 'Lures monsters & Stalker away for 6s.' },
-    { id: 'ammo',    name: 'Taser Charge',   icon: '⚡', unlockLv: 3, timeMs: 1600, cost: { scrap: 2, battery: 1 }, desc: '3-target shock burst capacitor.' },
-    { id: 'keycard', name: 'Sector Keycard', icon: '🗝️', unlockLv: 5, timeMs: 2000, cost: { scrap: 4, core: 1 },    desc: 'Silently opens Supply Crates.' },
-  ];
-
-  function defaultInventory() {
-    const slots = Array(INV_SIZE).fill(null);
-    slots[0] = { id: 'medkit', qty: 1 };
-    slots[1] = { id: 'battery', qty: 1 };
-    slots[2] = { id: 'trap', qty: 1 };
-    slots[3] = { id: 'scrap', qty: 2 };
-    return slots;
-  }
-
   function defaultProfile() {
     return {
       name: generateRandomCallsign(),
@@ -205,7 +174,6 @@
       ownedAvatars: ['night_guard'],
       equippedAvatar: 'night_guard',
       boosts: {},
-      inventory: defaultInventory(),
       dailyStreak: 0,
       lastDailyDate: '',
       lab: {},
@@ -229,52 +197,25 @@
     };
   }
 
-  function normalizeProfile(parsed, fallbackCode = '') {
-    const base = defaultProfile();
-    if (!parsed || typeof parsed !== 'object') return base;
-    const ownedSkins = Array.isArray(parsed.ownedSkins) && parsed.ownedSkins.length
-      ? [...new Set(['night_guard', ...parsed.ownedSkins.filter((s) => typeof s === 'string')])]
-      : ['night_guard'];
-    const ownedAvatars = Array.isArray(parsed.ownedAvatars) && parsed.ownedAvatars.length
-      ? [...new Set(['night_guard', ...parsed.ownedAvatars.filter((s) => typeof s === 'string')])]
-      : ['night_guard'];
-    const safeCredits = Math.max(0, Math.floor(Number(parsed.credits) || 0));
-    const safeXp = Math.max(0, Math.floor(Number(parsed.xp) || 0));
-    const safeLevel = Math.max(1, Math.floor(Number(parsed.level) || 1));
-    const cleanName = typeof parsed.name === 'string' && parsed.name.trim()
-      ? parsed.name.trim().replace(/[^a-zA-Z0-9 _-]/g, '').slice(0, 16) || base.name
-      : base.name;
-    return {
-      ...base,
-      ...parsed,
-      name: cleanName,
-      credits: safeCredits,
-      xp: safeXp,
-      level: safeLevel,
-      syncCode: fallbackCode || (typeof parsed.syncCode === 'string' ? parsed.syncCode : ''),
-      ownedSkins,
-      ownedAvatars,
-      equippedSkin: ownedSkins.includes(parsed.equippedSkin) ? parsed.equippedSkin : 'night_guard',
-      equippedAvatar: ownedAvatars.includes(parsed.equippedAvatar) ? parsed.equippedAvatar : 'night_guard',
-      lab: parsed.lab && typeof parsed.lab === 'object' ? parsed.lab : {},
-      boosts: parsed.boosts && typeof parsed.boosts === 'object' ? parsed.boosts : {},
-      inventory: Array.isArray(parsed.inventory) && parsed.inventory.length === INV_SIZE
-        ? parsed.inventory.map((s) => (s && INV_ITEMS[s.id] && s.qty > 0 ? { id: s.id, qty: Math.min(INV_ITEMS[s.id].stack, Math.floor(s.qty)) } : null))
-        : defaultInventory(),
-      missions: Array.isArray(parsed.missions) ? parsed.missions : [],
-      achievements: Array.isArray(parsed.achievements) ? parsed.achievements : [],
-      lore: Array.isArray(parsed.lore) ? parsed.lore : [],
-      lastFreeCapsuleDate: typeof parsed.lastFreeCapsuleDate === 'string' ? parsed.lastFreeCapsuleDate : '',
-      stats: { ...base.stats, ...(parsed.stats && typeof parsed.stats === 'object' ? parsed.stats : {}) },
-      history: Array.isArray(parsed.history) ? parsed.history.slice(0, 15) : [],
-    };
-  }
-
   function loadProfile() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return defaultProfile();
-      return normalizeProfile(JSON.parse(raw));
+      const parsed = JSON.parse(raw);
+      return {
+        ...defaultProfile(),
+        ...parsed,
+        lab: parsed.lab || {},
+        missions: Array.isArray(parsed.missions) ? parsed.missions : [],
+        achievements: Array.isArray(parsed.achievements) ? parsed.achievements : [],
+        lore: Array.isArray(parsed.lore) ? parsed.lore : [],
+        lastFreeCapsuleDate: parsed.lastFreeCapsuleDate || '',
+        stats: { ...defaultProfile().stats, ...(parsed.stats || {}) },
+        ownedSkins: Array.isArray(parsed.ownedSkins) && parsed.ownedSkins.length ? parsed.ownedSkins : ['night_guard'],
+        ownedAvatars: Array.isArray(parsed.ownedAvatars) && parsed.ownedAvatars.length ? parsed.ownedAvatars : ['night_guard'],
+        boosts: parsed.boosts || {},
+        history: Array.isArray(parsed.history) ? parsed.history : [],
+      };
     } catch {
       return defaultProfile();
     }
@@ -313,11 +254,9 @@
   }
 
   function addXpAndCredits(xpGain, creditGain) {
-    const safeXp = Math.max(0, Math.floor(Number(xpGain) || 0));
-    const safeCr = Math.max(0, Math.floor(Number(creditGain) || 0));
-    profile.credits += safeCr;
-    profile.stats.totalCredits = (Number(profile.stats.totalCredits) || 0) + safeCr;
-    profile.xp += safeXp;
+    profile.credits += creditGain;
+    profile.stats.totalCredits += creditGain;
+    profile.xp += xpGain;
     let levelsGained = 0;
     let bonusCredits = 0;
     while (profile.xp >= xpForNextLevel(profile.level)) {
@@ -793,10 +732,17 @@
         return { ok: false, msg: `No cloud save found for code ${code}.` };
       }
       const incoming = rows[0].profile;
-      if (!incoming || typeof incoming !== 'object') {
-        return { ok: false, msg: `Cloud save data for ${code} is invalid.` };
-      }
-      profile = normalizeProfile(incoming, code);
+      profile = {
+        ...defaultProfile(),
+        ...incoming,
+        syncCode: code,
+        lab: incoming.lab || {},
+        missions: Array.isArray(incoming.missions) ? incoming.missions : [],
+        achievements: Array.isArray(incoming.achievements) ? incoming.achievements : [],
+        stats: { ...defaultProfile().stats, ...(incoming.stats || {}) },
+        ownedSkins: Array.isArray(incoming.ownedSkins) && incoming.ownedSkins.length ? incoming.ownedSkins : ['night_guard'],
+        history: Array.isArray(incoming.history) ? incoming.history : [],
+      };
       saveProfile();
       return { ok: true, code, name: profile.name, level: profile.level, credits: profile.credits };
     } catch {
@@ -991,126 +937,10 @@
     return { ok: true, kind: 'xp', amount: xp, levelsGained: lvlInfo.levelsGained, free: isFree, label: `+${xp} ACCOUNT XP!` };
   }
 
-  function addInventoryItem(itemId, qty = 1) {
-    const def = INV_ITEMS[itemId];
-    if (!def || qty <= 0) return false;
-    if (!Array.isArray(profile.inventory) || profile.inventory.length !== INV_SIZE) {
-      profile.inventory = defaultInventory();
-    }
-    let left = qty;
-    for (const s of profile.inventory) {
-      if (left <= 0) break;
-      if (s && s.id === itemId && s.qty < def.stack) {
-        const take = Math.min(left, def.stack - s.qty);
-        s.qty += take;
-        left -= take;
-      }
-    }
-    for (let i = 0; i < INV_SIZE && left > 0; i++) {
-      if (!profile.inventory[i]) {
-        const take = Math.min(left, def.stack);
-        profile.inventory[i] = { id: itemId, qty: take };
-        left -= take;
-      }
-    }
-    saveProfile();
-    return left < qty;
-  }
-
-  function removeInventoryAt(idx, qty = 1) {
-    const s = profile.inventory && profile.inventory[idx];
-    if (!s) return null;
-    const removed = { id: s.id, qty: Math.min(qty, s.qty) };
-    s.qty -= removed.qty;
-    if (s.qty <= 0) profile.inventory[idx] = null;
-    saveProfile();
-    return removed;
-  }
-
-  function swapInventorySlots(a, b) {
-    if (a < 0 || b < 0 || a >= INV_SIZE || b >= INV_SIZE || a === b) return;
-    const tmp = profile.inventory[a];
-    profile.inventory[a] = profile.inventory[b];
-    profile.inventory[b] = tmp;
-    saveProfile();
-  }
-
-  function sortInventory() {
-    const order = ['medical', 'utility', 'ammo', 'trap', 'key', 'quest', 'document', 'material'];
-    const items = (profile.inventory || []).filter(Boolean).sort((a, b) => {
-      const da = INV_ITEMS[a.id];
-      const db = INV_ITEMS[b.id];
-      const ca = order.indexOf(da.cat);
-      const cb = order.indexOf(db.cat);
-      if (ca !== cb) return ca - cb;
-      return da.name.localeCompare(db.name);
-    });
-    profile.inventory = Array.from({ length: INV_SIZE }, (_, i) => items[i] || null);
-    saveProfile();
-  }
-
-  function countInventoryItem(itemId) {
-    return (profile.inventory || []).reduce((sum, s) => sum + (s && s.id === itemId ? s.qty : 0), 0);
-  }
-
-  function getRecipeStatus(recipeId) {
-    const rec = CRAFT_RECIPES.find((r) => r.id === recipeId);
-    if (!rec) return { ok: false, msg: 'Recipe not found.' };
-    if (profile.level < rec.unlockLv) {
-      return { ok: false, locked: true, rec, msg: `Unlocks at Account LV ${rec.unlockLv}.` };
-    }
-    const missing = [];
-    for (const [mat, need] of Object.entries(rec.cost)) {
-      const have = countInventoryItem(mat);
-      if (have < need) missing.push(`${need - have}× ${INV_ITEMS[mat].name}`);
-    }
-    if (missing.length) {
-      return { ok: false, rec, msg: `Missing: ${missing.join(', ')}` };
-    }
-    const def = INV_ITEMS[rec.id];
-    const hasRoom = (profile.inventory || []).some((s) => !s || (s.id === rec.id && s.qty < def.stack));
-    if (!hasRoom) return { ok: false, rec, msg: 'Inventory full (12/12 slots)!' };
-    return { ok: true, rec };
-  }
-
-  function craftItem(targetId) {
-    const status = getRecipeStatus(targetId);
-    if (!status.ok) return status;
-    const rec = status.rec;
-    const backup = profile.inventory.map((s) => (s ? { ...s } : null));
-    for (const [mat, amt] of Object.entries(rec.cost)) {
-      let need = amt;
-      for (let i = 0; i < INV_SIZE && need > 0; i++) {
-        const s = profile.inventory[i];
-        if (s && s.id === mat) {
-          const take = Math.min(need, s.qty);
-          s.qty -= take;
-          need -= take;
-          if (s.qty <= 0) profile.inventory[i] = null;
-        }
-      }
-      if (need > 0) {
-        profile.inventory = backup;
-        return { ok: false, msg: `Missing ${INV_ITEMS[mat].name}.` };
-      }
-    }
-    const added = addInventoryItem(rec.id, 1);
-    if (!added) {
-      profile.inventory = backup;
-      saveProfile();
-      return { ok: false, msg: 'Inventory full (12/12 slots)!' };
-    }
-    saveProfile();
-    return { ok: true, item: INV_ITEMS[rec.id], rec };
-  }
-
   window.k26Meta = {
     RARITIES,
     SKINS,
     BOOSTS,
-    INV_SIZE,
-    INV_ITEMS,
-    CRAFT_RECIPES,
     DAILY_REWARDS,
     LAB_PERKS,
     ACHIEVEMENTS,
@@ -1130,13 +960,6 @@
     buyBoost,
     consumeRunBoosts,
     getTotalBoostCount,
-    addInventoryItem,
-    removeInventoryAt,
-    swapInventorySlots,
-    sortInventory,
-    countInventoryItem,
-    getRecipeStatus,
-    craftItem,
     buyLabPerk,
     getLabCost,
     ensureDailyMissions,
