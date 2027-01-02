@@ -2394,12 +2394,31 @@ body.is-touch .gear-strip {
   padding: 18px 20px;
 }
 
+#lockerScreen .meta-header,
+#storeScreen .meta-header,
+#lockerScreen .rarity-tabs,
+#storeScreen .rarity-tabs,
+#lockerScreen .locker-toast,
+#storeScreen .locker-toast,
+.meta-panel > .meta-header,
+.meta-panel > .rarity-tabs {
+  flex-shrink: 0;
+}
+
+#lockerScreen .rarity-tabs {
+  min-height: 36px;
+  align-items: center;
+  overflow-y: hidden;
+}
+
 #lockTabSkins,
 #lockTabBadges {
+  flex-shrink: 0;
   font-size: 11px;
   padding: 8px 16px;
   border-radius: 6px;
   font-weight: 800;
+  line-height: 1.2;
 }
 
 #lockTabSkins.active,
