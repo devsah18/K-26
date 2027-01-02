@@ -136,12 +136,7 @@
   const alertBanner = document.getElementById('alertBanner');
   const bossBarWrap = document.getElementById('bossBarWrap');
   const bossNameText = document.getElementById('bossNameText');
-  const bossPhaseBadge = document.getElementById('bossPhaseBadge');
   const bossHpBar = document.getElementById('bossHpBar');
-  const bossWeakText = document.getElementById('bossWeakText');
-  const bossIntroBanner = document.getElementById('bossIntroBanner');
-  const bossIntroName = document.getElementById('bossIntroName');
-  const bossIntroSub = document.getElementById('bossIntroSub');
   const killsText = document.getElementById('killsText');
   const corruptionText = document.getElementById('corruptionText');
   const sonarText = document.getElementById('sonarText');
@@ -820,9 +815,6 @@
   let nextBossAt = 150;
   let boss = null;
   let bossProjectiles = [];
-  let bossHazards = [];
-  let bossIntroTimer = 0;
-  let lastDefeatedBy = '';
   let mimicBreaker = null;
   let supplyCrate = null;
   let lorePickup = null;
@@ -850,85 +842,6 @@
   const modeSelectScreen = document.getElementById('modeSelectScreen');
   const closeModeSelectBtn = document.getElementById('closeModeSelectBtn');
   const confirmStartBtn = document.getElementById('confirmStartBtn');
-  const mapSeedInput = document.getElementById('mapSeedInput');
-  const locationRow = document.getElementById('locationRow');
-  const locationDesc = document.getElementById('locationDesc');
-
-  const LOCATIONS = {
-    hospital: {
-      id: 'hospital', name: 'ABANDONED HOSPITAL', short: 'HOSPITAL',
-      desc: 'Quarantine Ward 09 · Flooded halls, gurneys & drywall shortcuts.',
-      darkAlpha: 0.89, tint: '2, 5, 7', particleColor: 'rgba(180, 220, 225, 0.22)',
-      wall: '#11171b', wallTop: '#243038', wallFace: '#0b1014', f1: '#11171b', f2: '#131a1f', water: 'rgba(30, 82, 95, 0.34)',
-      accent: '#7df5d2', termLabel: 'OVERRIDE TERMINAL', propTheme: 'hospital',
-    },
-    lab: {
-      id: 'lab', name: 'RESEARCH LABORATORY', short: 'RESEARCH LAB',
-      desc: 'Bio-Containment Wing · Shattered cryo pods, power relays & cyan mist.',
-      darkAlpha: 0.87, tint: '2, 8, 12', particleColor: 'rgba(110, 240, 255, 0.26)',
-      wall: '#0d1a22', wallTop: '#1b3545', wallFace: '#081218', f1: '#0e1920', f2: '#112029', water: 'rgba(35, 165, 200, 0.32)',
-      accent: '#38bdf8', termLabel: 'POWER RELAY', propTheme: 'lab',
-    },
-    bunker: {
-      id: 'bunker', name: 'UNDERGROUND BUNKER', short: 'BUNKER',
-      desc: 'Deep Blast Vault · Concrete corridors, valve puzzles & amber dust.',
-      darkAlpha: 0.90, tint: '8, 6, 3', particleColor: 'rgba(247, 200, 106, 0.22)',
-      wall: '#1c1814', wallTop: '#332c24', wallFace: '#120f0c', f1: '#181512', f2: '#1e1a16', water: 'rgba(90, 72, 34, 0.36)',
-      accent: '#f7c86a', termLabel: 'PRESSURE VALVE', propTheme: 'bunker',
-    },
-    forest: {
-      id: 'forest', name: 'FOREST RESEARCH FACILITY', short: 'FOREST LAB',
-      desc: 'Overgrown Outpost · Moonlit emerald fog, signal pylons & spores.',
-      darkAlpha: 0.84, tint: '3, 9, 5', particleColor: 'rgba(130, 255, 165, 0.32)',
-      wall: '#111a13', wallTop: '#223826', wallFace: '#0b120c', f1: '#101a12', f2: '#142217', water: 'rgba(38, 120, 78, 0.34)',
-      accent: '#4ade80', termLabel: 'SIGNAL PYLON', propTheme: 'forest',
-    },
-    tunnels: {
-      id: 'tunnels', name: 'MAINTENANCE TUNNELS', short: 'TUNNELS',
-      desc: 'Flooded Drainage Grid · Rusted grates, drainage valves & orange steam.',
-      darkAlpha: 0.92, tint: '7, 4, 2', particleColor: 'rgba(255, 159, 67, 0.20)',
-      wall: '#181210', wallTop: '#2d201c', wallFace: '#0f0b09', f1: '#14100e', f2: '#191411', water: 'rgba(42, 72, 82, 0.42)',
-      accent: '#ff9f43', termLabel: 'DRAINAGE VALVE', propTheme: 'tunnels',
-    },
-    chamber: {
-      id: 'chamber', name: 'EXPERIMENTAL CHAMBER', short: 'CHAMBER',
-      desc: 'Anomaly Core Sector · Crimson sigils, containment pylons & relic vault.',
-      darkAlpha: 0.91, tint: '10, 2, 6', particleColor: 'rgba(255, 65, 110, 0.28)',
-      wall: '#1a0d14', wallTop: '#331726', wallFace: '#10080d', f1: '#140c10', f2: '#1a0f15', water: 'rgba(155, 28, 72, 0.36)',
-      accent: '#ff3b6b', termLabel: 'CONTAINMENT PYLON', propTheme: 'chamber',
-    },
-  };
-  let currentLocation = 'hospital';
-  let envProps = [];
-  let envTerminals = [];
-  let secretWalls = [];
-  let hiddenLoot = [];
-  let spawnZones = [];
-  let puzzleSolved = false;
-  let hideLockers = [];
-  let generators = [];
-  let breakables = [];
-  let cctvConsoles = [];
-  let cctvTimer = 0;
-  let thunderFlash = 0;
-  let thunderTimer = 18;
-  let atmoEventTimer = 34;
-  let distortionTimer = 0;
-  let lightDipTimer = 0;
-  let psychSilhouette = null;
-  let falseDart = null;
-  let fogBanks = Array.from({ length: 5 }, (_, i) => ({
-    x: (i / 5) * 1.2,
-    y: 0.18 + ((i * 37) % 64) / 100,
-    r: 0.24 + (i % 3) * 0.08,
-    vx: 0.012 + (i % 2) * 0.008,
-  }));
-  let rainDrops = Array.from({ length: 90 }, () => ({
-    x: Math.random(),
-    y: Math.random(),
-    l: 12 + Math.random() * 14,
-    v: 0.65 + Math.random() * 0.55,
-  }));
   const openAvatarBtn = document.getElementById('openAvatarBtn');
   const topAvatarCanvas = document.getElementById('topAvatarCanvas');
   const avatarScreen = document.getElementById('avatarScreen');
@@ -1135,63 +1048,8 @@
 
   // Active procedurally generated map (fresh layout every shift!)
   let currentMap = [];
-  let currentSeed = '';
-  let mapRng = Math.random;
-  let escapeExit = null;
-  let reachableSet = new Set();
-
-  function hashSeedStr(str) {
-    let h = 2166136261 >>> 0;
-    for (let i = 0; i < str.length; i++) {
-      h ^= str.charCodeAt(i);
-      h = Math.imul(h, 16777619);
-    }
-    return h >>> 0;
-  }
-
-  function mulberry32(a) {
-    return function () {
-      let t = (a += 0x6d2b79f5);
-      t = Math.imul(t ^ (t >>> 15), t | 1);
-      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
-
-  function getReachableTiles(grid, startX = 13, startY = 9) {
-    const visited = new Set();
-    const queue = [{ x: startX, y: startY }];
-    visited.add(`${startX},${startY}`);
-    while (queue.length) {
-      const cur = queue.shift();
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-        const nx = cur.x + dx;
-        const ny = cur.y + dy;
-        const key = `${nx},${ny}`;
-        if (nx <= 0 || ny <= 0 || nx >= MAP_W - 1 || ny >= MAP_H - 1) continue;
-        if (visited.has(key) || grid[ny][nx] === '#') continue;
-        visited.add(key);
-        queue.push({ x: nx, y: ny });
-      }
-    }
-    return visited;
-  }
 
   function generateMap() {
-    // Reproducible seed support (user input or generated short code)
-    const rawSeed = mapSeedInput && mapSeedInput.value.trim()
-      ? mapSeedInput.value.trim().toUpperCase().slice(0, 16)
-      : `K26-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
-    currentSeed = rawSeed;
-    mapRng = mulberry32(hashSeedStr(`${rawSeed}:${currentLocation}:${currentMode}:${stdDifficulty}`));
-
-    // Difficulty-scaled layout parameters
-    const isHardMap = currentMode === 'HARDCORE' || stdDifficulty === 'HARD';
-    const isEasyMap = currentMode === 'STANDARD' && stdDifficulty === 'EASY';
-    const roomCount = isHardMap ? 14 : isEasyMap ? 9 : 12;
-    const waterMin = isHardMap ? 16 : isEasyMap ? 6 : 10;
-    const waterMax = isHardMap ? 24 : isEasyMap ? 12 : 18;
-
     // Start filled with walls
     const grid = Array.from({ length: MAP_H }, () => Array(MAP_W).fill('#'));
 
@@ -1203,7 +1061,7 @@
       }
     };
 
-    const randInt = (min, max) => Math.floor(mapRng() * (max - min + 1)) + min;
+    const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
 
     // 1. Carve central spawn atrium (slightly varied size each shift)
     const cx = randInt(11, 13);
@@ -1224,9 +1082,9 @@
     carveRect(1, hRow, MAP_W - 2, 1, '.');
     carveRect(vCol, 1, 1, MAP_H - 2, '.');
 
-    // 4. Carve varied rooms across quadrants & guarantee connections
+    // 4. Carve 8-11 varied rooms across the 4 quadrants
     const roomCenters = [];
-    for (let i = 0; i < roomCount; i++) {
+    for (let i = 0; i < 12; i++) {
       const rw = randInt(3, 5);
       const rh = randInt(3, 4);
       const rx = randInt(2, MAP_W - rw - 2);
@@ -1236,15 +1094,13 @@
       const rcy = Math.floor(ry + rh / 2);
       roomCenters.push({ x: rcx, y: rcy });
 
-      // Always connect room to at least one central cross corridor (zero dead-end islands!)
-      const doH = mapRng() < 0.72;
-      const doV = mapRng() < 0.72 || !doH;
-      if (doH) {
+      // Connect each room cleanly to the central cross corridors (no dead ends!)
+      if (Math.random() < 0.7) {
         const startX = Math.min(rcx, vCol);
         const endX = Math.max(rcx, vCol);
         for (let x = startX; x <= endX; x++) grid[rcy][x] = '.';
       }
-      if (doV) {
+      if (Math.random() < 0.7) {
         const startY = Math.min(rcy, hRow);
         const endY = Math.max(rcy, hRow);
         for (let y = startY; y <= endY; y++) grid[y][rcx] = '.';
@@ -1254,29 +1110,14 @@
     // Ensure center tile is always open for spawn
     carveRect(12, 8, 3, 3, '.');
 
-    // 4b. BFS connectivity validator: connect any isolated floor tile back to spawn
-    let reach = getReachableTiles(grid, 13, 9);
-    for (let y = 2; y < MAP_H - 2; y++) {
-      for (let x = 2; x < MAP_W - 2; x++) {
-        if (grid[y][x] === '#' || reach.has(`${x},${y}`)) continue;
-        // Carve L-corridor toward spawn center
-        let tx = x;
-        let ty = y;
-        while (tx !== 13) { tx += tx < 13 ? 1 : -1; grid[ty][tx] = '.'; }
-        while (ty !== 9) { ty += ty < 9 ? 1 : -1; grid[ty][tx] = '.'; }
-        reach = getReachableTiles(grid, 13, 9);
-      }
-    }
-    reachableSet = reach;
-
     // 5. Place flooded water puddles naturally
-    for (let i = 0; i < randInt(waterMin, waterMax); i++) {
+    for (let i = 0; i < randInt(10, 18); i++) {
       const wx = randInt(2, MAP_W - 4);
       const wy = randInt(2, MAP_H - 4);
       if (grid[wy][wx] === '.') {
         grid[wy][wx] = 'W';
-        if (mapRng() < 0.65 && grid[wy][wx + 1] === '.') grid[wy][wx + 1] = 'W';
-        if (mapRng() < 0.5 && grid[wy + 1][wx] === '.') grid[wy + 1][wx] = 'W';
+        if (Math.random() < 0.65 && grid[wy][wx + 1] === '.') grid[wy][wx + 1] = 'W';
+        if (Math.random() < 0.5 && grid[wy + 1][wx] === '.') grid[wy + 1][wx] = 'W';
       }
     }
 
@@ -1291,7 +1132,7 @@
         if (horizChoke || vertChoke) candidates.push({ x, y });
       }
     }
-    candidates.sort(() => mapRng() - 0.5);
+    candidates.sort(() => Math.random() - 0.5);
     for (const c of candidates) {
       if (doorCount >= 10) break;
       const nearOther = grid[c.y - 1][c.x] === 'D' || grid[c.y + 1][c.x] === 'D' || grid[c.y][c.x - 1] === 'D' || grid[c.y][c.x + 1] === 'D';
@@ -1308,7 +1149,7 @@
       { x0: 16, x1: MAP_W - 3, y0: 2, y1: 8 },
       { x0: 2, x1: 11, y0: 11, y1: MAP_H - 3 },
       { x0: 16, x1: MAP_W - 3, y0: 11, y1: MAP_H - 3 },
-    ].sort(() => mapRng() - 0.5).slice(0, 3);
+    ].sort(() => Math.random() - 0.5).slice(0, 3);
 
     for (const sec of sectors) {
       let placed = false;
@@ -1489,131 +1330,15 @@
         if (ch === '#') {
           walls.push({ x, y, wx, wy });
         } else if (ch === 'W') {
-          waters.push({ wx, wy, phase: mapRng() * Math.PI * 2 });
+          waters.push({ wx, wy, phase: Math.random() * Math.PI * 2 });
         } else if (ch === 'D') {
-          doors.push({ x, y, wx, wy, closed: false, locked: false, hp: 100 });
+          doors.push({ x, y, wx, wy, closed: false, hp: 100 });
         } else if (ch === 'B') {
           breakers.push({ x, y, wx: wx + TILE / 2, wy: wy + TILE / 2, active: false });
         } else if (ch === 'L') {
-          sconces.push({ wx: wx + TILE / 2, wy: wy + TILE / 2, phase: mapRng() * Math.PI * 2 });
+          sconces.push({ wx: wx + TILE / 2, wy: wy + TILE / 2, phase: Math.random() * Math.PI * 2 });
         }
       }
-    }
-    // Lock 1-3 doors based on difficulty (always solvable via guaranteed reachable keycard)
-    const lockCount = (currentMode === 'HARDCORE' || stdDifficulty === 'HARD') ? 3 : (stdDifficulty === 'EASY' ? 1 : 2);
-    const doorPool = doors.slice().sort(() => mapRng() - 0.5);
-    for (let i = 0; i < Math.min(lockCount, doorPool.length); i++) {
-      doorPool[i].closed = true;
-      doorPool[i].locked = true;
-    }
-    populateEnvironment();
-  }
-
-  function populateEnvironment() {
-    envProps = [];
-    envTerminals = [];
-    secretWalls = [];
-    hiddenLoot = [];
-    spawnZones = [];
-    puzzleSolved = false;
-    hideLockers = [];
-    generators = [];
-    breakables = [];
-    cctvConsoles = [];
-    cctvTimer = 0;
-
-    const openTiles = [];
-    for (let y = 2; y < MAP_H - 2; y++) {
-      for (let x = 2; x < MAP_W - 2; x++) {
-        if (currentMap[y][x] === '.' && reachableSet.has(`${x},${y}`) && Math.hypot(x - 13.5, y - 9.5) > 3.2) {
-          openTiles.push({ x, y, wx: x * TILE + TILE / 2, wy: y * TILE + TILE / 2 });
-        }
-      }
-    }
-    const shuffled = openTiles.slice().sort(() => mapRng() - 0.5);
-
-    // Guaranteed reachable Escape Route Exit (unlocks when both puzzle terminals are active)
-    const farExit = shuffled.slice().sort((a, b) => Math.hypot(b.x - 13.5, b.y - 9.5) - Math.hypot(a.x - 13.5, a.y - 9.5))[0];
-    escapeExit = farExit ? { x: farExit.wx, y: farExit.wy, unlocked: false } : null;
-
-    // Guaranteed accessible Keycard pickup near spawn so locked doors never soft-lock progression
-    const keyTile = openTiles.find((t) => Math.hypot(t.x - 13.5, t.y - 9.5) >= 3.5 && Math.hypot(t.x - 13.5, t.y - 9.5) <= 6.5);
-    if (keyTile) {
-      floorItems.push({ id: 'keycard', x: keyTile.wx, y: keyTile.wy, phase: 0 });
-    }
-
-    // 1. Environmental storytelling props (14 lightweight floor props)
-    for (let i = 0; i < Math.min(14, shuffled.length); i++) {
-      const t = shuffled[i];
-      envProps.push({ x: t.wx + (Math.random() - 0.5) * 14, y: t.wy + (Math.random() - 0.5) * 14, variant: i % 3, rot: (Math.random() - 0.5) * 0.5 });
-    }
-
-    // 2. Enemy spawn zones (3 pulsing hazard nests across quadrants)
-    const zonePool = shuffled.filter((t) => Math.hypot(t.x - 13.5, t.y - 9.5) > 6.5);
-    for (let i = 0; i < 3 && i < zonePool.length; i++) {
-      spawnZones.push({ x: zonePool[i].wx, y: zonePool[i].wy, r: 34 });
-    }
-
-    // 3. Environmental puzzle: 2 interactive terminals that unlock the vault cache
-    const termPool = shuffled.filter((t) => Math.hypot(t.x - 13.5, t.y - 9.5) > 5);
-    const chosenTerms = [];
-    for (const t of termPool) {
-      if (chosenTerms.length >= 2) break;
-      if (chosenTerms.every((c) => Math.hypot(c.wx - t.wx, c.wy - t.wy) > 320)) {
-        chosenTerms.push(t);
-        envTerminals.push({ x: t.wx, y: t.wy, active: false, idx: chosenTerms.length });
-      }
-    }
-
-    // 4. Hidden loot caches (1 unlocked right away, 1 locked by the 2-terminal puzzle)
-    const lootPool = termPool.filter((t) => chosenTerms.every((c) => Math.hypot(c.wx - t.wx, c.wy - t.wy) > 150));
-    if (lootPool[0]) {
-      hiddenLoot.push({ x: lootPool[0].wx, y: lootPool[0].wy, locked: false, opened: false, isVault: false });
-    }
-    if (lootPool[1]) {
-      hiddenLoot.push({ x: lootPool[1].wx, y: lootPool[1].wy, locked: envTerminals.length >= 2, opened: false, isVault: true });
-    }
-
-    // 5. Secret breachable passages (2 interior cracked walls separating open tiles)
-    const wallCandidates = [];
-    for (let y = 2; y < MAP_H - 2; y++) {
-      for (let x = 2; x < MAP_W - 2; x++) {
-        if (currentMap[y][x] !== '#') continue;
-        const hOpen = currentMap[y][x - 1] !== '#' && currentMap[y][x + 1] !== '#';
-        const vOpen = currentMap[y - 1][x] !== '#' && currentMap[y + 1][x] !== '#';
-        if ((hOpen || vOpen) && Math.hypot(x - 13.5, y - 9.5) > 3.5) {
-          wallCandidates.push({ x, y, wx: x * TILE + TILE / 2, wy: y * TILE + TILE / 2 });
-        }
-      }
-    }
-    wallCandidates.sort(() => Math.random() - 0.5);
-    for (let i = 0; i < Math.min(2, wallCandidates.length); i++) {
-      secretWalls.push({ ...wallCandidates[i], breached: false });
-    }
-
-    // 6. Hiding Lockers & Cupboards (4 spread across the facility)
-    const lockerPool = shuffled.filter((t) => Math.hypot(t.x - 13.5, t.y - 9.5) > 3.8);
-    for (let i = 0; i < 4 && i < lockerPool.length; i++) {
-      hideLockers.push({ x: lockerPool[i].wx, y: lockerPool[i].wy, r: 16 });
-    }
-
-    // 7. Backup Generator (1 interactive power unit that recharges battery & calms corruption)
-    const genTile = shuffled[4] || shuffled[0];
-    if (genTile) {
-      generators.push({ x: genTile.wx, y: genTile.wy, cooldown: 0, runningTimer: 0 });
-    }
-
-    // 8. Breakable Crates / Glass Cases (6 smashable objects with loot!)
-    const breakStart = Math.min(6, Math.max(0, shuffled.length - 6));
-    for (let i = breakStart; i < Math.min(breakStart + 6, shuffled.length); i++) {
-      const bt = shuffled[i];
-      breakables.push({ x: bt.wx, y: bt.wy, hp: 30, broken: false, hitFlash: 0 });
-    }
-
-    // 9. Interactive CCTV / Security Computers (2 per map, reveal enemies & objectives for 8s)
-    const cctvPool = shuffled.slice(12);
-    for (let i = 0; i < 2 && i < cctvPool.length; i++) {
-      cctvConsoles.push({ x: cctvPool[i].wx, y: cctvPool[i].wy, cooldown: 0 });
     }
   }
 
@@ -1701,15 +1426,6 @@
     stalker = null;
     boss = null;
     bossProjectiles = [];
-    bossHazards = [];
-    bossIntroTimer = 0;
-    lastDefeatedBy = '';
-    psychSilhouette = null;
-    falseDart = null;
-    lightDipTimer = 0;
-    thunderFlash = 0;
-    distortionTimer = 0;
-    if (bossIntroBanner) bossIntroBanner.classList.add('hidden');
     mimicBreaker = null;
     noiseRings = [];
     hitstopTimer = 0;
@@ -2017,8 +1733,6 @@
       triggerSonar(false);
     } else if (k === 'e') {
       interact();
-    } else if (k === 'r') {
-      tempLockNearestDoor();
     } else if (k === 'f') {
       toggleFlashlight();
     } else if (k === 't') {
@@ -2027,10 +1741,6 @@
       e.preventDefault();
       showAiDebug = !showAiDebug;
       addFloatingText(player.x, player.y - 32, showAiDebug ? 'AI DEBUG: ON' : 'AI DEBUG: OFF', '#7df5d2');
-    } else if (k === 'f4') {
-      e.preventDefault();
-      showPerfHud = !showPerfHud;
-      if (togglePerfBtn) togglePerfBtn.textContent = showPerfHud ? '📊 PERF HUD: ON' : '📊 PERF HUD: OFF';
     }
   });
 
@@ -2102,103 +1812,6 @@
     });
   }
 
-  // Mobile controls config & layout presets (outer scope so update/render can read mobileCfg)
-  let mobileCfg = { aimSens: 1.0, layout: 'default' };
-  try {
-    const savedMc = JSON.parse(localStorage.getItem('k26_mobile_cfg') || 'null');
-    if (savedMc && typeof savedMc === 'object') {
-      if (typeof savedMc.aimSens === 'number') mobileCfg.aimSens = Math.max(0.5, Math.min(2.0, savedMc.aimSens));
-      if (['default', 'compact', 'lefty'].includes(savedMc.layout)) mobileCfg.layout = savedMc.layout;
-    }
-  } catch {}
-  function applyMobileCfg() {
-    if (!touchControls) return;
-    touchControls.classList.remove('layout-compact', 'layout-lefty');
-    if (mobileCfg.layout === 'compact') touchControls.classList.add('layout-compact');
-    if (mobileCfg.layout === 'lefty') touchControls.classList.add('layout-lefty');
-  }
-  applyMobileCfg();
-
-  const touchBagBtn = document.getElementById('touchBagBtn');
-  if (touchBagBtn && bagBtn) {
-    touchBagBtn.addEventListener('touchstart', (e) => { e.preventDefault(); bagBtn.click(); }, { passive: false });
-    touchBagBtn.addEventListener('click', () => bagBtn.click());
-  }
-  const aimSensSlider = document.getElementById('aimSensSlider');
-  if (aimSensSlider) {
-    aimSensSlider.value = Math.round(mobileCfg.aimSens * 100);
-    aimSensSlider.addEventListener('input', () => {
-      mobileCfg.aimSens = Math.max(0.5, Math.min(2.0, Number(aimSensSlider.value) / 100));
-      try { localStorage.setItem('k26_mobile_cfg', JSON.stringify(mobileCfg)); } catch {}
-    });
-  }
-  const touchLayoutSelect = document.getElementById('touchLayoutSelect');
-  if (touchLayoutSelect) {
-    touchLayoutSelect.value = mobileCfg.layout;
-    touchLayoutSelect.addEventListener('change', () => {
-      mobileCfg.layout = touchLayoutSelect.value;
-      applyMobileCfg();
-      try { localStorage.setItem('k26_mobile_cfg', JSON.stringify(mobileCfg)); } catch {}
-    });
-  }
-
-  // Graphics quality presets & adaptive performance config (outer scope so update/render/pool can read gfx)
-  const GFX_PRESETS = {
-    low:    { rays: 18, maxParticles: 60,  maxTexts: 16, fogCount: 0, rainCount: 0,  dprCap: 1.0  },
-    medium: { rays: 28, maxParticles: 120, maxTexts: 24, fogCount: 3, rainCount: 45, dprCap: 1.25 },
-    high:   { rays: 42, maxParticles: 220, maxTexts: 36, fogCount: 5, rainCount: 90, dprCap: 2.0  },
-  };
-  let gfxSetting = 'auto';
-  try {
-    const savedGfx = localStorage.getItem('k26_gfx_cfg');
-    if (savedGfx && ['auto', 'low', 'medium', 'high'].includes(savedGfx)) gfxSetting = savedGfx;
-  } catch {}
-  function resolveGfxPreset() {
-    if (gfxSetting !== 'auto') return GFX_PRESETS[gfxSetting] || GFX_PRESETS.medium;
-    const lowMem = typeof navigator.deviceMemory === 'number' && navigator.deviceMemory <= 4;
-    const lowCores = typeof navigator.hardwareConcurrency === 'number' && navigator.hardwareConcurrency <= 4;
-    const isCoarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-    if (isCoarse && (lowMem || lowCores)) return GFX_PRESETS.low;
-    if (isCoarse || lowMem || lowCores) return GFX_PRESETS.medium;
-    return GFX_PRESETS.high;
-  }
-  let gfx = resolveGfxPreset();
-  let showPerfHud = false;
-  let perfFps = 60;
-  let perfFrameMs = 16.6;
-  let perfFrames = 0;
-  let perfAccum = 0;
-
-  const gfxPresetSelect = document.getElementById('gfxPresetSelect');
-  const togglePerfBtn = document.getElementById('togglePerfBtn');
-  if (gfxPresetSelect) {
-    gfxPresetSelect.value = gfxSetting;
-    gfxPresetSelect.addEventListener('change', () => {
-      gfxSetting = gfxPresetSelect.value;
-      gfx = resolveGfxPreset();
-      try { localStorage.setItem('k26_gfx_cfg', gfxSetting); } catch {}
-    });
-  }
-  if (togglePerfBtn) {
-    togglePerfBtn.addEventListener('click', () => {
-      showPerfHud = !showPerfHud;
-      togglePerfBtn.textContent = showPerfHud ? '📊 PERF HUD: ON' : '📊 PERF HUD: OFF';
-    });
-  }
-
-  // Separate audio bus volume sliders
-  [['volMaster', 'master'], ['volMusic', 'music'], ['volSfx', 'sfx'], ['volAmbient', 'ambient']].forEach(([elId, bus]) => {
-    const el = document.getElementById(elId);
-    if (!el) return;
-    if (window.soundEngine.volumes && typeof window.soundEngine.volumes[bus] === 'number') {
-      el.value = Math.round(window.soundEngine.volumes[bus] * 100);
-    }
-    el.addEventListener('input', () => {
-      window.soundEngine.init();
-      if (window.soundEngine.setVolume) window.soundEngine.setVolume(bus, Number(el.value) / 100);
-    });
-  });
-
   // Main menu: CREDITS modal
   if (openCreditsBtn) {
     openCreditsBtn.addEventListener('click', () => {
@@ -2213,18 +1826,6 @@
     window.soundEngine.init();
     modeSelectScreen.classList.remove('hidden');
   });
-  if (locationRow) {
-    locationRow.querySelectorAll('.loc-pill').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const locId = btn.dataset.loc;
-        if (!LOCATIONS[locId]) return;
-        currentLocation = locId;
-        locationRow.querySelectorAll('.loc-pill').forEach((b) => b.classList.toggle('active', b === btn));
-        if (locationDesc) locationDesc.textContent = LOCATIONS[locId].desc;
-        if (window.soundEngine.playClick) window.soundEngine.playClick();
-      });
-    });
-  }
   if (closeModeSelectBtn) {
     closeModeSelectBtn.addEventListener('click', () => modeSelectScreen.classList.add('hidden'));
   }
@@ -2417,199 +2018,7 @@
       `;
       achievementsGrid.appendChild(card);
     });
-    renderStoryAndTapes();
-    renderExtendedMissions();
   }
-
-  let activeMissionCat = 'all';
-  const extMissionsList = document.getElementById('extMissionsList');
-  const missionCatTabs = document.getElementById('missionCatTabs');
-  if (missionCatTabs) {
-    missionCatTabs.querySelectorAll('[data-mcat]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        activeMissionCat = btn.dataset.mcat || 'all';
-        missionCatTabs.querySelectorAll('[data-mcat]').forEach((b) => b.classList.toggle('active', b === btn));
-        renderExtendedMissions();
-      });
-    });
-  }
-
-  function renderExtendedMissions() {
-    if (!extMissionsList || !meta.getExtendedMissions) return;
-    const list = meta.getExtendedMissions(activeMissionCat);
-    extMissionsList.innerHTML = '';
-    list.forEach((m) => {
-      const done = m.progress >= m.target;
-      const pct = Math.min(100, (m.progress / m.target) * 100);
-      const isHidden = m.secret && !done && m.progress === 0;
-      const row = document.createElement('div');
-      row.className = 'mission-row' + (done && !m.claimed ? ' done' : '');
-      row.innerHTML = `
-        <div class="mission-info">
-          <div class="mission-title">${m.title}<span class="diff-badge ${m.diff}">${m.diff}</span> <span style="color:#f7c86a;font-size:11px;">+${m.credits} CR · +${m.xp} XP</span></div>
-          <div class="mission-desc">${isHidden ? 'Redacted directive. Continue exploring Sector 09.' : `${m.desc} — <strong>${m.obj}</strong> (${Math.min(m.target, m.progress)} / ${m.target})`}</div>
-          <div class="mission-prog"><div style="width:${pct}%"></div></div>
-        </div>
-      `;
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'skin-action-btn ' + (m.claimed ? 'equipped' : done ? 'buy' : 'locked');
-      btn.style.marginTop = '0';
-      btn.style.minWidth = '86px';
-      btn.textContent = m.claimed ? 'CLAIMED' : done ? 'CLAIM' : m.cat.toUpperCase();
-      btn.disabled = !done || m.claimed;
-      btn.addEventListener('click', () => {
-        const res = meta.claimExtendedMission(m.id);
-        if (!res) return;
-        window.soundEngine.playLevelUp();
-        syncProfileUI();
-        renderExtendedMissions();
-      });
-      row.appendChild(btn);
-      extMissionsList.appendChild(row);
-    });
-  }
-
-  const STORY_CHAPTERS = [
-    {
-      ch: 'CH. 01', loc: 'hospital', title: 'THE DEAD FREQUENCY', char: 'Dr. Helena Voss',
-      main: 'Answer the 114.2 MHz distress signal inside Ward 09.',
-      side: 'Find 1 Lore Note & breach a drywall shortcut.',
-      clue: 'Gurneys point inward—not toward the exit.',
-      twist: false,
-    },
-    {
-      ch: 'CH. 02', loc: 'lab', title: 'SHATTERED GLASS', char: 'Unit-04 ("Echo")',
-      main: 'Restore 2 Power Relays to unlock the Bio-Vault.',
-      side: 'Activate a CCTV Console to track Ward subjects.',
-      clue: 'One cryo pod is labeled with your exact badge prefix.',
-      twist: false,
-    },
-    {
-      ch: 'CH. 03', loc: 'bunker', title: 'SEALED ORDER', char: 'Foreman K. Mercer',
-      main: 'Turn 2 Pressure Valves & find a Keycard.',
-      side: 'Barricade a door ([R]) during a blackout.',
-      clue: 'Blast locks were welded shut from the inside.',
-      twist: false,
-    },
-    {
-      ch: 'CH. 04', loc: 'forest', title: 'OUTPOST ECHO', char: 'The Signal',
-      main: 'Power 2 Signal Pylons to trace the beacon source.',
-      side: 'Collect 2 hidden items from breakable crates.',
-      clue: 'The distress broadcast loops every 10 minutes.',
-      twist: false,
-    },
-    {
-      ch: 'CH. 05', loc: 'tunnels', title: 'BELOW THE DRAIN', char: 'Drowned Matron',
-      main: 'Open 2 Drainage Valves & survive the ambush.',
-      side: 'Hide in a locker while the Stalker hunts.',
-      clue: 'The ichor didn’t leak in—it was pumped down.',
-      twist: false,
-    },
-    {
-      ch: 'CH. 06', loc: 'chamber', title: 'SUBJECT K-26', char: 'UNKNOWN (YOUR VOICE)',
-      main: 'Trigger 2 Containment Pylons & extract alive.',
-      side: 'Defeat the Sector Zero Warden with its weakness.',
-      clue: 'TWIST: The distress voice matches your own recording.',
-      twist: true,
-    },
-  ];
-
-  const AUDIO_TAPES = [
-    { id: 'tape_01', reqLore: 0, title: 'TAPE-01 · 114.2 MHz', who: 'Dr. Voss', text: '"If anyone hears this… keep your light steady. It hates the halogen."' },
-    { id: 'tape_02', reqLore: 1, title: 'TAPE-02 · CRYO LOG', who: 'Unit-04', text: '"We sealed Sector 09 at 02:14. Not to keep them in. To keep the shift going."' },
-    { id: 'tape_03', reqLore: 2, title: 'TAPE-03 · BOILER 4', who: 'Mercer', text: '"My torch ran dry. Don’t trust the bright breaker boxes. Some of them breathe."' },
-    { id: 'tape_04', reqLore: 4, title: 'TAPE-04 · RELAY LOOP', who: 'System', text: '"Warning: broadcast origin is local. Sector 09 has been calling itself for 412 days."' },
-    { id: 'tape_05', reqLore: 6, title: 'TAPE-05 · CCTV #09', who: 'Dr. Voss', text: '"Look at the badge number on the tape. K-26 isn’t the facility. It’s the volunteer."' },
-    { id: 'tape_06', reqLore: 8, title: 'TAPE-06 · FINAL ECHO', who: 'YOU', text: '"If you survive the Chamber, send the signal again. Someone has to keep the lockbox shut."' },
-  ];
-
-  function renderStoryAndTapes() {
-    const storyList = document.getElementById('storyChaptersList');
-    const tapesList = document.getElementById('audioTapesList');
-    const loreCount = ((meta.getProfile().lore) || []).length;
-
-    if (storyList) {
-      storyList.innerHTML = '';
-      STORY_CHAPTERS.forEach((sc) => {
-        const card = document.createElement('div');
-        card.className = 'story-card' + (sc.twist ? ' twist' : '');
-        card.innerHTML = `
-          <div class="story-card-body">
-            <div class="story-card-title">${sc.ch} · ${sc.title}</div>
-            <div class="story-card-meta">LOCATION: ${(LOCATIONS[sc.loc] || LOCATIONS.hospital).short} · CONTACT: ${sc.char}</div>
-            <div class="story-card-desc"><strong>Main:</strong> ${sc.main}<br/><strong>Side:</strong> ${sc.side}<br/><em>Clue: ${sc.clue}</em></div>
-          </div>
-        `;
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'skin-action-btn buy';
-        btn.style.marginTop = '0';
-        btn.style.minWidth = '82px';
-        btn.textContent = 'PLAY →';
-        btn.addEventListener('click', () => {
-          currentLocation = sc.loc;
-          if (locationRow) {
-            locationRow.querySelectorAll('.loc-pill').forEach((b) => b.classList.toggle('active', b.dataset.loc === sc.loc));
-          }
-          if (locationDesc && LOCATIONS[sc.loc]) locationDesc.textContent = LOCATIONS[sc.loc].desc;
-          missionsScreen.classList.add('hidden');
-          window.soundEngine.init();
-          startGame();
-        });
-        card.appendChild(btn);
-        storyList.appendChild(card);
-      });
-    }
-
-    if (tapesList) {
-      tapesList.innerHTML = '';
-      AUDIO_TAPES.forEach((tp) => {
-        const unlocked = loreCount >= tp.reqLore;
-        const card = document.createElement('div');
-        card.className = 'story-card' + (tp.id === 'tape_06' ? ' twist' : '');
-        card.innerHTML = `
-          <div class="story-card-body">
-            <div class="story-card-title">${unlocked ? '📼 ' : '🔒 '}${tp.title}</div>
-            <div class="story-card-meta">${unlocked ? `VOICE: ${tp.who}` : `LOCKED · FIND ${tp.reqLore} LORE NOTES`}</div>
-            <div class="story-card-desc">${unlocked ? tp.text : 'Signal encrypted. Explore Sector 09 and recover hidden documents.'}</div>
-          </div>
-        `;
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'skin-action-btn ' + (unlocked ? 'buy' : 'locked');
-        btn.style.marginTop = '0';
-        btn.style.minWidth = '74px';
-        btn.textContent = unlocked ? '▶ PLAY' : 'LOCKED';
-        btn.disabled = !unlocked;
-        btn.addEventListener('click', () => {
-          window.soundEngine.init();
-          if (window.soundEngine.playAudioTape) window.soundEngine.playAudioTape();
-        });
-        card.appendChild(btn);
-        tapesList.appendChild(card);
-      });
-    }
-  }
-
-  const tabContractsBtn = document.getElementById('tabContractsBtn');
-  const tabStoryBtn = document.getElementById('tabStoryBtn');
-  const tabTapesBtn = document.getElementById('tabTapesBtn');
-  const contractsSection = document.getElementById('contractsSection');
-  const storySection = document.getElementById('storySection');
-  const tapesSection = document.getElementById('tapesSection');
-  function setMissionTab(tab) {
-    if (tabContractsBtn) tabContractsBtn.classList.toggle('active', tab === 'contracts');
-    if (tabStoryBtn) tabStoryBtn.classList.toggle('active', tab === 'story');
-    if (tabTapesBtn) tabTapesBtn.classList.toggle('active', tab === 'tapes');
-    if (contractsSection) contractsSection.classList.toggle('hidden', tab !== 'contracts');
-    if (storySection) storySection.classList.toggle('hidden', tab !== 'story');
-    if (tapesSection) tapesSection.classList.toggle('hidden', tab !== 'tapes');
-    if (tab !== 'contracts') renderStoryAndTapes();
-  }
-  if (tabContractsBtn) tabContractsBtn.addEventListener('click', () => setMissionTab('contracts'));
-  if (tabStoryBtn) tabStoryBtn.addEventListener('click', () => setMissionTab('story'));
-  if (tabTapesBtn) tabTapesBtn.addEventListener('click', () => setMissionTab('tapes'));
 
   function renderLab() {
     const p = meta.getProfile();
@@ -2642,63 +2051,26 @@
     });
   }
 
-  let activeBoardCat = 'time';
-  let boardPage = 1;
-  let cachedBoardRows = [];
-  const BOARD_PAGE_SIZE = 10;
-  const boardCatTabs = document.getElementById('boardCatTabs');
-  const boardMyRank = document.getElementById('boardMyRank');
-  const boardPrevBtn = document.getElementById('boardPrevBtn');
-  const boardNextBtn = document.getElementById('boardNextBtn');
-  const boardPageText = document.getElementById('boardPageText');
+  async function renderLeaderboard() {
+    boardBody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#7df5d2;padding:18px;">Loading live global rankings...</td></tr>';
+    const globalRows = await meta.fetchGlobalLeaderboard();
+    const isGlobal = globalRows !== null;
+    const rows = isGlobal ? globalRows : meta.getLeaderboard();
 
-  if (boardCatTabs) {
-    boardCatTabs.querySelectorAll('[data-bcat]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        activeBoardCat = btn.dataset.bcat || 'time';
-        boardPage = 1;
-        boardCatTabs.querySelectorAll('[data-bcat]').forEach((b) => b.classList.toggle('active', b === btn));
-        renderLeaderboard();
-      });
-    });
-  }
-  if (boardPrevBtn) boardPrevBtn.addEventListener('click', () => { if (boardPage > 1) { boardPage--; drawBoardPage(); } });
-  if (boardNextBtn) boardNextBtn.addEventListener('click', () => {
-    const totalPages = Math.max(1, Math.ceil(cachedBoardRows.length / BOARD_PAGE_SIZE));
-    if (boardPage < totalPages) { boardPage++; drawBoardPage(); }
-  });
-
-  function drawBoardPage() {
     boardBody.innerHTML = '';
-    const totalPages = Math.max(1, Math.ceil(cachedBoardRows.length / BOARD_PAGE_SIZE));
-    if (boardPage > totalPages) boardPage = totalPages;
-    if (boardPageText) boardPageText.textContent = `PAGE ${boardPage} / ${totalPages}`;
-    if (boardPrevBtn) boardPrevBtn.disabled = boardPage <= 1;
-    if (boardNextBtn) boardNextBtn.disabled = boardPage >= totalPages;
-
-    const myIdx = cachedBoardRows.findIndex((r) => r.isMe);
-    if (boardMyRank) {
-      boardMyRank.textContent = myIdx >= 0
-        ? `YOUR RANK (${activeBoardCat.toUpperCase()}): #${myIdx + 1} OF ${cachedBoardRows.length}`
-        : `YOUR RANK (${activeBoardCat.toUpperCase()}): UNRANKED`;
-    }
-
-    if (!cachedBoardRows.length) {
-      boardBody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#7c918e;padding:18px;">No records in this category yet. Finish a shift to rank!</td></tr>';
+    if (!rows.length) {
+      boardBody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:#7c918e;padding:18px;">${isGlobal ? 'Global leaderboard is open! Finish a shift to claim #1 worldwide.' : 'Offline — complete a shift to save locally.'}</td></tr>`;
       return;
     }
-
-    const start = (boardPage - 1) * BOARD_PAGE_SIZE;
-    cachedBoardRows.slice(start, start + BOARD_PAGE_SIZE).forEach((r, i) => {
-      const rank = start + i + 1;
+    rows.forEach((r, idx) => {
       const tr = document.createElement('tr');
       if (r.isMe) tr.className = 'me-row';
       const cells = [
-        `#${rank}`,
+        `#${idx + 1}`,
         String(r.name || 'UNKNOWN'),
         String(r.skin || 'Night Guard'),
         String(r.mode || 'STANDARD'),
-        activeBoardCat === 'level' ? `LV ${r.level || 1}` : activeBoardCat === 'bosses' ? `${r.bosses || 0} BOSS` : formatClock(Number(r.time) || 0),
+        formatClock(Number(r.time) || 0),
         String(Math.max(0, Math.floor(Number(r.kills) || 0))),
       ];
       cells.forEach((val) => {
@@ -2708,28 +2080,6 @@
       });
       boardBody.appendChild(tr);
     });
-  }
-
-  async function renderLeaderboard() {
-    boardBody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#7df5d2;padding:18px;">Loading live global rankings...</td></tr>';
-    if (activeBoardCat === 'bosses' || activeBoardCat === 'level') {
-      const p = meta.getProfile();
-      cachedBoardRows = [{
-        name: p.name,
-        skin: meta.getSkin().name,
-        mode: activeBoardCat === 'bosses' ? 'BOSSES' : `ACCT XP`,
-        time: p.stats.bestTime || 0,
-        kills: p.stats.totalKills || 0,
-        bosses: p.stats.bossesKilled || 0,
-        level: p.level || 1,
-        isMe: true,
-      }];
-      drawBoardPage();
-      return;
-    }
-    const globalRows = await meta.fetchGlobalLeaderboard(activeBoardCat);
-    cachedBoardRows = globalRows !== null ? globalRows : meta.getLeaderboard();
-    drawBoardPage();
   }
 
   openMissionsBtn.addEventListener('click', () => {
@@ -3140,42 +2490,9 @@
 
   function spawnBoss() {
     const bosses = [
-      {
-        name: 'THE WELDER',
-        subtitle: 'FURNACE EXECUTIONER',
-        color: '#ff8a3d',
-        hp: 620,
-        speed: 68,
-        dmg: 22,
-        r: 25,
-        kind: 'welder',
-        weakTags: ['spot', 'strobe', 'trap'],
-        weakLabel: 'SPOT BEAM · STROBE · SHOCK TRAP',
-      },
-      {
-        name: 'DROWNED MATRON',
-        subtitle: 'FLOODED WARD MATRIARCH',
-        color: '#38bdf8',
-        hp: 880,
-        speed: 60,
-        dmg: 24,
-        r: 27,
-        kind: 'matron',
-        weakTags: ['taser', 'sonar'],
-        weakLabel: 'ARC TASER · SONAR PING',
-      },
-      {
-        name: 'SECTOR ZERO WARDEN',
-        subtitle: 'CONTAINMENT OVERSEER',
-        color: '#ff2e63',
-        hp: 1240,
-        speed: 80,
-        dmg: 28,
-        r: 29,
-        kind: 'warden',
-        weakTags: ['breaker', 'trap', 'solar'],
-        weakLabel: 'BREAKER SURGE · TRAP · SOLAR ARRAY',
-      },
+      { name: 'THE WELDER', color: '#ff8a3d', hp: 520, speed: 66, dmg: 22, r: 24, kind: 'welder' },
+      { name: 'DROWNED MATRON', color: '#38bdf8', hp: 780, speed: 58, dmg: 24, r: 26, kind: 'matron' },
+      { name: 'SECTOR ZERO WARDEN', color: '#ff2e63', hp: 1120, speed: 78, dmg: 28, r: 28, kind: 'warden' },
     ];
     const idx = runBosses % bosses.length;
     const base = bosses[idx];
@@ -3187,68 +2504,15 @@
       y: pos.y,
       hp: Math.round(base.hp * scale),
       maxHp: Math.round(base.hp * scale),
-      phase: 1,
-      attackCd: 2.0,
-      hazardCd: 3.4,
-      chargeTimer: 0,
-      chargeVx: 0,
-      chargeVy: 0,
-      chargeWindup: 0,
+      attackCd: 2.2,
       hitFlash: 0,
-      weakFlash: 0,
-      weaknessFound: false,
-      vulnerableTimer: 0,
-      sonarTimer: 3.5,
+      sonarTimer: 3,
       burnTimer: 0,
-      stun: 0,
     };
-    bossHazards = [];
-    bossIntroTimer = 2.6;
-    if (bossIntroBanner && bossIntroName && bossIntroSub) {
-      bossIntroName.textContent = boss.name;
-      bossIntroSub.textContent = boss.subtitle;
-      bossIntroBanner.classList.remove('hidden');
-      // Restart animation cleanly
-      bossIntroBanner.style.animation = 'none';
-      void bossIntroBanner.offsetWidth;
-      bossIntroBanner.style.animation = '';
-    }
-    if (window.soundEngine.playBossIntro) window.soundEngine.playBossIntro();
-    else window.soundEngine.playBreakerTrip();
-    hitstopTimer = 0.14;
-    haptic([80, 40, 110]);
-    cam.shake = 16;
-    addFloatingText(player.x, player.y - 46, `⚠ ${boss.name} APPROACHES`, boss.color);
-  }
-
-  function damageBoss(amount, sourceTag = 'beam', color = '#ffffff') {
-    if (!boss || boss.hp <= 0) return;
-    const isWeak = boss.weakTags.includes(sourceTag) || boss.vulnerableTimer > 0;
-    let finalDmg = amount;
-    if (isWeak) {
-      finalDmg = amount * 2.2;
-      boss.weakFlash = 0.18;
-      if (!boss.weaknessFound) {
-        boss.weaknessFound = true;
-        addFloatingText(boss.x, boss.y - 44, `WEAKNESS DISCOVERED!`, '#7df5d2');
-        haptic([40, 25, 40]);
-      }
-      if (Math.random() < 0.25 && window.soundEngine.playBossWeakHit) {
-        window.soundEngine.playBossWeakHit();
-      }
-      if (sourceTag === 'breaker' || sourceTag === 'trap') {
-        boss.vulnerableTimer = Math.max(boss.vulnerableTimer, 4.0);
-        boss.stun = Math.max(boss.stun, 1.35);
-      }
-    } else {
-      // Raw un-countered DPS is slightly mitigated to reward strategy
-      finalDmg = amount * 0.78;
-    }
-    boss.hp -= finalDmg;
-    boss.hitFlash = 0.08;
-    if (Math.random() < 0.35) {
-      spawnParticle(boss.x, boss.y, isWeak ? '#7df5d2' : color, 2.5, 90, 0.26);
-    }
+    window.soundEngine.playBreakerTrip();
+    haptic([60, 40, 80]);
+    cam.shake = 12;
+    addFloatingText(player.x, player.y - 44, `BOSS: ${boss.name}`, boss.color);
   }
 
   function castLightPolygon(ox, oy, angle, halfAng, range, rays = 36) {
@@ -3297,195 +2561,12 @@
     }
   }
 
-  function tempLockNearestDoor() {
-    let bestDoor = null;
-    let bestDist = 82;
-    for (const d of doors) {
-      const dist = Math.hypot(player.x - (d.wx + TILE / 2), player.y - (d.wy + TILE / 2));
-      if (dist < bestDist) {
-        bestDist = dist;
-        bestDoor = d;
-      }
-    }
-    if (!bestDoor || bestDoor.locked) return;
-    bestDoor.closed = true;
-    bestDoor.tempLockTimer = 10;
-    window.soundEngine.playDoor();
-    haptic(25);
-    addFloatingText(bestDoor.wx + TILE / 2, bestDoor.wy + 10, 'DOOR BARRICADED (10s)', '#f7c86a');
-  }
-
-  function smashBreakable(br) {
-    if (!br || br.broken) return;
-    br.broken = true;
-    window.soundEngine.playDoor();
-    cam.shake = Math.max(cam.shake, 5);
-    haptic(30);
-    for (let k = 0; k < 8; k++) spawnParticle(br.x, br.y, '#d4a373', 3, 130, 0.35);
-    noiseRings.push({ x: br.x, y: br.y, r: 10, maxR: 220, life: 0.8 });
-    for (const e of enemies) {
-      if (Math.hypot(e.x - br.x, e.y - br.y) < 280) e.sonarTimer = Math.max(e.sonarTimer, 1.5);
-    }
-    const roll = Math.random();
-    if (roll < 0.35) {
-      meta.addInventoryItem('scrap', 1);
-      addFloatingText(br.x, br.y - 16, '+1 SCRAP', '#7df5d2');
-    } else if (roll < 0.62) {
-      batteries.push({ x: br.x, y: br.y, r: 9, phase: 0 });
-      addFloatingText(br.x, br.y - 16, 'BATTERY FOUND!', '#38bdf8');
-    } else if (roll < 0.82) {
-      runCredits += 6;
-      addFloatingText(br.x, br.y - 16, '+6 CR', '#f7c86a');
-    } else {
-      medkits.push({ x: br.x, y: br.y, r: 10, phase: 0 });
-      addFloatingText(br.x, br.y - 16, 'MEDKIT FOUND!', '#4ade80');
-    }
-  }
-
   function interact() {
-    // Exit locker if currently hiding
-    if (player && player.hiding) {
-      player.hiding = false;
-      window.soundEngine.playDoor();
-      addFloatingText(player.x, player.y - 24, 'EXITED LOCKER', '#7df5d2');
-      return;
-    }
     // Check active breaker first during blackout (skip permanent BLACKOUT mode)
     if (currentMode !== 'BLACKOUT' && isBlackout && activeBreakerIdx >= 0) {
       const b = breakers[activeBreakerIdx];
       if (Math.hypot(player.x - b.wx, player.y - b.wy) < 88) {
         restorePower(true);
-        return;
-      }
-    }
-    // Check Hiding Lockers & Cupboards
-    for (const lk of hideLockers) {
-      if (Math.hypot(player.x - lk.x, player.y - lk.y) < 68) {
-        player.hiding = true;
-        player.x = lk.x;
-        player.y = lk.y;
-        player.lightOn = false;
-        window.soundEngine.playDoor();
-        haptic(20);
-        addFloatingText(lk.x, lk.y - 26, 'HIDDEN · PRESS [E] TO EXIT', '#7df5d2');
-        return;
-      }
-    }
-    // Check Backup Generator
-    for (const gen of generators) {
-      if (Math.hypot(player.x - gen.x, player.y - gen.y) < 82) {
-        if (gen.cooldown > 0) {
-          addFloatingText(gen.x, gen.y - 24, `GENERATOR COOLING (${Math.ceil(gen.cooldown)}s)`, '#f7c86a');
-          return;
-        }
-        gen.cooldown = 28;
-        gen.runningTimer = 4.0;
-        player.battery = Math.min(100, player.battery + 45);
-        player.corruption = Math.max(0, player.corruption - 15);
-        globalStrobe = 0.7;
-        cam.shake = Math.max(cam.shake, 8);
-        window.soundEngine.playBreakerRestore();
-        haptic([35, 25, 35]);
-        noiseRings.push({ x: gen.x, y: gen.y, r: 14, maxR: 340, life: 1.0 });
-        for (const e of enemies) {
-          if (Math.hypot(e.x - gen.x, e.y - gen.y) < 420) e.sonarTimer = Math.max(e.sonarTimer, 2.5);
-        }
-        addFloatingText(gen.x, gen.y - 26, 'GENERATOR ONLINE · +45% BAT · -15% CORR', '#f7c86a');
-        return;
-      }
-    }
-    // Check CCTV / Security Computers
-    for (const cc of cctvConsoles) {
-      if (Math.hypot(player.x - cc.x, player.y - cc.y) < 78) {
-        if (cc.cooldown > 0) {
-          addFloatingText(cc.x, cc.y - 24, `CCTV REBOOTING (${Math.ceil(cc.cooldown)}s)`, '#38bdf8');
-          return;
-        }
-        cc.cooldown = 22;
-        cctvTimer = 8.0;
-        window.soundEngine.playSonar(false);
-        haptic(25);
-        for (const e of enemies) e.sonarTimer = Math.max(e.sonarTimer, 8.0);
-        if (stalker) stalker.sonarTimer = Math.max(stalker.sonarTimer, 8.0);
-        if (boss) boss.sonarTimer = Math.max(boss.sonarTimer, 8.0);
-        addFloatingText(cc.x, cc.y - 26, 'CCTV ONLINE · ALL HOSTILES TRACKED (8s)', '#38bdf8');
-        return;
-      }
-    }
-    // Check Breakable Crates
-    for (const br of breakables) {
-      if (!br.broken && Math.hypot(player.x - br.x, player.y - br.y) < 72) {
-        smashBreakable(br);
-        return;
-      }
-    }
-    // Check Secret Passage Breach
-    for (const sw of secretWalls) {
-      if (!sw.breached && Math.hypot(player.x - sw.wx, player.y - sw.wy) < 82) {
-        sw.breached = true;
-        currentMap[sw.y][sw.x] = '.';
-        window.soundEngine.playDoor();
-        cam.shake = Math.max(cam.shake, 9);
-        runCredits += 8;
-        runXp += 20;
-        for (let k = 0; k < 10; k++) spawnParticle(sw.wx, sw.wy, LOCATIONS[currentLocation].accent, 3, 140, 0.45);
-        addFloatingText(sw.wx, sw.wy - 22, 'SECRET PASSAGE BREACHED! +8 CR', LOCATIONS[currentLocation].accent);
-        return;
-      }
-    }
-    // Check Environmental Puzzle Terminals
-    const loc = LOCATIONS[currentLocation] || LOCATIONS.hospital;
-    for (const tm of envTerminals) {
-      if (!tm.active && Math.hypot(player.x - tm.x, player.y - tm.y) < 82) {
-        tm.active = true;
-        window.soundEngine.playPickup(true);
-        cam.shake = Math.max(cam.shake, 5);
-        const done = envTerminals.filter((t) => t.active).length;
-        addFloatingText(tm.x, tm.y - 24, `${loc.termLabel} (${done}/${envTerminals.length})`, loc.accent);
-        if (done === envTerminals.length && !puzzleSolved) {
-          puzzleSolved = true;
-          hiddenLoot.forEach((hl) => { if (hl.isVault) hl.locked = false; });
-          if (escapeExit) escapeExit.unlocked = true;
-          window.soundEngine.playLevelUp();
-          globalStrobe = 0.55;
-          addFloatingText(player.x, player.y - 42, 'VAULT & ESCAPE ROUTE UNLOCKED!', '#f7c86a');
-        }
-        return;
-      }
-    }
-    // Check Escape Route Exit (victory extraction once unlocked!)
-    if (escapeExit && Math.hypot(player.x - escapeExit.x, player.y - escapeExit.y) < 82) {
-      if (!escapeExit.unlocked) {
-        addFloatingText(escapeExit.x, escapeExit.y - 24, `ESCAPE LOCKED · ACTIVATE ${loc.termLabel}S`, '#ff9f43');
-        if (window.soundEngine.playHover) window.soundEngine.playHover();
-        return;
-      }
-      runCredits += 40;
-      runXp += 100;
-      window.soundEngine.playLevelUp();
-      addFloatingText(escapeExit.x, escapeExit.y - 24, 'EXTRACTED! +40 CR', '#7df5d2');
-      endGame(true);
-      return;
-    }
-    // Check Hidden Loot Caches
-    for (const hl of hiddenLoot) {
-      if (!hl.opened && Math.hypot(player.x - hl.x, player.y - hl.y) < 78) {
-        if (hl.locked) {
-          addFloatingText(hl.x, hl.y - 22, `LOCKED · ACTIVATE ${loc.termLabel}S`, '#ff9f43');
-          if (window.soundEngine.playHover) window.soundEngine.playHover();
-          return;
-        }
-        hl.opened = true;
-        const cr = hl.isVault ? (currentLocation === 'chamber' ? 35 : 25) : 12;
-        runCredits += cr;
-        runXp += hl.isVault ? 60 : 30;
-        window.soundEngine.playLevelUp();
-        cam.shake = Math.max(cam.shake, 7);
-        medkits.push({ x: hl.x + 14, y: hl.y, r: 10, phase: 0 });
-        batteries.push({ x: hl.x - 14, y: hl.y + 8, r: 9, phase: 1 });
-        if (hl.isVault && currentLocation === 'chamber') meta.addInventoryItem('keycard', 1);
-        meta.addInventoryItem('scrap', hl.isVault ? 2 : 1);
-        addFloatingText(hl.x, hl.y - 24, `${hl.isVault ? 'VAULT OPENED' : 'HIDDEN CACHE'} · +${cr} CR`, '#7df5d2');
         return;
       }
     }
@@ -3529,21 +2610,6 @@
       }
     }
     if (bestDoor) {
-      if (bestDoor.locked) {
-        const invArr = meta.getProfile().inventory || [];
-        const keyIdx = invArr.findIndex((s) => s && s.id === 'keycard');
-        if (keyIdx >= 0) {
-          meta.removeInventoryAt(keyIdx, 1);
-          bestDoor.locked = false;
-          bestDoor.closed = false;
-          window.soundEngine.playPickup(true);
-          addFloatingText(bestDoor.wx + TILE / 2, bestDoor.wy + 12, 'DOOR UNLOCKED WITH KEYCARD', '#7df5d2');
-        } else {
-          if (window.soundEngine.playHover) window.soundEngine.playHover();
-          addFloatingText(bestDoor.wx + TILE / 2, bestDoor.wy + 12, 'LOCKED · FIND KEYCARD', '#ff475e');
-        }
-        return;
-      }
       bestDoor.closed = !bestDoor.closed;
       bestDoor.hp = 100;
       window.soundEngine.playDoor();
@@ -3627,11 +2693,6 @@
         damageEnemy(e, 75 * getDamageMult(), '#f7c86a');
         e.stun = 2.0;
       }
-    }
-    // Breaker power surge also exposes/stuns any nearby boss (huge for Sector Zero Warden!)
-    if (boss && Math.hypot(boss.x - player.x, boss.y - player.y) < 580) {
-      damageBoss(165 * getDamageMult(), 'breaker', '#f7c86a');
-      addFloatingText(boss.x, boss.y - 36, 'ARMOR SHATTERED!', '#f7c86a');
     }
   }
 
@@ -3755,23 +2816,12 @@
   }
 
   function spawnParticle(x, y, color, size, speed, life) {
-    if (particles.length >= gfx.maxParticles) {
-      // Reuse oldest slot (object pool recycling, avoids GC spikes)
-      const p = particles.shift();
-      const a = Math.random() * Math.PI * 2;
-      const s = speed * (0.3 + Math.random() * 0.7);
-      p.x = x; p.y = y; p.vx = Math.cos(a) * s; p.vy = Math.sin(a) * s;
-      p.color = color; p.size = size; p.life = life; p.maxLife = life;
-      particles.push(p);
-      return;
-    }
     const a = Math.random() * Math.PI * 2;
     const s = speed * (0.3 + Math.random() * 0.7);
     particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, color, size, life, maxLife: life });
   }
 
   function addFloatingText(x, y, text, color) {
-    if (floatingTexts.length >= gfx.maxTexts) floatingTexts.shift();
     floatingTexts.push({ x, y, text, color, life: 1.15, maxLife: 1.15 });
   }
 
@@ -3907,25 +2957,8 @@
     const sk = meta.getSkin();
     lastShareText = `K-26 Shift Report (${getModeLabel()})\nUnit: ${meta.getProfile().name} | Skin: ${sk.name}\nTime: ${formatClock(elapsed)} | Kills: ${kills} | Corruption: ${Math.round(player.corruption)}%\nResult: ${victory ? 'SURVIVED TO DAWN' : 'LOST IN THE DARK'}\nPlay: https://k-26.onrender.com/`;
 
-    const loreTotal = (meta.getProfile().lore || []).length;
-    const hasCore = (meta.getProfile().inventory || []).some((s) => s && s.id === 'core');
-    if (victory) {
-      if (currentLocation === 'chamber' || loreTotal >= 6) {
-        endBadge.textContent = 'ENDING C · TRUE SIGNAL: SUBJECT K-26';
-        endTitle.textContent = 'YOU SENT THE DISTRESS SIGNAL';
-      } else if (hasCore) {
-        endBadge.textContent = 'ENDING B · SILENT EXTRACTION';
-        endTitle.textContent = 'RELIC SECURED · LOCKBOX INTACT';
-      } else {
-        endBadge.textContent = 'ENDING A · THE LOCKBOX SEALED';
-        endTitle.textContent = 'YOU SURVIVED THE WARD';
-      }
-    } else {
-      endBadge.textContent = 'SHIFT TERMINATED';
-      endTitle.textContent = lastDefeatedBy
-        ? `FALLEN TO ${lastDefeatedBy}`
-        : 'LOST IN THE DARK';
-    }
+    endBadge.textContent = victory ? 'DAWN REACHED · POWER RESTORED' : 'SHIFT TERMINATED';
+    endTitle.textContent = victory ? 'YOU SURVIVED THE WARD' : 'LOST IN THE DARK';
     endTitle.style.color = victory ? '#7df5d2' : '#ff475e';
     endTime.textContent = formatClock(elapsed);
     endKills.textContent = kills;
@@ -4049,72 +3082,6 @@
       }
     }
     if (globalStrobe > 0) globalStrobe = Math.max(0, globalStrobe - dt * 1.4);
-    if (thunderFlash > 0) thunderFlash = Math.max(0, thunderFlash - dt * 2.2);
-    if (distortionTimer > 0) distortionTimer = Math.max(0, distortionTimer - dt);
-    if (lightDipTimer > 0) {
-      lightDipTimer = Math.max(0, lightDipTimer - dt);
-      if (lightDipTimer === 0 && player && player.battery > 0) player.lightOn = true;
-    }
-    if (psychSilhouette) {
-      psychSilhouette.life -= dt;
-      // Vanishes if player gets close or looks straight at it
-      const sdx = psychSilhouette.x - player.x;
-      const sdy = psychSilhouette.y - player.y;
-      if (psychSilhouette.life <= 0 || Math.hypot(sdx, sdy) < 135) psychSilhouette = null;
-    }
-    if (falseDart) {
-      falseDart.life -= dt;
-      falseDart.x += falseDart.vx * dt;
-      falseDart.y += falseDart.vy * dt;
-      if (falseDart.life <= 0) falseDart = null;
-    }
-
-    // Rain & Thunder weather + random atmospheric dread events
-    const hasRain = currentLocation === 'forest' || currentLocation === 'hospital' || currentLocation === 'tunnels';
-    if (hasRain && !liveTutorial) {
-      thunderTimer -= dt;
-      if (thunderTimer <= 0) {
-        thunderTimer = currentLocation === 'forest' ? 16 + Math.random() * 14 : 26 + Math.random() * 20;
-        thunderFlash = 0.55;
-        if (window.soundEngine.playThunder) window.soundEngine.playThunder();
-        cam.shake = Math.max(cam.shake, 3.2);
-      }
-    }
-    if (!liveTutorial && player && !player.hiding) {
-      atmoEventTimer -= dt;
-      if (atmoEventTimer <= 0) {
-        // Slightly more frequent when corruption is high or during blackout, never spammy
-        const tensionMult = (isBlackout || player.corruption > 60) ? 0.78 : 1.0;
-        atmoEventTimer = (34 + Math.random() * 28) * tensionMult;
-        triggerPsychEvent();
-      }
-    }
-    if (cctvTimer > 0) cctvTimer = Math.max(0, cctvTimer - dt);
-    for (const d of doors) {
-      if (d.tempLockTimer > 0) d.tempLockTimer = Math.max(0, d.tempLockTimer - dt);
-    }
-    for (const g of generators) {
-      if (g.cooldown > 0) g.cooldown = Math.max(0, g.cooldown - dt);
-      if (g.runningTimer > 0) g.runningTimer = Math.max(0, g.runningTimer - dt);
-    }
-    for (const cc of cctvConsoles) {
-      if (cc.cooldown > 0) cc.cooldown = Math.max(0, cc.cooldown - dt);
-    }
-    for (const br of breakables) {
-      if (br.hitFlash > 0) br.hitFlash = Math.max(0, br.hitFlash - dt);
-    }
-    // If player is hiding in a locker, keep them invisible to AI & allow moving out on input
-    if (player.hiding) {
-      const movePressed = keys['w'] || keys['a'] || keys['s'] || keys['d'] || keys['arrowup'] || keys['arrowdown'] || keys['arrowleft'] || keys['arrowright'] || (moveStick.active && Math.hypot(moveStick.dx, moveStick.dy) > 0.35);
-      if (movePressed) {
-        player.hiding = false;
-        window.soundEngine.playDoor();
-        addFloatingText(player.x, player.y - 24, 'EXITED LOCKER', '#7df5d2');
-      } else {
-        player.stamina = Math.min(player.maxStamina, player.stamina + 24 * dt);
-        player.battery = Math.min(100, player.battery + 8 * dt);
-      }
-    }
 
     // Battery drain when ON, slow emergency recharge when OFF
     const bt = BEAM_TYPES[beamTypeIdx];
@@ -4133,44 +3100,8 @@
       player.lightOn = true;
     }
 
-    // Sound ambient + dynamic chase/boss music + restrained positional cues
+    // Sound ambient
     window.soundEngine.updateAmbient(isBlackout, player.corruption);
-    if (window.soundEngine.updateDynamicMusic) {
-      let nearest = 9999;
-      let nearestPan = 0;
-      for (const e of enemies) {
-        const d = Math.hypot(e.x - player.x, e.y - player.y);
-        if (d < nearest) {
-          nearest = d;
-          nearestPan = Math.max(-1, Math.min(1, (e.x - player.x) / 360));
-        }
-      }
-      if (stalker) {
-        const sd = Math.hypot(stalker.x - player.x, stalker.y - player.y);
-        if (sd < nearest) {
-          nearest = sd;
-          nearestPan = Math.max(-1, Math.min(1, (stalker.x - player.x) / 360));
-        }
-      }
-      const chaseInt = Math.max(0, Math.min(1, 1 - nearest / 420));
-      window.soundEngine.updateDynamicMusic({
-        isBlackout,
-        chaseIntensity: chaseInt,
-        hasBoss: !!boss,
-        bossPhase: boss ? boss.phase : 1,
-      });
-      if (!liveTutorial) {
-        if (nearest < 280 && Math.random() < dt * 0.28 && window.soundEngine.playMonsterBreath) {
-          window.soundEngine.playMonsterBreath(nearestPan, chaseInt);
-        } else if (Math.random() < dt * 0.08 && window.soundEngine.playFootstep) {
-          window.soundEngine.playFootstep((Math.random() - 0.5) * 1.6, 0.4);
-        } else if (Math.random() < dt * 0.035 && window.soundEngine.playWhisper) {
-          window.soundEngine.playWhisper((Math.random() - 0.5) * 1.6);
-        } else if (Math.random() < dt * 0.045 && window.soundEngine.playMetalImpact) {
-          window.soundEngine.playMetalImpact((Math.random() - 0.5) * 1.4);
-        }
-      }
-    }
 
     // Player movement (keyboard + mobile virtual stick)
     let ix = 0;
@@ -4299,10 +3230,7 @@
     mouse.worldY = mouse.y + cam.y;
     if (touchActive) {
       if (aimStick.active && Math.hypot(aimStick.dx, aimStick.dy) > 0.15) {
-        let diff = aimStick.angle - player.angle;
-        while (diff > Math.PI) diff -= Math.PI * 2;
-        while (diff < -Math.PI) diff += Math.PI * 2;
-        player.angle += diff * Math.min(1, 0.24 * (mobileCfg.aimSens || 1));
+        player.angle = aimStick.angle;
       } else if (elapsed - aimStick.lastUsed > 0.65 && Math.hypot(ix, iy) > 0.25) {
         const targetAng = Math.atan2(iy, ix);
         let diff = targetAng - player.angle;
@@ -4355,42 +3283,10 @@
       }
     }
 
-    if (bossIntroTimer > 0) {
-      bossIntroTimer -= dt;
-      if (bossIntroTimer <= 0 && bossIntroBanner) bossIntroBanner.classList.add('hidden');
-    }
-
     if (boss) {
       boss.hitFlash = Math.max(0, boss.hitFlash - dt);
-      boss.weakFlash = Math.max(0, boss.weakFlash - dt);
       boss.burnTimer = Math.max(0, boss.burnTimer - dt);
       boss.sonarTimer = Math.max(0, boss.sonarTimer - dt);
-      boss.vulnerableTimer = Math.max(0, boss.vulnerableTimer - dt);
-      boss.stun = Math.max(0, boss.stun - dt);
-
-      // Phase transitions (>65% P1, 35-65% P2, <35% P3)
-      const hpPct = boss.hp / Math.max(1, boss.maxHp);
-      const targetPhase = hpPct <= 0.35 ? 3 : hpPct <= 0.65 ? 2 : 1;
-      if (targetPhase > boss.phase) {
-        boss.phase = targetPhase;
-        if (window.soundEngine.playBossPhase) window.soundEngine.playBossPhase();
-        cam.shake = 14;
-        globalStrobe = 0.45;
-        haptic([60, 30, 80]);
-        addFloatingText(boss.x, boss.y - 42, `${boss.name} · PHASE ${boss.phase}!`, '#ff475e');
-        bossHazards.push({
-          kind: 'ring',
-          x: boss.x,
-          y: boss.y,
-          r: boss.r,
-          maxR: 260,
-          speed: 240,
-          color: boss.color,
-          dmg: 14,
-          hitPlayer: false,
-        });
-      }
-
       const bdx = boss.x - player.x;
       const bdy = boss.y - player.y;
       const bdist = Math.hypot(bdx, bdy) || 1;
@@ -4399,122 +3295,42 @@
         while (diff > Math.PI) diff -= Math.PI * 2;
         while (diff < -Math.PI) diff += Math.PI * 2;
         if (Math.abs(diff) <= beamHalfAng && hasLineOfSight(player.x, player.y, boss.x, boss.y)) {
-          const beamTag = evoSolar ? 'solar' : beamType === 'spot' ? 'spot' : 'beam';
-          damageBoss(beamDps * dt, beamTag, meta.getSkin().spark);
+          boss.hp -= beamDps * dt;
+          boss.hitFlash = 0.08;
           boss.burnTimer = 0.2;
         }
       }
-
-      // Movement & Warden telegraphed dash charge
-      const phaseSpeed = boss.speed * (boss.phase === 3 ? 1.32 : boss.phase === 2 ? 1.14 : 1);
-      if (boss.stun > 0) {
-        // Stunned by strategy counter
-      } else if (boss.chargeWindup > 0) {
-        boss.chargeWindup -= dt;
-        if (boss.chargeWindup <= 0) {
-          boss.chargeTimer = 0.52;
-          boss.chargeVx = (-bdx / bdist) * (290 + boss.phase * 35);
-          boss.chargeVy = (-bdy / bdist) * (290 + boss.phase * 35);
-          cam.shake = Math.max(cam.shake, 7);
-        }
-      } else if (boss.chargeTimer > 0) {
-        boss.chargeTimer -= dt;
-        moveWithCollisions(boss, boss.chargeVx * dt, boss.chargeVy * dt, false);
-        spawnParticle(boss.x, boss.y, boss.color, 3, 60, 0.25);
-      } else {
-        moveWithCollisions(boss, (-bdx / bdist) * phaseSpeed * dt, (-bdy / bdist) * phaseSpeed * dt, false);
-      }
-
-      // Multiple attack patterns by boss & phase
+      // Move boss toward player
+      moveWithCollisions(boss, (-bdx / bdist) * boss.speed * dt, (-bdy / bdist) * boss.speed * dt, false);
+      // Boss special attacks
       boss.attackCd -= dt;
-      boss.hazardCd -= dt;
-      if (boss.stun <= 0 && boss.attackCd <= 0) {
-        const baseA = Math.atan2(-bdy, -bdx);
+      if (boss.attackCd <= 0) {
         if (boss.kind === 'welder') {
-          boss.attackCd = boss.phase === 3 ? 1.65 : boss.phase === 2 ? 2.1 : 2.5;
-          const offsets = boss.phase === 1 ? [-0.28, 0, 0.28] : boss.phase === 2 ? [-0.46, -0.23, 0, 0.23, 0.46] : [-0.6, -0.4, -0.2, 0, 0.2, 0.4, 0.6];
-          for (const off of offsets) {
+          boss.attackCd = 2.6;
+          const baseA = Math.atan2(-bdy, -bdx);
+          for (const off of [-0.28, 0, 0.28]) {
             bossProjectiles.push({
               x: boss.x, y: boss.y,
-              vx: Math.cos(baseA + off) * (205 + boss.phase * 18),
-              vy: Math.sin(baseA + off) * (205 + boss.phase * 18),
-              life: 2.3, color: '#ff9f43', dmg: 14,
+              vx: Math.cos(baseA + off) * 210, vy: Math.sin(baseA + off) * 210,
+              life: 2.2, color: '#ff9f43', dmg: 14,
             });
           }
         } else if (boss.kind === 'matron') {
-          boss.attackCd = boss.phase === 3 ? 2.8 : 3.6;
-          const count = boss.phase === 3 ? 3 : 2;
-          for (let k = 0; k < count; k++) spawnEnemy();
-          if (boss.phase >= 2) {
-            bossHazards.push({
-              kind: 'ring',
-              x: boss.x,
-              y: boss.y,
-              r: boss.r,
-              maxR: 250 + boss.phase * 35,
-              speed: 175 + boss.phase * 25,
-              color: '#38bdf8',
-              dmg: 14,
-              hitPlayer: false,
-            });
-            window.soundEngine.playSplash();
-          }
+          boss.attackCd = 4.0;
+          for (let k = 0; k < 2; k++) spawnEnemy();
         } else {
-          // Sector Zero Warden: radial burst + telegraphed charge in Phase 2/3
-          boss.attackCd = boss.phase === 3 ? 1.85 : 2.35;
-          const rays = boss.phase === 3 ? 10 : boss.phase === 2 ? 8 : 6;
-          for (let k = 0; k < rays; k++) {
-            const a = baseA + (k * Math.PI * 2) / rays;
+          boss.attackCd = 2.4;
+          const baseA = Math.atan2(-bdy, -bdx);
+          for (let k = 0; k < 6; k++) {
+            const a = baseA + (k * Math.PI) / 3;
             bossProjectiles.push({
               x: boss.x, y: boss.y,
-              vx: Math.cos(a) * (190 + boss.phase * 16),
-              vy: Math.sin(a) * (190 + boss.phase * 16),
-              life: 2.2, color: '#ff3b6b', dmg: 16,
+              vx: Math.cos(a) * 195, vy: Math.sin(a) * 195,
+              life: 2.1, color: '#ff3b6b', dmg: 16,
             });
           }
-          if (boss.phase >= 2 && Math.random() < 0.55) {
-            boss.chargeWindup = 0.65;
-            addFloatingText(boss.x, boss.y - 36, 'INCOMING CHARGE!', '#ff475e');
-          }
         }
       }
-
-      // Environmental hazards per boss
-      if (boss.stun <= 0 && boss.hazardCd <= 0) {
-        boss.hazardCd = boss.phase === 3 ? 2.9 : 4.2;
-        if (boss.kind === 'welder') {
-          bossHazards.push({
-            kind: 'fire',
-            x: player.x + (Math.random() - 0.5) * 90,
-            y: player.y + (Math.random() - 0.5) * 90,
-            r: 44 + boss.phase * 6,
-            life: 6.5,
-            dmg: 12,
-            tick: 0,
-          });
-        } else if (boss.kind === 'matron') {
-          bossHazards.push({
-            kind: 'electric',
-            x: player.x + (Math.random() - 0.5) * 110,
-            y: player.y + (Math.random() - 0.5) * 110,
-            r: 48 + boss.phase * 6,
-            life: 5.5,
-            dmg: 11,
-            tick: 0,
-          });
-        } else {
-          bossHazards.push({
-            kind: 'bomb',
-            x: player.x,
-            y: player.y,
-            r: 68,
-            fuse: 1.5,
-            maxFuse: 1.5,
-            dmg: 22,
-          });
-        }
-      }
-
       if (bdist < boss.r + player.r && player.invuln <= 0) {
         player.hp -= boss.dmg;
         player.invuln = 0.7;
@@ -4524,80 +3340,22 @@
         window.soundEngine.playHurt();
         haptic(70);
         addFloatingText(player.x, player.y - 24, `-${boss.dmg}`, '#ff475e');
-        if (player.hp <= 0) { lastDefeatedBy = boss.name; handlePlayerFatalHit(); return; }
+        if (player.hp <= 0) { handlePlayerFatalHit(); return; }
       }
       if (boss.hp <= 0) {
-        const defeatedName = boss.name;
         runBosses++;
-        runCredits += 20;
-        runXp += 90;
         meta.addInventoryItem('core', 1);
         meta.addInventoryItem('keycard', 1);
-        hitstopTimer = 0.14;
-        globalStrobe = 0.9;
-        cam.shake = 18;
-        haptic([60, 40, 60, 40, 120]);
-        if (window.soundEngine.playBossDefeat) window.soundEngine.playBossDefeat();
-        else window.soundEngine.playLevelUp();
+        hitstopTimer = 0.08;
+        globalStrobe = 0.65;
+        cam.shake = 16;
+        window.soundEngine.playLevelUp();
         medkits.push({ x: boss.x, y: boss.y, r: 10, phase: 0 });
-        batteries.push({ x: boss.x + 18, y: boss.y + 8, r: 9, phase: 1 });
-        for (let k = 0; k < 6; k++) {
-          ichorDrops.push({ x: boss.x + (Math.random() - 0.5) * 44, y: boss.y + (Math.random() - 0.5) * 44, val: 16, r: 7, phase: k });
+        for (let k = 0; k < 5; k++) {
+          ichorDrops.push({ x: boss.x + (Math.random() - 0.5) * 40, y: boss.y + (Math.random() - 0.5) * 40, val: 14, r: 7, phase: k });
         }
-        addFloatingText(boss.x, boss.y - 28, `${defeatedName} DEFEATED · +20 CR · +90 XP`, '#f7c86a');
+        addFloatingText(boss.x, boss.y - 24, `${boss.name} DEFEATED · +20 CR`, '#f7c86a');
         boss = null;
-        bossHazards = [];
-        if (bossIntroBanner) bossIntroBanner.classList.add('hidden');
-      }
-    }
-
-    // Update boss environmental hazards
-    for (let i = bossHazards.length - 1; i >= 0; i--) {
-      const h = bossHazards[i];
-      if (h.kind === 'ring') {
-        h.r += h.speed * dt;
-        const d = Math.hypot(player.x - h.x, player.y - h.y);
-        if (!h.hitPlayer && Math.abs(d - h.r) < 16 && player.invuln <= 0) {
-          h.hitPlayer = true;
-          player.hp -= h.dmg;
-          player.invuln = 0.6;
-          player.hurtSlow = 0.65;
-          damageFlashAlpha = 0.7;
-          cam.shake = 8;
-          window.soundEngine.playHurt();
-          addFloatingText(player.x, player.y - 22, `-${h.dmg}`, h.color);
-          if (player.hp <= 0) { lastDefeatedBy = boss ? boss.name : 'SHOCKWAVE'; handlePlayerFatalHit(); return; }
-        }
-        if (h.r >= h.maxR) bossHazards.splice(i, 1);
-      } else if (h.kind === 'fire' || h.kind === 'electric') {
-        h.life -= dt;
-        h.tick = Math.max(0, h.tick - dt);
-        if (Math.hypot(player.x - h.x, player.y - h.y) < h.r && h.tick <= 0 && player.invuln <= 0) {
-          h.tick = 0.7;
-          player.hp -= h.dmg;
-          damageFlashAlpha = 0.45;
-          cam.shake = 4;
-          window.soundEngine.playHurt();
-          addFloatingText(player.x, player.y - 18, `-${h.dmg}`, h.kind === 'fire' ? '#ff9f43' : '#38bdf8');
-          if (player.hp <= 0) { lastDefeatedBy = boss ? boss.name : 'HAZARD'; handlePlayerFatalHit(); return; }
-        }
-        if (h.life <= 0) bossHazards.splice(i, 1);
-      } else if (h.kind === 'bomb') {
-        h.fuse -= dt;
-        if (h.fuse <= 0) {
-          cam.shake = Math.max(cam.shake, 10);
-          window.soundEngine.playStrobe();
-          for (let k = 0; k < 10; k++) spawnParticle(h.x, h.y, '#ff3b6b', 4, 160, 0.45);
-          if (Math.hypot(player.x - h.x, player.y - h.y) < h.r && player.invuln <= 0) {
-            player.hp -= h.dmg;
-            player.invuln = 0.65;
-            damageFlashAlpha = 0.85;
-            window.soundEngine.playHurt();
-            addFloatingText(player.x, player.y - 22, `-${h.dmg}`, '#ff3b6b');
-            if (player.hp <= 0) { lastDefeatedBy = boss ? boss.name : 'BLAST ZONE'; handlePlayerFatalHit(); return; }
-          }
-          bossHazards.splice(i, 1);
-        }
       }
     }
 
@@ -4617,7 +3375,7 @@
         cam.shake = 8;
         window.soundEngine.playHurt();
         bossProjectiles.splice(i, 1);
-        if (player.hp <= 0) { lastDefeatedBy = boss ? boss.name : 'BOSS PROJECTILE'; handlePlayerFatalHit(); return; }
+        if (player.hp <= 0) { endGame(false); return; }
       }
     }
 
@@ -4642,15 +3400,6 @@
           prevY = t.y;
         });
       }
-      // Arc Taser can also hit & counter the boss (especially Drowned Matron!)
-      if (boss && Math.hypot(boss.x - player.x, boss.y - player.y) < range && hasLineOfSight(player.x, player.y, boss.x, boss.y)) {
-        if (!targets.length) {
-          player.taserCd = Math.max(0.28, (1.15 - lv * 0.14) * (evoStorm ? 0.65 : 1));
-          window.soundEngine.playTaser();
-        }
-        damageBoss((24 + lv * 10) * getDamageMult(), 'taser', '#6ef7ff');
-        lightningArcs.push({ x1: player.x, y1: player.y, x2: boss.x, y2: boss.y, life: 0.16, color: '#6ef7ff' });
-      }
     }
 
     // Strobe Camera
@@ -4672,20 +3421,6 @@
           if (Math.abs(diff) <= 0.72 && hasLineOfSight(player.x, player.y, e.x, e.y)) {
             damageEnemy(e, (34 + lv * 16) * getDamageMult(), '#ffffff');
             e.stun = Math.max(e.stun, 0.9 + lv * 0.2);
-          }
-        }
-      }
-      if (boss) {
-        const dx = boss.x - player.x;
-        const dy = boss.y - player.y;
-        const dist = Math.hypot(dx, dy);
-        if (dist <= sRange) {
-          let diff = Math.atan2(dy, dx) - player.angle;
-          while (diff > Math.PI) diff -= Math.PI * 2;
-          while (diff < -Math.PI) diff += Math.PI * 2;
-          if (Math.abs(diff) <= 0.72 && hasLineOfSight(player.x, player.y, boss.x, boss.y)) {
-            damageBoss((34 + lv * 16) * getDamageMult(), 'strobe', '#ffffff');
-            boss.stun = Math.max(boss.stun, 0.75);
           }
         }
       }
@@ -4807,11 +3542,6 @@
       }
       if (stalker && Math.abs(Math.hypot(stalker.x - w.x, stalker.y - w.y) - w.r) < 34) {
         stalker.sonarTimer = 2.8;
-      }
-      if (boss && !w.hitIds.has('boss') && Math.abs(Math.hypot(boss.x - w.x, boss.y - w.y) - w.r) < 36) {
-        w.hitIds.add('boss');
-        boss.sonarTimer = 3.5;
-        damageBoss(Math.max(22, w.damage), 'sonar', '#38bdf8');
       }
       if (w.r >= w.maxR) sonarWaves.splice(i, 1);
     }
@@ -5073,7 +3803,7 @@
       const intensity = Math.max(0, Math.min(1, 1 - dist / 520));
       window.soundEngine.playHeartbeat(intensity);
 
-      if (!player.hiding && dist < stalker.r + player.r && player.invuln <= 0) {
+      if (dist < stalker.r + player.r && player.invuln <= 0) {
         player.hp -= 26;
         player.invuln = 0.9;
         player.hurtSlow = 1.2;
@@ -5191,12 +3921,6 @@
           break;
         }
       }
-      if (boss && floorTraps[i] && Math.hypot(boss.x - tr.x, boss.y - tr.y) < boss.r + 28) {
-        damageBoss(115 * getDamageMult(), 'trap', '#ff8a3d');
-        window.soundEngine.playTaser();
-        addFloatingText(boss.x, boss.y - 26, 'BOSS TRAPPED!', '#ff8a3d');
-        floorTraps.splice(i, 1);
-      }
     }
     for (let i = floorItems.length - 1; i >= 0; i--) {
       const fi = floorItems[i];
@@ -5278,13 +4002,11 @@
     xpBar.style.width = Math.min(100, (player.xp / player.xpNext) * 100) + '%';
     levelText.textContent = player.level;
     clockText.textContent = formatClock(elapsed);
-    const locInfo = LOCATIONS[currentLocation] || LOCATIONS.hospital;
-    const seedTag = currentSeed ? ` · ${currentSeed}` : '';
     shiftLabel.textContent = currentMode === 'ENDLESS'
-      ? `${locInfo.short} · ENDLESS${seedTag}`
+      ? 'ENDLESS NIGHT · 1.2×'
       : currentMode === 'HARDCORE'
-        ? `${locInfo.short} · HARDCORE${seedTag}`
-        : `${locInfo.short} · ${stdDifficulty}${seedTag}`;
+        ? 'HARDCORE · 10:00 · 1.5×'
+        : `STANDARD (${stdDifficulty}) · 10:00`;
     killsText.textContent = kills;
     corruptionText.textContent = Math.round(player.corruption) + '%';
     sonarText.textContent = player.sonarCd <= 0 ? 'READY' : player.sonarCd.toFixed(1) + 's';
@@ -5296,19 +4018,6 @@
       bossBarWrap.classList.remove('hidden');
       bossNameText.textContent = boss.name;
       bossHpBar.style.width = Math.max(0, (boss.hp / boss.maxHp) * 100) + '%';
-      if (bossPhaseBadge) {
-        bossPhaseBadge.textContent = `PHASE ${boss.phase}`;
-        bossPhaseBadge.className = 'boss-phase-badge' + (boss.phase === 3 ? ' p3' : boss.phase === 2 ? ' p2' : '');
-      }
-      if (bossWeakText) {
-        if (boss.weaknessFound) {
-          bossWeakText.textContent = `WEAKNESS: ${boss.weakLabel} (2.2× DMG)`;
-          bossWeakText.classList.add('revealed');
-        } else {
-          bossWeakText.textContent = 'WEAKNESS: ???  (TRY FLASHLIGHT, TASER, SONAR, TRAPS, BREAKERS)';
-          bossWeakText.classList.remove('revealed');
-        }
-      }
     } else {
       bossBarWrap.classList.add('hidden');
     }
@@ -5339,128 +4048,27 @@
         }
       }
       let nearCrate = supplyCrate && !supplyCrate.opened && Math.hypot(player.x - supplyCrate.x, player.y - supplyCrate.y) < 76;
-      let nearLocker = hideLockers.some((lk) => Math.hypot(player.x - lk.x, player.y - lk.y) < 68);
-      let nearGen = generators.some((g) => Math.hypot(player.x - g.x, player.y - g.y) < 82);
-      let nearCctv = cctvConsoles.some((c) => Math.hypot(player.x - c.x, player.y - c.y) < 78);
-      let nearBreak = breakables.some((b) => !b.broken && Math.hypot(player.x - b.x, player.y - b.y) < 72);
-      let nearExit = escapeExit && Math.hypot(player.x - escapeExit.x, player.y - escapeExit.y) < 82;
-      if (player.hiding) {
-        touchInteractBtn.textContent = 'EXIT';
-        touchInteractBtn.className = 'touch-btn interact-btn active';
-      } else if (nearBreaker) {
+      if (nearBreaker) {
         touchInteractBtn.textContent = 'BREAKER';
-        touchInteractBtn.className = 'touch-btn interact-btn active';
-      } else if (nearExit) {
-        touchInteractBtn.textContent = escapeExit.unlocked ? 'EXTRACT' : 'SEALED';
-        touchInteractBtn.className = 'touch-btn interact-btn active';
-      } else if (nearGen) {
-        touchInteractBtn.textContent = 'GEN';
-        touchInteractBtn.className = 'touch-btn interact-btn active';
-      } else if (nearCctv) {
-        touchInteractBtn.textContent = 'CCTV';
-        touchInteractBtn.className = 'touch-btn interact-btn active';
-      } else if (nearLocker) {
-        touchInteractBtn.textContent = 'HIDE';
-        touchInteractBtn.className = 'touch-btn interact-btn active';
-      } else if (nearBreak) {
-        touchInteractBtn.textContent = 'BREAK';
         touchInteractBtn.className = 'touch-btn interact-btn active';
       } else if (nearCrate) {
         touchInteractBtn.textContent = 'CRATE';
         touchInteractBtn.className = 'touch-btn interact-btn active';
       } else if (nearDoor) {
-        touchInteractBtn.textContent = nearDoor.locked ? 'UNLOCK' : nearDoor.closed ? 'OPEN' : 'SEAL';
+        touchInteractBtn.textContent = nearDoor.closed ? 'OPEN' : 'SEAL';
         touchInteractBtn.className = 'touch-btn interact-btn active';
       } else {
-        touchInteractBtn.textContent = 'USE';
+        touchInteractBtn.textContent = 'DOOR';
         touchInteractBtn.className = 'touch-btn interact-btn dim';
       }
     }
   }
 
   // Rendering
-  function triggerPsychEvent() {
-    // Context-aware: check if real danger is nearby (never damages player directly!)
-    let nearestDist = 9999;
-    let nearestPan = 0;
-    for (const e of enemies) {
-      const d = Math.hypot(e.x - player.x, e.y - player.y);
-      if (d < nearestDist) { nearestDist = d; nearestPan = Math.max(-1, Math.min(1, (e.x - player.x) / 360)); }
-    }
-    if (stalker) {
-      const sd = Math.hypot(stalker.x - player.x, stalker.y - player.y);
-      if (sd < nearestDist) { nearestDist = sd; nearestPan = Math.max(-1, Math.min(1, (stalker.x - player.x) / 360)); }
-    }
-
-    if (nearestDist < 340 && Math.random() < 0.45) {
-      // Danger-indicating warning cue (helps attentive players!)
-      if (window.soundEngine.playMetalImpact) window.soundEngine.playMetalImpact(nearestPan);
-      distortionTimer = 0.35;
-      addFloatingText(player.x, player.y - 42, '…CLOSE. BEHIND THE WALL.', '#ff6b81');
-      return;
-    }
-
-    const roll = Math.random();
-    if (roll < 0.16 && player.lightOn && player.battery > 10) {
-      // 1. Lights suddenly dip off briefly (restores automatically!)
-      player.lightOn = false;
-      lightDipTimer = 0.72;
-      if (window.soundEngine.playClick) window.soundEngine.playClick();
-      addFloatingText(player.x, player.y - 40, '…LIGHT FAILURE', '#9bb0ad');
-    } else if (roll < 0.32) {
-      // 2. Distant shadow silhouette at outer vision edge
-      const ang = player.angle + Math.PI + (Math.random() - 0.5) * 1.4;
-      psychSilhouette = {
-        x: player.x + Math.cos(ang) * 260,
-        y: player.y + Math.sin(ang) * 260,
-        life: 1.9,
-      };
-      if (window.soundEngine.playDistantEvent) window.soundEngine.playDistantEvent();
-    } else if (roll < 0.48) {
-      // 3. Unexplained footsteps panning behind you
-      const pan = (Math.random() - 0.5) * 1.6;
-      if (window.soundEngine.playFootstep) window.soundEngine.playFootstep(pan, 0.72);
-      setTimeout(() => { if (window.soundEngine.playFootstep) window.soundEngine.playFootstep(pan * 0.7, 0.55); }, 320);
-      addFloatingText(player.x, player.y - 40, '…FOOTSTEPS?', '#9bb0ad');
-    } else if (roll < 0.62) {
-      // 4. Nearby crate/prop subtly shifts
-      const target = breakables.find((b) => !b.broken && Math.hypot(b.x - player.x, b.y - player.y) < 380);
-      if (target) {
-        target.hitFlash = 0.2;
-        target.x += (Math.random() - 0.5) * 10;
-        target.y += (Math.random() - 0.5) * 10;
-        if (window.soundEngine.playDoor) window.soundEngine.playDoor();
-        addFloatingText(target.x, target.y - 18, '…IT MOVED', '#f7c86a');
-      }
-    } else if (roll < 0.76) {
-      // 5. Brief radio interference
-      distortionTimer = 0.65;
-      if (window.soundEngine.playAudioTape) window.soundEngine.playAudioTape();
-      addFloatingText(player.x, player.y - 42, '…114.2 MHz INTERFERENCE', '#38bdf8');
-    } else if (roll < 0.88) {
-      // 6. Strange whisper voice
-      if (window.soundEngine.playWhisper) window.soundEngine.playWhisper((Math.random() - 0.5) * 1.6);
-      const lines = ['…turn around', '…not alone', '…keep it shut', '…subject k-26'];
-      addFloatingText(player.x, player.y - 42, lines[Math.floor(Math.random() * lines.length)], 'rgba(226, 232, 240, 0.82)');
-    } else {
-      // 7. False visual shadow dart across peripheral vision
-      const fromLeft = Math.random() < 0.5;
-      falseDart = {
-        x: fromLeft ? -40 : width + 40,
-        y: height * (0.25 + Math.random() * 0.5),
-        vx: fromLeft ? 1500 : -1500,
-        vy: (Math.random() - 0.5) * 160,
-        life: 0.42,
-      };
-    }
-  }
-
   function render() {
     const effShake = shakeEnabled ? cam.shake : 0;
-    const breathX = Math.sin(elapsed * 0.72) * 1.4;
-    const breathY = Math.cos(elapsed * 0.58) * 1.1;
-    const sx = (Math.random() - 0.5) * effShake + breathX;
-    const sy = (Math.random() - 0.5) * effShake + breathY;
+    const sx = (Math.random() - 0.5) * effShake;
+    const sy = (Math.random() - 0.5) * effShake;
     const ox = -cam.x + sx;
     const oy = -cam.y + sy;
 
@@ -5470,11 +4078,12 @@
     ctx.save();
     ctx.translate(ox, oy);
 
-    // 1. Floor tiles & 2.5D Extruded 3D Walls (Unique Biome per Explorable Location!)
-    const loc = LOCATIONS[currentLocation] || LOCATIONS.hospital;
-    const biome = currentMode === 'HARDCORE' && currentLocation === 'hospital'
+    // 1. Floor tiles & 2.5D Extruded 3D Walls (Visual Biome by Mode!)
+    const biome = currentMode === 'HARDCORE'
       ? { wall: '#1a0d11', wallTop: '#321820', wallFace: '#12080b', f1: '#140c0f', f2: '#170f12', water: 'rgba(130, 22, 42, 0.36)' }
-      : loc;
+      : currentMode === 'ENDLESS'
+        ? { wall: '#0f1812', wallTop: '#1f3326', wallFace: '#0a120d', f1: '#0e1712', f2: '#111c16', water: 'rgba(38, 120, 78, 0.36)' }
+        : { wall: '#11171b', wallTop: '#243038', wallFace: '#0b1014', f1: '#11171b', f2: '#131a1f', water: 'rgba(30, 82, 95, 0.34)' };
 
     const startX = Math.max(0, Math.floor(cam.x / TILE) - 1);
     const endX = Math.min(MAP_W - 1, Math.ceil((cam.x + width) / TILE) + 1);
@@ -5548,94 +4157,15 @@
       ctx.fill();
     }
 
-    // 4. Doors (locked doors show crimson security lock; temp-barricaded show amber countdown bar)
+    // 4. Doors
     for (const d of doors) {
-      ctx.fillStyle = d.locked ? '#4b1622' : d.tempLockTimer > 0 ? '#5c4116' : d.closed ? '#5e3c2c' : 'rgba(94, 60, 44, 0.35)';
+      ctx.fillStyle = d.closed ? '#5e3c2c' : 'rgba(94, 60, 44, 0.35)';
       ctx.fillRect(d.wx + 6, d.wy + 20, TILE - 12, d.closed ? 24 : 8);
       if (d.closed) {
-        ctx.strokeStyle = d.locked ? '#ff475e' : d.tempLockTimer > 0 ? '#f7c86a' : '#d4a373';
+        ctx.strokeStyle = '#d4a373';
         ctx.lineWidth = 2;
         ctx.strokeRect(d.wx + 6, d.wy + 20, TILE - 12, 24);
-        if (d.locked) {
-          ctx.fillStyle = '#ff475e';
-          ctx.fillRect(d.wx + TILE / 2 - 4, d.wy + 28, 8, 8);
-        } else if (d.tempLockTimer > 0) {
-          ctx.fillStyle = '#f7c86a';
-          ctx.fillRect(d.wx + 8, d.wy + 15, ((TILE - 16) * d.tempLockTimer) / 10, 3);
-        }
       }
-    }
-
-    // 4c. Hiding Lockers & Cupboards
-    for (const lk of hideLockers) {
-      ctx.fillStyle = '#1e2c33';
-      ctx.fillRect(lk.x - 13, lk.y - 16, 26, 32);
-      ctx.strokeStyle = '#7df5d2';
-      ctx.lineWidth = 1.6;
-      ctx.strokeRect(lk.x - 13, lk.y - 16, 26, 32);
-      ctx.fillStyle = '#0d1518';
-      ctx.fillRect(lk.x - 7, lk.y - 9, 14, 3);
-      ctx.fillRect(lk.x - 7, lk.y - 3, 14, 3);
-      ctx.fillStyle = '#f7c86a';
-      ctx.fillRect(lk.x + 6, lk.y + 4, 3, 5);
-    }
-
-    // 4d. Backup Generator
-    for (const g of generators) {
-      const pulse = g.runningTimer > 0 ? (Math.sin(elapsed * 22) + 1) * 0.5 : 0;
-      ctx.fillStyle = g.runningTimer > 0 ? '#3d3314' : '#262b30';
-      ctx.fillRect(g.x - 18, g.y - 14, 36, 28);
-      ctx.strokeStyle = g.cooldown > 0 ? '#64748b' : '#f7c86a';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(g.x - 18, g.y - 14, 36, 28);
-      ctx.fillStyle = g.runningTimer > 0 ? `rgba(247, 200, 106, ${0.65 + pulse * 0.35})` : (g.cooldown > 0 ? '#475569' : '#f7c86a');
-      ctx.fillRect(g.x - 6, g.y - 5, 12, 10);
-    }
-
-    // 4e. CCTV / Security Computers
-    for (const cc of cctvConsoles) {
-      ctx.fillStyle = '#12202b';
-      ctx.fillRect(cc.x - 13, cc.y - 11, 26, 22);
-      ctx.strokeStyle = cc.cooldown > 0 ? '#475569' : '#38bdf8';
-      ctx.lineWidth = 1.8;
-      ctx.strokeRect(cc.x - 13, cc.y - 11, 26, 22);
-      ctx.fillStyle = cc.cooldown > 0 ? '#334155' : (cctvTimer > 0 ? '#7df5d2' : '#38bdf8');
-      ctx.fillRect(cc.x - 8, cc.y - 6, 16, 9);
-    }
-
-    // 4f. Breakable Crates & Lab Cases
-    for (const br of breakables) {
-      if (br.broken) continue;
-      ctx.fillStyle = br.hitFlash > 0 ? '#fff' : '#4a3525';
-      ctx.fillRect(br.x - 12, br.y - 12, 24, 24);
-      ctx.strokeStyle = '#d4a373';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(br.x - 12, br.y - 12, 24, 24);
-      ctx.beginPath();
-      ctx.moveTo(br.x - 10, br.y - 10); ctx.lineTo(br.x + 10, br.y + 10);
-      ctx.moveTo(br.x + 10, br.y - 10); ctx.lineTo(br.x - 10, br.y + 10);
-      ctx.stroke();
-    }
-
-    // 4b. Escape Route Extraction Hatch
-    if (escapeExit) {
-      const pulse = (Math.sin(elapsed * 4.5) + 1) * 0.5;
-      ctx.fillStyle = escapeExit.unlocked ? 'rgba(125, 245, 210, 0.22)' : 'rgba(255, 159, 67, 0.14)';
-      ctx.beginPath();
-      ctx.arc(escapeExit.x, escapeExit.y, 26, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = escapeExit.unlocked ? '#7df5d2' : '#ff9f43';
-      ctx.lineWidth = 2.5;
-      ctx.globalAlpha = 0.65 + pulse * 0.35;
-      ctx.beginPath();
-      ctx.arc(escapeExit.x, escapeExit.y, 22 + pulse * 6, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = escapeExit.unlocked ? '#7df5d2' : '#ff9f43';
-      ctx.font = '900 9px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(escapeExit.unlocked ? 'EXIT [E]' : 'SEALED', escapeExit.x, escapeExit.y + 3);
-      ctx.textAlign = 'left';
     }
 
     // 5. Breaker Boxes
@@ -5672,113 +4202,16 @@
       ctx.fillRect(lorePickup.x - 4, lorePickup.y + bob, 8, 2);
     }
 
-    // 5d. Enemy Spawn Zones (subtle pulsing danger rings)
-    for (const sz of spawnZones) {
-      const pulse = 0.4 + Math.sin(elapsed * 3.2) * 0.2;
-      ctx.strokeStyle = loc.accent;
-      ctx.globalAlpha = 0.16 * pulse;
-      ctx.lineWidth = 2;
-      ctx.setLineDash([8, 8]);
-      ctx.beginPath();
-      ctx.arc(sz.x, sz.y, sz.r, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.globalAlpha = 1;
-    }
-
-    // 5e. Environmental Storytelling Props (theme matched per location)
-    for (const pr of envProps) {
-      ctx.save();
-      ctx.translate(pr.x, pr.y);
-      ctx.rotate(pr.rot);
-      if (loc.propTheme === 'hospital') {
-        ctx.fillStyle = 'rgba(190, 210, 215, 0.12)';
-        ctx.fillRect(-16, -8, 32, 16);
-        ctx.fillStyle = 'rgba(255, 65, 85, 0.22)';
-        ctx.fillRect(-3, -6, 6, 12);
-        ctx.fillRect(-6, -3, 12, 6);
-      } else if (loc.propTheme === 'lab') {
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.28)';
-        ctx.lineWidth = 2;
+    // Bio-hazard drifting spores in Endless mode (dt-consistent!)
+    if (currentMode === 'ENDLESS') {
+      ctx.fillStyle = 'rgba(130, 255, 165, 0.35)';
+      for (const sp of spores) {
+        sp.x = (sp.x + sp.vx * lastDt + MAP_W * TILE) % (MAP_W * TILE);
+        sp.y = (sp.y + sp.vy * lastDt + MAP_H * TILE) % (MAP_H * TILE);
         ctx.beginPath();
-        ctx.arc(0, 0, 12, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.fillStyle = 'rgba(56, 189, 248, 0.10)';
+        ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
         ctx.fill();
-      } else if (loc.propTheme === 'forest') {
-        ctx.fillStyle = 'rgba(42, 85, 48, 0.30)';
-        ctx.beginPath();
-        ctx.arc(0, 0, 14, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(74, 222, 128, 0.18)';
-        ctx.stroke();
-      } else if (loc.propTheme === 'chamber') {
-        ctx.strokeStyle = 'rgba(255, 59, 107, 0.28)';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.arc(0, 0, 16, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(-10, 0); ctx.lineTo(10, 0);
-        ctx.moveTo(0, -10); ctx.lineTo(0, 10);
-        ctx.stroke();
-      } else {
-        // bunker / tunnels industrial crate/grate
-        ctx.fillStyle = 'rgba(180, 160, 120, 0.14)';
-        ctx.fillRect(-13, -10, 26, 20);
-        ctx.strokeStyle = 'rgba(255, 195, 90, 0.18)';
-        ctx.strokeRect(-13, -10, 26, 20);
       }
-      ctx.restore();
-    }
-
-    // 5f. Secret Breachable Passage markers
-    for (const sw of secretWalls) {
-      if (sw.breached) continue;
-      const p = (Math.sin(elapsed * 5) + 1) * 0.5;
-      ctx.strokeStyle = loc.accent;
-      ctx.globalAlpha = 0.35 + p * 0.4;
-      ctx.lineWidth = 2;
-      ctx.setLineDash([6, 4]);
-      ctx.strokeRect(sw.x * TILE + 6, sw.y * TILE + 4, TILE - 12, TILE - 8);
-      ctx.setLineDash([]);
-      ctx.globalAlpha = 1;
-    }
-
-    // 5g. Interactive Puzzle Terminals
-    for (const tm of envTerminals) {
-      ctx.fillStyle = tm.active ? loc.accent : '#1e293b';
-      ctx.fillRect(tm.x - 12, tm.y - 12, 24, 24);
-      ctx.strokeStyle = tm.active ? '#fff' : loc.accent;
-      ctx.lineWidth = 2;
-      ctx.strokeRect(tm.x - 12, tm.y - 12, 24, 24);
-      ctx.fillStyle = tm.active ? '#071014' : loc.accent;
-      ctx.fillRect(tm.x - 5, tm.y - 3, 10, 6);
-    }
-
-    // 5h. Hidden Loot Caches & Puzzle Vault
-    for (const hl of hiddenLoot) {
-      if (hl.opened) continue;
-      const pulse = (Math.sin(elapsed * 4.5) + 1) * 0.5;
-      ctx.fillStyle = hl.isVault ? (hl.locked ? '#2a1520' : '#1b3a34') : '#1c2c34';
-      ctx.fillRect(hl.x - 14, hl.y - 12, 28, 24);
-      ctx.strokeStyle = hl.locked ? '#ff9f43' : (hl.isVault ? '#f7c86a' : loc.accent);
-      ctx.globalAlpha = 0.65 + pulse * 0.35;
-      ctx.lineWidth = 2;
-      ctx.strokeRect(hl.x - 14, hl.y - 12, 28, 24);
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = hl.locked ? '#ff9f43' : '#f7c86a';
-      ctx.fillRect(hl.x - 4, hl.y - 4, 8, 8);
-    }
-
-    // Ambient location-matched drifting particles (lightweight, dt-consistent)
-    ctx.fillStyle = loc.particleColor;
-    for (const sp of spores) {
-      sp.x = (sp.x + sp.vx * lastDt + MAP_W * TILE) % (MAP_W * TILE);
-      sp.y = (sp.y + sp.vy * lastDt + MAP_H * TILE) % (MAP_H * TILE);
-      ctx.beginPath();
-      ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
-      ctx.fill();
     }
 
     // Visual Atmosphere V2: drifting dust motes (dt-consistent!) + blackout pulsing red wall alarms
@@ -5986,50 +4419,6 @@
       ctx.fillRect(stalker.x + 3, stalker.y - 8, 6, 3);
     }
 
-    // Boss environmental hazards
-    for (const h of bossHazards) {
-      if (h.kind === 'ring') {
-        ctx.strokeStyle = h.color;
-        ctx.globalAlpha = Math.max(0.15, 1 - h.r / h.maxR);
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.globalAlpha = 1;
-      } else if (h.kind === 'fire') {
-        const pulse = 0.72 + Math.sin(elapsed * 9) * 0.14;
-        ctx.fillStyle = `rgba(255, 110, 30, ${0.28 * pulse})`;
-        ctx.beginPath();
-        ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#ff9f43';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-      } else if (h.kind === 'electric') {
-        const pulse = 0.68 + Math.sin(elapsed * 16) * 0.25;
-        ctx.fillStyle = `rgba(56, 189, 248, ${0.24 * pulse})`;
-        ctx.beginPath();
-        ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#7df5d2';
-        ctx.lineWidth = 2;
-        ctx.setLineDash([6, 6]);
-        ctx.stroke();
-        ctx.setLineDash([]);
-      } else if (h.kind === 'bomb') {
-        const p = Math.max(0, 1 - h.fuse / h.maxFuse);
-        ctx.fillStyle = `rgba(255, 46, 99, ${0.14 + p * 0.28})`;
-        ctx.beginPath();
-        ctx.arc(h.x, h.y, h.r * p, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#ff3b6b';
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-    }
-
     if (boss) {
       ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
       ctx.beginPath();
@@ -6037,23 +4426,23 @@
       ctx.fill();
       ctx.save();
       ctx.translate(boss.x, boss.y - 4);
-      ctx.rotate(elapsed * (1.8 + boss.phase * 0.7));
-      ctx.strokeStyle = boss.chargeWindup > 0 ? '#fff' : boss.vulnerableTimer > 0 ? '#7df5d2' : boss.color;
-      ctx.lineWidth = boss.phase === 3 ? 4 : 3;
+      ctx.rotate(elapsed * 1.8);
+      ctx.strokeStyle = boss.color;
+      ctx.lineWidth = 3;
       ctx.setLineDash([12, 8]);
       ctx.beginPath();
-      ctx.arc(0, 0, boss.r + 9 + (boss.chargeWindup > 0 ? Math.sin(elapsed * 26) * 5 : 0), 0, Math.PI * 2);
+      ctx.arc(0, 0, boss.r + 9, 0, Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
       ctx.restore();
-      ctx.fillStyle = boss.hitFlash > 0 ? '#fff' : boss.weakFlash > 0 ? '#7df5d2' : boss.color;
+      ctx.fillStyle = boss.hitFlash > 0 ? '#fff' : boss.color;
       ctx.beginPath();
       ctx.arc(boss.x, boss.y - 4, boss.r, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = boss.phase === 3 ? '#ff3b6b' : '#140b0e';
+      ctx.strokeStyle = '#140b0e';
       ctx.lineWidth = 3;
       ctx.stroke();
-      ctx.fillStyle = boss.phase === 3 ? '#ffd166' : '#fff';
+      ctx.fillStyle = '#fff';
       ctx.fillRect(boss.x - 8, boss.y - 9, 5, 4);
       ctx.fillRect(boss.x + 3, boss.y - 9, 5, 4);
     }
@@ -6111,7 +4500,7 @@
       if (player.lightOn && player.battery > 0 && flickerMult > 0) {
         const beamRange = (255 + beamLv * 38) * btDraw.rangeMult * (isBlackout ? 0.85 : 1) * flickerMult;
         const beamHalfAng = (0.34 + beamLv * 0.05) * btDraw.widthMult;
-        cachedBeamPts = castLightPolygon(player.x, player.y, player.angle, beamHalfAng, beamRange, gfx.rays);
+        cachedBeamPts = castLightPolygon(player.x, player.y, player.angle, beamHalfAng, beamRange, 38);
         const tGrad = ctx.createRadialGradient(player.x, player.y, 10, player.x, player.y, beamRange);
         tGrad.addColorStop(0, skin.beam);
         tGrad.addColorStop(1, 'rgba(0,0,0,0)');
@@ -6436,134 +4825,14 @@
     ctx.textAlign = 'left';
     ctx.fillText(isBlackout ? 'MAP · BLACKOUT' : 'SECTOR MAP', 4, mh + (compact ? 9 : 11));
 
-    // Ambient darkness vignette + lightweight Volumetric Fog, Rain, Distortion & Overlays
-    ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-
-    // 1. Volumetric Fog Banks (quality-scaled, 0 on LOW)
-    for (let i = 0; i < Math.min(gfx.fogCount, fogBanks.length); i++) {
-      const fb = fogBanks[i];
-      fb.x = (fb.x + fb.vx * lastDt) % 1.4;
-      const fx = (fb.x - 0.2) * width;
-      const fy = fb.y * height;
-      const fr = fb.r * Math.max(width, height);
-      const fg = ctx.createRadialGradient(fx, fy, 8, fx, fy, fr);
-      fg.addColorStop(0, currentLocation === 'forest' ? 'rgba(90, 150, 110, 0.08)' : currentLocation === 'chamber' ? 'rgba(180, 45, 85, 0.07)' : 'rgba(140, 175, 190, 0.06)');
-      fg.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = fg;
-      ctx.fillRect(0, 0, width, height);
-    }
-
-    // 2. Rain streaks (quality-scaled, 0 on LOW)
-    const rainActive = gfx.rainCount > 0 && (currentLocation === 'forest' || currentLocation === 'hospital' || currentLocation === 'tunnels');
-    if (rainActive) {
-      const dropCount = Math.min(gfx.rainCount, rainDrops.length);
-      ctx.strokeStyle = currentLocation === 'forest' ? 'rgba(170, 225, 190, 0.20)' : 'rgba(175, 210, 230, 0.14)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      for (let i = 0; i < dropCount; i++) {
-        const rd = rainDrops[i];
-        rd.y = (rd.y + rd.v * lastDt) % 1;
-        rd.x = (rd.x + rd.v * 0.14 * lastDt) % 1;
-        const rx = rd.x * width;
-        const ry = rd.y * height;
-        ctx.moveTo(rx, ry);
-        ctx.lineTo(rx + 4, ry + rd.l);
-      }
-      ctx.stroke();
-    }
-
-    // 3. Subtle Screen Distortion / Static Glitches (blackout, high corruption, random dread events)
-    if (distortionTimer > 0 || isBlackout || (player && player.corruption > 65)) {
-      const alpha = distortionTimer > 0 ? 0.14 : isBlackout ? 0.07 : 0.05;
-      ctx.fillStyle = `rgba(255, 65, 100, ${alpha})`;
-      for (let i = 0; i < 4; i++) {
-        const gy = Math.random() * height;
-        ctx.fillRect(0, gy, width, 1 + Math.random() * 2);
-      }
-    }
-
-    // 4. False peripheral shadow dart (psychological horror illusion)
-    if (falseDart) {
-      ctx.fillStyle = `rgba(5, 8, 12, ${Math.min(0.65, falseDart.life * 1.6)})`;
-      ctx.beginPath();
-      ctx.ellipse(falseDart.x, falseDart.y, 44, 72, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    ctx.restore();
-
-    // Distant silhouette entity in world-space (vanishes on approach)
-    if (psychSilhouette) {
-      ctx.save();
-      ctx.translate(ox, oy);
-      ctx.globalAlpha = Math.min(0.55, psychSilhouette.life * 0.4);
-      ctx.fillStyle = '#030508';
-      ctx.beginPath();
-      ctx.ellipse(psychSilhouette.x, psychSilhouette.y, 14, 30, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
-      ctx.fillRect(psychSilhouette.x - 5, psychSilhouette.y - 16, 3, 2);
-      ctx.fillRect(psychSilhouette.x + 2, psychSilhouette.y - 16, 3, 2);
-      ctx.restore();
-    }
-
-    if (cctvTimer > 0) {
-      ctx.save();
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.06)';
-      ctx.fillRect(0, 0, width, height);
-      ctx.fillStyle = 'rgba(125, 245, 210, 0.10)';
-      for (let sy2 = 0; sy2 < height; sy2 += 6) ctx.fillRect(0, sy2, width, 1);
-      ctx.restore();
-    }
-    if (player && player.hiding) {
-      ctx.save();
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.68)';
-      ctx.fillRect(0, 0, width * 0.22, height);
-      ctx.fillRect(width * 0.78, 0, width * 0.22, height);
-      ctx.fillStyle = '#7df5d2';
-      ctx.font = '800 12px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('HIDDEN IN LOCKER · PRESS [E] OR MOVE TO EXIT', width / 2, height * 0.84);
-      ctx.textAlign = 'left';
-      ctx.restore();
-    }
-
-    // Live Performance HUD Telemetry (toggle in Settings or F4)
-    perfFrames++;
-    perfAccum += Math.max(0.001, lastDt);
-    if (perfAccum >= 0.4) {
-      perfFps = Math.round(perfFrames / perfAccum);
-      perfFrameMs = Math.round((perfAccum / perfFrames) * 10000) / 10;
-      perfFrames = 0;
-      perfAccum = 0;
-    }
-    if (showPerfHud) {
-      ctx.save();
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      const memStr = (performance && performance.memory)
-        ? `${Math.round(performance.memory.usedJSHeapSize / 1048576)}MB`
-        : 'N/A';
-      ctx.fillStyle = 'rgba(6, 10, 14, 0.78)';
-      ctx.fillRect(10, height - 34, 310, 24);
-      ctx.fillStyle = perfFps >= 50 ? '#7df5d2' : perfFps >= 30 ? '#f7c86a' : '#ff475e';
-      ctx.font = '800 10px monospace';
-      ctx.fillText(`FPS ${perfFps} (${perfFrameMs}ms) | ENT ${enemies.length + particles.length} | MEM ${memStr} | ${gfxSetting.toUpperCase()}`, 18, height - 19);
-      ctx.restore();
-    }
-
     ctx.restore();
   }
 
   function renderLighting(ox, oy) {
     lctx.globalCompositeOperation = 'source-over';
     lctx.clearRect(0, 0, width, height);
-    const locLight = LOCATIONS[currentLocation] || LOCATIONS.hospital;
-    const baseFlicker = isBlackout ? Math.sin(elapsed * 21) * 0.03 : 0;
-    const darkAlpha = isBlackout ? Math.min(0.97, locLight.darkAlpha + 0.06) : locLight.darkAlpha;
-    lctx.fillStyle = `rgba(${locLight.tint}, ${Math.max(0.12, darkAlpha + baseFlicker - globalStrobe - thunderFlash * 0.48)})`;
+    const darkAlpha = isBlackout ? 0.96 : 0.89;
+    lctx.fillStyle = `rgba(2, 4, 7, ${Math.max(0.15, darkAlpha - globalStrobe)})`;
     lctx.fillRect(0, 0, width, height);
 
     if (!player) return;
@@ -6588,7 +4857,7 @@
       const btDraw = BEAM_TYPES[beamTypeIdx];
       const beamRange = (265 + beamLv * 38) * btDraw.rangeMult * (isBlackout ? 0.85 : 1) * flickerMult;
       const beamHalfAng = (0.36 + beamLv * 0.05) * btDraw.widthMult;
-      const conePts = cachedBeamPts || castLightPolygon(player.x, player.y, player.angle, beamHalfAng, beamRange, gfx.rays);
+      const conePts = cachedBeamPts || castLightPolygon(player.x, player.y, player.angle, beamHalfAng, beamRange, 38);
       const fg = lctx.createRadialGradient(px, py, 10, px, py, beamRange);
       fg.addColorStop(0, 'rgba(0,0,0,1)');
       fg.addColorStop(0.75, 'rgba(0,0,0,0.92)');

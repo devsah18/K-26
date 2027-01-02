@@ -99,19 +99,10 @@
         <div id="shiftLabel" class="shift-label">SHIFT SURVIVAL · 10:00 TO DAWN</div>
         <div id="alertBanner" class="alert-banner hidden">BLACKOUT — FIND THE BREAKER</div>
         <div id="bossBarWrap" class="boss-bar-wrap hidden">
-          <div class="boss-bar-top">
-            <span id="bossNameText" class="boss-name">THE WELDER</span>
-            <span id="bossPhaseBadge" class="boss-phase-badge">PHASE 1</span>
-          </div>
+          <div id="bossNameText" class="boss-name">THE WELDER</div>
           <div class="bar-wrap boss-hp-outer">
             <div id="bossHpBar" class="bar-fill boss-hp-fill"></div>
           </div>
-          <div id="bossWeakText" class="boss-weak-text">WEAKNESS: ???</div>
-        </div>
-        <div id="bossIntroBanner" class="boss-intro-banner hidden">
-          <div class="boss-intro-tag">⚠ ANOMALY DETECTED</div>
-          <div id="bossIntroName" class="boss-intro-name">THE WELDER</div>
-          <div id="bossIntroSub" class="boss-intro-sub">FURNACE EXECUTIONER</div>
         </div>
       </div>
 
@@ -151,7 +142,6 @@
 
     <div class="touch-right-cluster">
       <div class="touch-actions">
-        <button id="touchBagBtn" type="button" class="touch-btn">BAG</button>
         <button id="touchLightBtn" type="button" class="touch-btn sonar-btn ready">LIGHT</button>
         <button id="touchBeamTypeBtn" type="button" class="touch-btn">TYPE</button>
         <button id="touchInteractBtn" type="button" class="touch-btn interact-btn">DOOR</button>
@@ -238,33 +228,6 @@
       </div>
       <div style="display:flex;flex-direction:column;gap:9px;margin-top:14px;">
         <button id="settingsMuteBtn" type="button" class="btn-meta" style="width:100%;">🔊 SOUND: ON</button>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:6px 2px;">
-          <label style="font-size:10px;color:#9bb0ad;font-weight:800;letter-spacing:0.1em;">MASTER <input id="volMaster" type="range" min="0" max="100" value="85" style="width:100%;accent-color:#7df5d2;" /></label>
-          <label style="font-size:10px;color:#9bb0ad;font-weight:800;letter-spacing:0.1em;">MUSIC <input id="volMusic" type="range" min="0" max="100" value="70" style="width:100%;accent-color:#7df5d2;" /></label>
-          <label style="font-size:10px;color:#9bb0ad;font-weight:800;letter-spacing:0.1em;">EFFECTS <input id="volSfx" type="range" min="0" max="100" value="85" style="width:100%;accent-color:#7df5d2;" /></label>
-          <label style="font-size:10px;color:#9bb0ad;font-weight:800;letter-spacing:0.1em;">AMBIENT <input id="volAmbient" type="range" min="0" max="100" value="75" style="width:100%;accent-color:#7df5d2;" /></label>
-        </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:4px 2px;">
-          <label style="font-size:10px;color:#9bb0ad;font-weight:800;letter-spacing:0.1em;">AIM SENS <input id="aimSensSlider" type="range" min="50" max="200" value="100" style="width:100%;accent-color:#7df5d2;" /></label>
-          <label style="font-size:10px;color:#9bb0ad;font-weight:800;letter-spacing:0.1em;">TOUCH LAYOUT
-            <select id="touchLayoutSelect" style="width:100%;margin-top:3px;background:#0e151a;color:#e6f4f1;border:1px solid rgba(125,245,210,0.3);border-radius:6px;padding:4px 6px;font-size:11px;font-weight:700;">
-              <option value="default">DEFAULT</option>
-              <option value="compact">COMPACT</option>
-              <option value="lefty">LEFT-HANDED</option>
-            </select>
-          </label>
-        </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:2px;">
-          <label style="font-size:10px;color:#9bb0ad;font-weight:800;letter-spacing:0.1em;">GRAPHICS
-            <select id="gfxPresetSelect" style="width:100%;margin-top:3px;background:#0e151a;color:#e6f4f1;border:1px solid rgba(125,245,210,0.3);border-radius:6px;padding:4px 6px;font-size:11px;font-weight:700;">
-              <option value="auto">AUTO</option>
-              <option value="low">LOW (FAST)</option>
-              <option value="medium">MEDIUM</option>
-              <option value="high">HIGH</option>
-            </select>
-          </label>
-          <button id="togglePerfBtn" type="button" class="btn-meta" style="align-self:end;padding:6px 8px;font-size:10px;">📊 PERF HUD: OFF</button>
-        </div>
         <button id="settingsVibeBtn" type="button" class="btn-meta" style="width:100%;">📳 VIBRATION: ON</button>
         <button id="openTutorialBtn" type="button" class="btn-meta" style="width:100%;">❓ HOW TO PLAY (TUTORIAL)</button>
         <button id="openAccountBtn" type="button" class="btn-meta" style="width:100%;">👤 ACCOUNT &amp; SIGN OUT</button>
@@ -315,24 +278,10 @@
         <button type="button" class="mode-pill" data-mode="BOSS_RUSH">BOSS RUSH · 1.6×</button>
         <button type="button" class="mode-pill" data-mode="BLACKOUT">BLACKOUT · 2.0×</button>
       </div>
-      <div id="stdDiffRow" class="diff-row" style="margin-bottom:14px;">
+      <div id="stdDiffRow" class="diff-row" style="margin-bottom:18px;">
         <button type="button" class="diff-pill" data-diff="EASY">EASY · 0.8×</button>
         <button type="button" class="diff-pill active" data-diff="MEDIUM">MEDIUM · 1.0×</button>
         <button type="button" class="diff-pill" data-diff="HARD">HARD · 1.25×</button>
-      </div>
-      <div class="sub-section-title" style="margin:6px 0 8px;text-align:center;">EXPLORABLE LOCATION</div>
-      <div id="locationRow" class="location-row">
-        <button type="button" class="loc-pill active" data-loc="hospital">🏥 HOSPITAL</button>
-        <button type="button" class="loc-pill" data-loc="lab">🧪 RESEARCH LAB</button>
-        <button type="button" class="loc-pill" data-loc="bunker">🛡️ BUNKER</button>
-        <button type="button" class="loc-pill" data-loc="forest">🌲 FOREST LAB</button>
-        <button type="button" class="loc-pill" data-loc="tunnels">🚇 TUNNELS</button>
-        <button type="button" class="loc-pill" data-loc="chamber">⚛️ CHAMBER</button>
-      </div>
-      <div id="locationDesc" class="loc-desc">Abandoned Quarantine Ward 09 · Flooded halls &amp; drywall shortcuts.</div>
-      <div class="seed-row">
-        <label for="mapSeedInput" class="seed-label">MAP SEED</label>
-        <input id="mapSeedInput" type="text" maxlength="16" placeholder="RANDOM (e.g. K26-77)" class="seed-input" />
       </div>
       <button id="confirmStartBtn" type="button" class="btn-primary" style="width:100%;">CLOCK IN →</button>
     </div>
@@ -420,43 +369,15 @@
     <div class="panel meta-panel">
       <div class="meta-header">
         <div>
-          <div class="badge" style="margin-bottom:4px;">SIGNAL · CHAPTERS · CONTRACTS</div>
-          <h2 class="modal-title" style="margin-bottom:0;">MISSIONS &amp; STORY</h2>
+          <div class="badge" style="margin-bottom:4px;">DAILY CONTRACTS &amp; BADGES</div>
+          <h2 class="modal-title" style="margin-bottom:0;">MISSIONS &amp; ACHIEVEMENTS</h2>
         </div>
         <button id="closeMissionsBtn" type="button" class="btn-close">✕</button>
       </div>
-      <div class="rarity-tabs" style="margin:10px 0 8px;">
-        <button id="tabContractsBtn" type="button" class="rarity-tab active">CONTRACTS</button>
-        <button id="tabStoryBtn" type="button" class="rarity-tab">STORY</button>
-        <button id="tabTapesBtn" type="button" class="rarity-tab">AUDIO LOGS</button>
-      </div>
-      <div id="contractsSection">
-        <div class="sub-section-title">DAILY SHIFT CONTRACTS</div>
-        <div id="missionsList" class="missions-list"></div>
-        <div class="sub-section-title" style="margin-top:16px;">MISSION BOARD</div>
-        <div id="missionCatTabs" class="rarity-tabs" style="margin-bottom:8px;">
-          <button type="button" class="rarity-tab active" data-mcat="all">ALL</button>
-          <button type="button" class="rarity-tab" data-mcat="story">STORY</button>
-          <button type="button" class="rarity-tab" data-mcat="side">SIDE</button>
-          <button type="button" class="rarity-tab" data-mcat="weekly">WEEKLY</button>
-          <button type="button" class="rarity-tab" data-mcat="survival">SURVIVAL</button>
-          <button type="button" class="rarity-tab" data-mcat="boss">BOSS</button>
-          <button type="button" class="rarity-tab" data-mcat="secret">SECRET</button>
-        </div>
-        <div id="extMissionsList" class="missions-list"></div>
-        <div class="sub-section-title" style="margin-top:16px;">ACHIEVEMENTS (<span id="achCountText">0 / 12</span>)</div>
-        <div id="achievementsGrid" class="ach-grid"></div>
-      </div>
-      <div id="storySection" class="hidden">
-        <div class="story-signal-box">
-          <div class="story-signal-tag">INCOMING DISTRESS FREQUENCY · 114.2 MHz</div>
-          <div class="story-signal-text">"…Do not open Sector 09. If you are hearing this, the lockbox is failing. Find the tapes before it learns your voice…"</div>
-        </div>
-        <div id="storyChaptersList" class="story-list"></div>
-      </div>
-      <div id="tapesSection" class="hidden">
-        <div id="audioTapesList" class="story-list"></div>
-      </div>
+      <div class="sub-section-title">DAILY SHIFT CONTRACTS</div>
+      <div id="missionsList" class="missions-list"></div>
+      <div class="sub-section-title" style="margin-top:16px;">ACHIEVEMENTS (<span id="achCountText">0 / 12</span>)</div>
+      <div id="achievementsGrid" class="ach-grid"></div>
     </div>
   </div>
 
@@ -511,14 +432,6 @@
         </table>
       </div>
       <div id="boardWrap" class="history-wrap hidden">
-        <div id="boardCatTabs" class="rarity-tabs" style="padding:8px 8px 4px;">
-          <button type="button" class="rarity-tab active" data-bcat="time">TIME</button>
-          <button type="button" class="rarity-tab" data-bcat="kills">KILLS</button>
-          <button type="button" class="rarity-tab" data-bcat="weekly">WEEKLY</button>
-          <button type="button" class="rarity-tab" data-bcat="bosses">BOSSES</button>
-          <button type="button" class="rarity-tab" data-bcat="level">LEVEL</button>
-        </div>
-        <div id="boardMyRank" style="font-size:11px;font-weight:800;letter-spacing:0.12em;color:#7df5d2;padding:4px 10px 6px;text-align:center;">YOUR RANK: —</div>
         <table class="history-table">
           <thead>
             <tr>
@@ -532,11 +445,6 @@
           </thead>
           <tbody id="boardBody"></tbody>
         </table>
-        <div style="display:flex;align-items:center;justify-content:center;gap:10px;padding:8px;">
-          <button id="boardPrevBtn" type="button" class="btn-meta" style="padding:4px 12px;font-size:10px;">← PREV</button>
-          <span id="boardPageText" style="font-size:10px;font-weight:800;color:#9bb0ad;letter-spacing:0.12em;">PAGE 1 / 1</span>
-          <button id="boardNextBtn" type="button" class="btn-meta" style="padding:4px 12px;font-size:10px;">NEXT →</button>
-        </div>
       </div>
       <div id="loreWrap" class="history-wrap hidden" style="padding:10px;"></div>
     </div>
