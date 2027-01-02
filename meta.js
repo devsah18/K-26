@@ -78,23 +78,42 @@
   const MISSION_POOL = [
     { id: 'kills_60',    title: 'Clear the Hallway',    desc: 'Burn 60 horrors across your shifts',     stat: 'kills',     target: 60,  credits: 35, xp: 65 },
     { id: 'kills_150',   title: 'Heavy Containment',    desc: 'Burn 150 horrors across your shifts',    stat: 'kills',     target: 150, credits: 65, xp: 120 },
+    { id: 'kills_300',   title: 'Purge Protocol',       desc: 'Burn 300 horrors across your shifts',    stat: 'kills',     target: 300, credits: 110, xp: 190 },
     { id: 'breaker_2',   title: 'Power Engineer',       desc: 'Restore 2 Breaker Boxes in blackouts',   stat: 'breakers',  target: 2,   credits: 45, xp: 80 },
+    { id: 'breaker_4',   title: 'Grid Master',          desc: 'Restore 4 Breaker Boxes in blackouts',   stat: 'breakers',  target: 4,   credits: 80, xp: 140 },
     { id: 'medkit_2',    title: 'Field Scavenger',      desc: 'Collect 2 First-Aid Medkits',            stat: 'medkits',   target: 2,   credits: 30, xp: 55 },
+    { id: 'medkit_5',    title: 'Emergency Medic',      desc: 'Collect 5 First-Aid Medkits',            stat: 'medkits',   target: 5,   credits: 60, xp: 105 },
     { id: 'boss_1',      title: 'Apex Hunter',          desc: 'Defeat 1 Boss Horror',                   stat: 'bosses',    target: 1,   credits: 70, xp: 130 },
+    { id: 'boss_2',      title: 'Boss Breaker',         desc: 'Defeat 2 Boss Horrors',                  stat: 'bosses',    target: 2,   credits: 120, xp: 210 },
     { id: 'survive_180', title: 'Night Watch',          desc: 'Survive 03:00 in a single shift',        stat: 'bestTime',  target: 180, credits: 40, xp: 75 },
+    { id: 'survive_360', title: 'Deep Shift',           desc: 'Survive 06:00 in a single shift',        stat: 'bestTime',  target: 360, credits: 75, xp: 135 },
+    { id: 'survive_600', title: 'Dawn Watcher',         desc: 'Survive 10:00 in a single shift',        stat: 'bestTime',  target: 600, credits: 130, xp: 220 },
     { id: 'runs_2',      title: 'Double Shift',         desc: 'Complete 2 shifts today',                stat: 'runs',      target: 2,   credits: 30, xp: 60 },
+    { id: 'runs_4',      title: 'Overtime Guard',       desc: 'Complete 4 shifts today',                stat: 'runs',      target: 4,   credits: 65, xp: 120 },
   ];
 
   const ACHIEVEMENTS = [
     { id: 'first_shift',  name: 'Clocked In',         desc: 'Finish your first shift',               credits: 20,  xp: 40,  check: (p) => p.stats.runs >= 1 },
+    { id: 'runs_10',      name: 'Veteran Guard',      desc: 'Complete 10 total shifts',              credits: 60,  xp: 110, check: (p) => p.stats.runs >= 10 },
+    { id: 'runs_25',      name: 'Sector Legend',      desc: 'Complete 25 total shifts',              credits: 130, xp: 240, check: (p) => p.stats.runs >= 25 },
     { id: 'kills_100',    name: 'Exterminator',       desc: 'Reach 100 best kills in one shift',     credits: 45,  xp: 80,  check: (p) => p.stats.bestKills >= 100 },
     { id: 'kills_250',    name: 'Ward Cleaner',       desc: 'Reach 250 best kills in one shift',     credits: 90,  xp: 160, check: (p) => p.stats.bestKills >= 250 },
+    { id: 'kills_500',    name: 'Human Beacon',       desc: 'Reach 500 best kills in one shift',     credits: 180, xp: 300, check: (p) => p.stats.bestKills >= 500 },
     { id: 'breaker_5',    name: 'Grid Keeper',        desc: 'Restore 5 Breaker Boxes total',         credits: 50,  xp: 90,  check: (p) => p.stats.blackoutsCleared >= 5 },
+    { id: 'breaker_15',   name: 'Master Electrician', desc: 'Restore 15 Breaker Boxes total',        credits: 120, xp: 210, check: (p) => p.stats.blackoutsCleared >= 15 },
+    { id: 'medkit_10',    name: 'Field Surgeon',      desc: 'Collect 10 Medkits total',              credits: 45,  xp: 80,  check: (p) => (p.stats.medkitsCollected || 0) >= 10 },
     { id: 'boss_1',       name: 'Boss Slayer',        desc: 'Defeat your first Boss Horror',         credits: 75,  xp: 140, check: (p) => (p.stats.bossesKilled || 0) >= 1 },
     { id: 'boss_5',       name: 'Warden Breaker',     desc: 'Defeat 5 Boss Horrors total',           credits: 150, xp: 260, check: (p) => (p.stats.bossesKilled || 0) >= 5 },
+    { id: 'boss_15',      name: 'Apex Predator',      desc: 'Defeat 15 Boss Horrors total',          credits: 260, xp: 420, check: (p) => (p.stats.bossesKilled || 0) >= 15 },
     { id: 'win_1',        name: 'Saw the Dawn',       desc: 'Survive to 10:00 and win a shift',      credits: 100, xp: 200, check: (p) => p.stats.victories >= 1 },
+    { id: 'win_5',        name: 'Daybreak Hero',      desc: 'Win 5 shifts to Dawn',                  credits: 200, xp: 350, check: (p) => p.stats.victories >= 5 },
     { id: 'skins_3',      name: 'Sharp Dressed',      desc: 'Own 3 different skins',                 credits: 40,  xp: 75,  check: (p) => p.ownedSkins.length >= 3 },
     { id: 'skins_10',     name: 'Armory Collector',   desc: 'Own 10 different skins',                credits: 120, xp: 220, check: (p) => p.ownedSkins.length >= 10 },
+    { id: 'skins_20',     name: 'Vault Curator',      desc: 'Own 20 different skins',                credits: 240, xp: 400, check: (p) => p.ownedSkins.length >= 20 },
+    { id: 'badges_3',     name: 'Badge Hunter',       desc: 'Own 3 profile badges',                  credits: 40,  xp: 75,  check: (p) => (p.ownedAvatars || []).length >= 3 },
+    { id: 'badges_10',    name: 'Emblem Master',      desc: 'Own 10 profile badges',                 credits: 120, xp: 220, check: (p) => (p.ownedAvatars || []).length >= 10 },
+    { id: 'lore_3',       name: 'Archivist',          desc: 'Find 3 Sector 09 Lore Notes',           credits: 45,  xp: 85,  check: (p) => (p.lore || []).length >= 3 },
+    { id: 'lore_10',      name: 'Truth Seeker',       desc: 'Collect all 10 Lore Notes',             credits: 180, xp: 320, check: (p) => (p.lore || []).length >= 10 },
     { id: 'acct_5',       name: 'Uncommon Clearance', desc: 'Reach Account LV 5',                    credits: 35,  xp: 60,  check: (p) => p.level >= 5 },
     { id: 'acct_10',      name: 'Rare Clearance',     desc: 'Reach Account LV 10',                   credits: 75,  xp: 120, check: (p) => p.level >= 10 },
     { id: 'lab_3',        name: 'Field Upgraded',     desc: 'Buy 3 Tech Lab perk levels',            credits: 50,  xp: 90,  check: (p) => Object.values(p.lab || {}).reduce((a, b) => a + b, 0) >= 3 },
@@ -356,8 +375,8 @@
 
   function ensureDailyMissions() {
     const today = todayStr();
-    if (profile.missionDate === today && profile.missions.length === 3) return profile.missions;
-    const shuffled = [...MISSION_POOL].sort(() => Math.random() - 0.5).slice(0, 3);
+    if (profile.missionDate === today && profile.missions.length === 5) return profile.missions;
+    const shuffled = [...MISSION_POOL].sort(() => Math.random() - 0.5).slice(0, 5);
     profile.missionDate = today;
     profile.missions = shuffled.map((m) => ({ ...m, progress: 0, claimed: false }));
     saveProfile();
