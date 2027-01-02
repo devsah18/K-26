@@ -64,6 +64,7 @@
   let touchSprint = false;
   let touchCrouch = false;
   let damageFlashAlpha = 0;
+  let showAiDebug = false;
 
   if (touchSprintBtn) {
     touchSprintBtn.addEventListener('click', (e) => {
@@ -1732,6 +1733,10 @@
       toggleFlashlight();
     } else if (k === 't') {
       cycleBeamType();
+    } else if (k === 'f3') {
+      e.preventDefault();
+      showAiDebug = !showAiDebug;
+      addFloatingText(player.x, player.y - 32, showAiDebug ? 'AI DEBUG: ON' : 'AI DEBUG: OFF', '#7df5d2');
     }
   });
 
@@ -2725,6 +2730,17 @@
       stun: 0,
       slow: 0,
       hitFlash: 0,
+      // 8-state dynamic AI fields
+      aiState: 'patrol',
+      homeX: pos.x,
+      homeY: pos.y,
+      patrolX: pos.x + (Math.random() - 0.5) * 160,
+      patrolY: pos.y + (Math.random() - 0.5) * 160,
+      lastSeenX: null,
+      lastSeenY: null,
+      memoryTimer: 0,
+      idleTimer: 0,
+      searchTimer: 0,
     });
   }
 
@@ -3534,36 +3550,121 @@
       e.hitFlash = Math.max(0, e.hitFlash - dt);
 
       if (e.stun <= 0) {
-        let tx = player.x;
-        let ty = player.y;
+        const dToPlayer = Math.hypot(player.x - e.x, player.y - e.y) || 1;
+        const los = dToPlayer < 460 && hasLineOfSight(e.x, e.y, player.x, player.y);
+        const diffDet = currentMode === 'HARDCORE' ? 1.25 : stdDifficulty === 'HARD' ? 1.12 : stdDifficulty === 'EASY' ? 0.78 : 1.0;
+
+        // Dynamic detection radius (considers flashlight ON/OFF, blackout, crouch, sprint & difficulty!)
+        let sightRange = (isBlackout ? 190 : 285) * diffDet;
+        if (player.lightOn && player.battery > 0) sightRange += 105;
+        if (player.crouching) sightRange *= 0.62;
+        if (player.sprinting) sightRange += 95;
+        const hearingRange = (player.sprinting ? 310 : player.crouching ? 65 : 145) * diffDet;
+
+        const seesPlayer = (dToPlayer <= sightRange && los) || e.burnTimer > 0;
+        const hearsPlayer = dToPlayer <= hearingRange && Math.hypot(ix, iy) > 0.1;
+
+        // Decoy distraction override
+        let decoyTarget = null;
         if (floorDecoys.length) {
           const d0 = floorDecoys[0];
-          if (Math.hypot(e.x - d0.x, e.y - d0.y) < 360) { tx = d0.x; ty = d0.y; }
+          if (Math.hypot(e.x - d0.x, e.y - d0.y) < 380) decoyTarget = d0;
         }
+
+        // 8-state FSM transitions
+        if (e.type === 'spitter' && dToPlayer < 190 && seesPlayer) {
+          e.aiState = 'retreat';
+        } else if (e.hp < e.maxHp * 0.22 && e.burnTimer > 0 && dToPlayer < 220) {
+          e.aiState = 'retreat';
+        } else if (decoyTarget && !seesPlayer) {
+          e.aiState = 'investigate';
+          e.lastSeenX = decoyTarget.x;
+          e.lastSeenY = decoyTarget.y;
+          e.memoryTimer = 2.5;
+        } else if (seesPlayer) {
+          e.lastSeenX = player.x;
+          e.lastSeenY = player.y;
+          e.memoryTimer = 4.2;
+          e.aiState = dToPlayer <= e.r + player.r + 18 ? 'attack' : 'chase';
+        } else if (hearsPlayer && e.aiState !== 'chase') {
+          e.lastSeenX = player.x;
+          e.lastSeenY = player.y;
+          e.memoryTimer = 3.0;
+          e.aiState = 'investigate';
+        } else if (e.aiState === 'chase' || e.aiState === 'attack') {
+          e.aiState = 'search';
+          e.searchTimer = 2.6;
+        } else if (e.aiState === 'search') {
+          e.searchTimer -= dt;
+          if (e.searchTimer <= 0) e.aiState = 'return';
+        } else if (e.aiState === 'investigate') {
+          e.memoryTimer -= dt;
+          if (e.memoryTimer <= 0) e.aiState = 'search';
+        } else if (e.aiState === 'return') {
+          if (Math.hypot(e.homeX - e.x, e.homeY - e.y) < 32) {
+            e.aiState = 'idle';
+            e.idleTimer = 1.4;
+          }
+        } else if (e.aiState === 'idle') {
+          e.idleTimer -= dt;
+          if (e.idleTimer <= 0) {
+            e.aiState = 'patrol';
+            e.patrolX = e.homeX + (Math.random() - 0.5) * 180;
+            e.patrolY = e.homeY + (Math.random() - 0.5) * 180;
+          }
+        }
+
+        // Compute target & speed for active AI state
+        let tx = e.x;
+        let ty = e.y;
+        let spd = e.speed;
+        if (e.aiState === 'idle') {
+          spd = 0;
+        } else if (e.aiState === 'patrol') {
+          tx = e.patrolX; ty = e.patrolY; spd *= 0.55;
+          if (Math.hypot(tx - e.x, ty - e.y) < 20) {
+            e.aiState = 'idle';
+            e.idleTimer = 1.1;
+          }
+        } else if (e.aiState === 'investigate' || e.aiState === 'search') {
+          tx = e.lastSeenX ?? e.homeX;
+          ty = e.lastSeenY ?? e.homeY;
+          spd *= 0.78;
+        } else if (e.aiState === 'return') {
+          tx = e.homeX; ty = e.homeY; spd *= 0.65;
+        } else if (e.aiState === 'retreat') {
+          tx = e.x - (player.x - e.x);
+          ty = e.y - (player.y - e.y);
+          spd *= 0.85;
+        } else {
+          // chase or attack
+          tx = player.x; ty = player.y;
+        }
+
         const dx = tx - e.x;
         const dy = ty - e.y;
         const dist = Math.hypot(dx, dy) || 1;
-        let spd = e.speed;
         if (e.type === 'leech' && isBlackout) spd *= 1.35;
         if (e.type === 'dasher') {
-          // Freezes when lit by your beam, surges when you look away!
           if (e.burnTimer > 0) spd *= 0.1;
           else spd *= 1.95;
         }
         if (e.type === 'spitter') {
           e.spitCd = (e.spitCd || 2.4) - dt;
-          if (dist < 260) spd = -spd * 0.35; // keep distance
-          if (e.spitCd <= 0 && dist < 360) {
+          if (e.spitCd <= 0 && dToPlayer < 360 && los) {
             e.spitCd = 3.0;
+            const pdx = player.x - e.x;
+            const pdy = player.y - e.y;
+            const pd = Math.hypot(pdx, pdy) || 1;
             bossProjectiles.push({
               x: e.x, y: e.y,
-              vx: (dx / dist) * 165, vy: (dy / dist) * 165,
+              vx: (pdx / pd) * 165, vy: (pdy / pd) * 165,
               life: 2.0, color: '#5eff8a', dmg: e.dmg,
             });
           }
         }
         if (e.slow > 0) spd *= 0.48;
-        moveWithCollisions(e, (dx / dist) * spd * dt, (dy / dist) * spd * dt, true);
+        if (spd > 0) moveWithCollisions(e, (dx / dist) * spd * dt, (dy / dist) * spd * dt, true);
 
         // Enemies batter closed doors if pressed against one
         for (const d of doors) {
@@ -3580,7 +3681,7 @@
         }
 
         // Player contact damage
-        if (dist < e.r + player.r && player.invuln <= 0) {
+        if (dToPlayer < e.r + player.r && player.invuln <= 0) {
           player.hp -= e.dmg;
           player.invuln = 0.55;
           player.hurtSlow = 0.9;
@@ -4461,6 +4562,29 @@
       ctx.fillText(f.text, f.x, f.y);
     }
     ctx.globalAlpha = 1;
+
+    // Optional AI Debug Visualizer (toggle with F3)
+    if (showAiDebug) {
+      ctx.font = 'bold 9px monospace';
+      ctx.textAlign = 'center';
+      const stateColors = {
+        idle: '#94a3b8', patrol: '#38bdf8', investigate: '#facc15',
+        search: '#fb923c', chase: '#ff475e', attack: '#ff1e3c',
+        retreat: '#c084fc', return: '#4ade80',
+      };
+      for (const e of enemies) {
+        const col = stateColors[e.aiState] || '#fff';
+        ctx.fillStyle = col;
+        ctx.fillText((e.aiState || 'chase').toUpperCase(), e.x, e.y - e.r - 16);
+        if (e.lastSeenX !== null && e.lastSeenY !== null && (e.aiState === 'search' || e.aiState === 'investigate')) {
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 1;
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(e.lastSeenX, e.lastSeenY); ctx.stroke();
+          ctx.setLineDash([]);
+        }
+      }
+    }
 
     ctx.restore();
 
