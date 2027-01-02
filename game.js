@@ -850,6 +850,60 @@
   const modeSelectScreen = document.getElementById('modeSelectScreen');
   const closeModeSelectBtn = document.getElementById('closeModeSelectBtn');
   const confirmStartBtn = document.getElementById('confirmStartBtn');
+  const locationRow = document.getElementById('locationRow');
+  const locationDesc = document.getElementById('locationDesc');
+
+  const LOCATIONS = {
+    hospital: {
+      id: 'hospital', name: 'ABANDONED HOSPITAL', short: 'HOSPITAL',
+      desc: 'Quarantine Ward 09 · Flooded halls, gurneys & drywall shortcuts.',
+      darkAlpha: 0.89, tint: '2, 5, 7', particleColor: 'rgba(180, 220, 225, 0.22)',
+      wall: '#11171b', wallTop: '#243038', wallFace: '#0b1014', f1: '#11171b', f2: '#131a1f', water: 'rgba(30, 82, 95, 0.34)',
+      accent: '#7df5d2', termLabel: 'OVERRIDE TERMINAL', propTheme: 'hospital',
+    },
+    lab: {
+      id: 'lab', name: 'RESEARCH LABORATORY', short: 'RESEARCH LAB',
+      desc: 'Bio-Containment Wing · Shattered cryo pods, power relays & cyan mist.',
+      darkAlpha: 0.87, tint: '2, 8, 12', particleColor: 'rgba(110, 240, 255, 0.26)',
+      wall: '#0d1a22', wallTop: '#1b3545', wallFace: '#081218', f1: '#0e1920', f2: '#112029', water: 'rgba(35, 165, 200, 0.32)',
+      accent: '#38bdf8', termLabel: 'POWER RELAY', propTheme: 'lab',
+    },
+    bunker: {
+      id: 'bunker', name: 'UNDERGROUND BUNKER', short: 'BUNKER',
+      desc: 'Deep Blast Vault · Concrete corridors, valve puzzles & amber dust.',
+      darkAlpha: 0.90, tint: '8, 6, 3', particleColor: 'rgba(247, 200, 106, 0.22)',
+      wall: '#1c1814', wallTop: '#332c24', wallFace: '#120f0c', f1: '#181512', f2: '#1e1a16', water: 'rgba(90, 72, 34, 0.36)',
+      accent: '#f7c86a', termLabel: 'PRESSURE VALVE', propTheme: 'bunker',
+    },
+    forest: {
+      id: 'forest', name: 'FOREST RESEARCH FACILITY', short: 'FOREST LAB',
+      desc: 'Overgrown Outpost · Moonlit emerald fog, signal pylons & spores.',
+      darkAlpha: 0.84, tint: '3, 9, 5', particleColor: 'rgba(130, 255, 165, 0.32)',
+      wall: '#111a13', wallTop: '#223826', wallFace: '#0b120c', f1: '#101a12', f2: '#142217', water: 'rgba(38, 120, 78, 0.34)',
+      accent: '#4ade80', termLabel: 'SIGNAL PYLON', propTheme: 'forest',
+    },
+    tunnels: {
+      id: 'tunnels', name: 'MAINTENANCE TUNNELS', short: 'TUNNELS',
+      desc: 'Flooded Drainage Grid · Rusted grates, drainage valves & orange steam.',
+      darkAlpha: 0.92, tint: '7, 4, 2', particleColor: 'rgba(255, 159, 67, 0.20)',
+      wall: '#181210', wallTop: '#2d201c', wallFace: '#0f0b09', f1: '#14100e', f2: '#191411', water: 'rgba(42, 72, 82, 0.42)',
+      accent: '#ff9f43', termLabel: 'DRAINAGE VALVE', propTheme: 'tunnels',
+    },
+    chamber: {
+      id: 'chamber', name: 'EXPERIMENTAL CHAMBER', short: 'CHAMBER',
+      desc: 'Anomaly Core Sector · Crimson sigils, containment pylons & relic vault.',
+      darkAlpha: 0.91, tint: '10, 2, 6', particleColor: 'rgba(255, 65, 110, 0.28)',
+      wall: '#1a0d14', wallTop: '#331726', wallFace: '#10080d', f1: '#140c10', f2: '#1a0f15', water: 'rgba(155, 28, 72, 0.36)',
+      accent: '#ff3b6b', termLabel: 'CONTAINMENT PYLON', propTheme: 'chamber',
+    },
+  };
+  let currentLocation = 'hospital';
+  let envProps = [];
+  let envTerminals = [];
+  let secretWalls = [];
+  let hiddenLoot = [];
+  let spawnZones = [];
+  let puzzleSolved = false;
   const openAvatarBtn = document.getElementById('openAvatarBtn');
   const topAvatarCanvas = document.getElementById('topAvatarCanvas');
   const avatarScreen = document.getElementById('avatarScreen');
@@ -1348,6 +1402,75 @@
         }
       }
     }
+    populateEnvironment();
+  }
+
+  function populateEnvironment() {
+    envProps = [];
+    envTerminals = [];
+    secretWalls = [];
+    hiddenLoot = [];
+    spawnZones = [];
+    puzzleSolved = false;
+
+    const openTiles = [];
+    for (let y = 2; y < MAP_H - 2; y++) {
+      for (let x = 2; x < MAP_W - 2; x++) {
+        if (currentMap[y][x] === '.' && Math.hypot(x - 13.5, y - 9.5) > 3.2) {
+          openTiles.push({ x, y, wx: x * TILE + TILE / 2, wy: y * TILE + TILE / 2 });
+        }
+      }
+    }
+    const shuffled = openTiles.slice().sort(() => Math.random() - 0.5);
+
+    // 1. Environmental storytelling props (14 lightweight floor props)
+    for (let i = 0; i < Math.min(14, shuffled.length); i++) {
+      const t = shuffled[i];
+      envProps.push({ x: t.wx + (Math.random() - 0.5) * 14, y: t.wy + (Math.random() - 0.5) * 14, variant: i % 3, rot: (Math.random() - 0.5) * 0.5 });
+    }
+
+    // 2. Enemy spawn zones (3 pulsing hazard nests across quadrants)
+    const zonePool = shuffled.filter((t) => Math.hypot(t.x - 13.5, t.y - 9.5) > 6.5);
+    for (let i = 0; i < 3 && i < zonePool.length; i++) {
+      spawnZones.push({ x: zonePool[i].wx, y: zonePool[i].wy, r: 34 });
+    }
+
+    // 3. Environmental puzzle: 2 interactive terminals that unlock the vault cache
+    const termPool = shuffled.filter((t) => Math.hypot(t.x - 13.5, t.y - 9.5) > 5);
+    const chosenTerms = [];
+    for (const t of termPool) {
+      if (chosenTerms.length >= 2) break;
+      if (chosenTerms.every((c) => Math.hypot(c.wx - t.wx, c.wy - t.wy) > 320)) {
+        chosenTerms.push(t);
+        envTerminals.push({ x: t.wx, y: t.wy, active: false, idx: chosenTerms.length });
+      }
+    }
+
+    // 4. Hidden loot caches (1 unlocked right away, 1 locked by the 2-terminal puzzle)
+    const lootPool = termPool.filter((t) => chosenTerms.every((c) => Math.hypot(c.wx - t.wx, c.wy - t.wy) > 150));
+    if (lootPool[0]) {
+      hiddenLoot.push({ x: lootPool[0].wx, y: lootPool[0].wy, locked: false, opened: false, isVault: false });
+    }
+    if (lootPool[1]) {
+      hiddenLoot.push({ x: lootPool[1].wx, y: lootPool[1].wy, locked: envTerminals.length >= 2, opened: false, isVault: true });
+    }
+
+    // 5. Secret breachable passages (2 interior cracked walls separating open tiles)
+    const wallCandidates = [];
+    for (let y = 2; y < MAP_H - 2; y++) {
+      for (let x = 2; x < MAP_W - 2; x++) {
+        if (currentMap[y][x] !== '#') continue;
+        const hOpen = currentMap[y][x - 1] !== '#' && currentMap[y][x + 1] !== '#';
+        const vOpen = currentMap[y - 1][x] !== '#' && currentMap[y + 1][x] !== '#';
+        if ((hOpen || vOpen) && Math.hypot(x - 13.5, y - 9.5) > 3.5) {
+          wallCandidates.push({ x, y, wx: x * TILE + TILE / 2, wy: y * TILE + TILE / 2 });
+        }
+      }
+    }
+    wallCandidates.sort(() => Math.random() - 0.5);
+    for (let i = 0; i < Math.min(2, wallCandidates.length); i++) {
+      secretWalls.push({ ...wallCandidates[i], breached: false });
+    }
   }
 
   function isSolidTile(tx, ty, forEnemy = false) {
@@ -1838,6 +1961,18 @@
     window.soundEngine.init();
     modeSelectScreen.classList.remove('hidden');
   });
+  if (locationRow) {
+    locationRow.querySelectorAll('.loc-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const locId = btn.dataset.loc;
+        if (!LOCATIONS[locId]) return;
+        currentLocation = locId;
+        locationRow.querySelectorAll('.loc-pill').forEach((b) => b.classList.toggle('active', b === btn));
+        if (locationDesc) locationDesc.textContent = LOCATIONS[locId].desc;
+        if (window.soundEngine.playClick) window.soundEngine.playClick();
+      });
+    });
+  }
   if (closeModeSelectBtn) {
     closeModeSelectBtn.addEventListener('click', () => modeSelectScreen.classList.add('hidden'));
   }
@@ -2665,6 +2800,61 @@
       const b = breakers[activeBreakerIdx];
       if (Math.hypot(player.x - b.wx, player.y - b.wy) < 88) {
         restorePower(true);
+        return;
+      }
+    }
+    // Check Secret Passage Breach
+    for (const sw of secretWalls) {
+      if (!sw.breached && Math.hypot(player.x - sw.wx, player.y - sw.wy) < 82) {
+        sw.breached = true;
+        currentMap[sw.y][sw.x] = '.';
+        window.soundEngine.playDoor();
+        cam.shake = Math.max(cam.shake, 9);
+        runCredits += 8;
+        runXp += 20;
+        for (let k = 0; k < 10; k++) spawnParticle(sw.wx, sw.wy, LOCATIONS[currentLocation].accent, 3, 140, 0.45);
+        addFloatingText(sw.wx, sw.wy - 22, 'SECRET PASSAGE BREACHED! +8 CR', LOCATIONS[currentLocation].accent);
+        return;
+      }
+    }
+    // Check Environmental Puzzle Terminals
+    const loc = LOCATIONS[currentLocation] || LOCATIONS.hospital;
+    for (const tm of envTerminals) {
+      if (!tm.active && Math.hypot(player.x - tm.x, player.y - tm.y) < 82) {
+        tm.active = true;
+        window.soundEngine.playPickup(true);
+        cam.shake = Math.max(cam.shake, 5);
+        const done = envTerminals.filter((t) => t.active).length;
+        addFloatingText(tm.x, tm.y - 24, `${loc.termLabel} (${done}/${envTerminals.length})`, loc.accent);
+        if (done === envTerminals.length && !puzzleSolved) {
+          puzzleSolved = true;
+          hiddenLoot.forEach((hl) => { if (hl.isVault) hl.locked = false; });
+          window.soundEngine.playLevelUp();
+          globalStrobe = 0.55;
+          addFloatingText(player.x, player.y - 42, 'SECTOR VAULT UNLOCKED!', '#f7c86a');
+        }
+        return;
+      }
+    }
+    // Check Hidden Loot Caches
+    for (const hl of hiddenLoot) {
+      if (!hl.opened && Math.hypot(player.x - hl.x, player.y - hl.y) < 78) {
+        if (hl.locked) {
+          addFloatingText(hl.x, hl.y - 22, `LOCKED · ACTIVATE ${loc.termLabel}S`, '#ff9f43');
+          if (window.soundEngine.playHover) window.soundEngine.playHover();
+          return;
+        }
+        hl.opened = true;
+        const cr = hl.isVault ? (currentLocation === 'chamber' ? 35 : 25) : 12;
+        runCredits += cr;
+        runXp += hl.isVault ? 60 : 30;
+        window.soundEngine.playLevelUp();
+        cam.shake = Math.max(cam.shake, 7);
+        medkits.push({ x: hl.x + 14, y: hl.y, r: 10, phase: 0 });
+        batteries.push({ x: hl.x - 14, y: hl.y + 8, r: 9, phase: 1 });
+        if (hl.isVault && currentLocation === 'chamber') meta.addInventoryItem('keycard', 1);
+        meta.addInventoryItem('scrap', hl.isVault ? 2 : 1);
+        addFloatingText(hl.x, hl.y - 24, `${hl.isVault ? 'VAULT OPENED' : 'HIDDEN CACHE'} · +${cr} CR`, '#7df5d2');
         return;
       }
     }
@@ -4313,11 +4503,12 @@
     xpBar.style.width = Math.min(100, (player.xp / player.xpNext) * 100) + '%';
     levelText.textContent = player.level;
     clockText.textContent = formatClock(elapsed);
+    const locInfo = LOCATIONS[currentLocation] || LOCATIONS.hospital;
     shiftLabel.textContent = currentMode === 'ENDLESS'
-      ? 'ENDLESS NIGHT · 1.2×'
+      ? `${locInfo.short} · ENDLESS · 1.2×`
       : currentMode === 'HARDCORE'
-        ? 'HARDCORE · 10:00 · 1.5×'
-        : `STANDARD (${stdDifficulty}) · 10:00`;
+        ? `${locInfo.short} · HARDCORE · 1.5×`
+        : `${locInfo.short} · ${stdDifficulty} · 10:00`;
     killsText.textContent = kills;
     corruptionText.textContent = Math.round(player.corruption) + '%';
     sonarText.textContent = player.sonarCd <= 0 ? 'READY' : player.sonarCd.toFixed(1) + 's';
@@ -4402,12 +4593,11 @@
     ctx.save();
     ctx.translate(ox, oy);
 
-    // 1. Floor tiles & 2.5D Extruded 3D Walls (Visual Biome by Mode!)
-    const biome = currentMode === 'HARDCORE'
+    // 1. Floor tiles & 2.5D Extruded 3D Walls (Unique Biome per Explorable Location!)
+    const loc = LOCATIONS[currentLocation] || LOCATIONS.hospital;
+    const biome = currentMode === 'HARDCORE' && currentLocation === 'hospital'
       ? { wall: '#1a0d11', wallTop: '#321820', wallFace: '#12080b', f1: '#140c0f', f2: '#170f12', water: 'rgba(130, 22, 42, 0.36)' }
-      : currentMode === 'ENDLESS'
-        ? { wall: '#0f1812', wallTop: '#1f3326', wallFace: '#0a120d', f1: '#0e1712', f2: '#111c16', water: 'rgba(38, 120, 78, 0.36)' }
-        : { wall: '#11171b', wallTop: '#243038', wallFace: '#0b1014', f1: '#11171b', f2: '#131a1f', water: 'rgba(30, 82, 95, 0.34)' };
+      : loc;
 
     const startX = Math.max(0, Math.floor(cam.x / TILE) - 1);
     const endX = Math.min(MAP_W - 1, Math.ceil((cam.x + width) / TILE) + 1);
@@ -4526,16 +4716,113 @@
       ctx.fillRect(lorePickup.x - 4, lorePickup.y + bob, 8, 2);
     }
 
-    // Bio-hazard drifting spores in Endless mode (dt-consistent!)
-    if (currentMode === 'ENDLESS') {
-      ctx.fillStyle = 'rgba(130, 255, 165, 0.35)';
-      for (const sp of spores) {
-        sp.x = (sp.x + sp.vx * lastDt + MAP_W * TILE) % (MAP_W * TILE);
-        sp.y = (sp.y + sp.vy * lastDt + MAP_H * TILE) % (MAP_H * TILE);
+    // 5d. Enemy Spawn Zones (subtle pulsing danger rings)
+    for (const sz of spawnZones) {
+      const pulse = 0.4 + Math.sin(elapsed * 3.2) * 0.2;
+      ctx.strokeStyle = loc.accent;
+      ctx.globalAlpha = 0.16 * pulse;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8, 8]);
+      ctx.beginPath();
+      ctx.arc(sz.x, sz.y, sz.r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
+    }
+
+    // 5e. Environmental Storytelling Props (theme matched per location)
+    for (const pr of envProps) {
+      ctx.save();
+      ctx.translate(pr.x, pr.y);
+      ctx.rotate(pr.rot);
+      if (loc.propTheme === 'hospital') {
+        ctx.fillStyle = 'rgba(190, 210, 215, 0.12)';
+        ctx.fillRect(-16, -8, 32, 16);
+        ctx.fillStyle = 'rgba(255, 65, 85, 0.22)';
+        ctx.fillRect(-3, -6, 6, 12);
+        ctx.fillRect(-6, -3, 12, 6);
+      } else if (loc.propTheme === 'lab') {
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.28)';
+        ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
+        ctx.arc(0, 0, 12, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.10)';
         ctx.fill();
+      } else if (loc.propTheme === 'forest') {
+        ctx.fillStyle = 'rgba(42, 85, 48, 0.30)';
+        ctx.beginPath();
+        ctx.arc(0, 0, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(74, 222, 128, 0.18)';
+        ctx.stroke();
+      } else if (loc.propTheme === 'chamber') {
+        ctx.strokeStyle = 'rgba(255, 59, 107, 0.28)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, 16, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-10, 0); ctx.lineTo(10, 0);
+        ctx.moveTo(0, -10); ctx.lineTo(0, 10);
+        ctx.stroke();
+      } else {
+        // bunker / tunnels industrial crate/grate
+        ctx.fillStyle = 'rgba(180, 160, 120, 0.14)';
+        ctx.fillRect(-13, -10, 26, 20);
+        ctx.strokeStyle = 'rgba(255, 195, 90, 0.18)';
+        ctx.strokeRect(-13, -10, 26, 20);
       }
+      ctx.restore();
+    }
+
+    // 5f. Secret Breachable Passage markers
+    for (const sw of secretWalls) {
+      if (sw.breached) continue;
+      const p = (Math.sin(elapsed * 5) + 1) * 0.5;
+      ctx.strokeStyle = loc.accent;
+      ctx.globalAlpha = 0.35 + p * 0.4;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 4]);
+      ctx.strokeRect(sw.x * TILE + 6, sw.y * TILE + 4, TILE - 12, TILE - 8);
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
+    }
+
+    // 5g. Interactive Puzzle Terminals
+    for (const tm of envTerminals) {
+      ctx.fillStyle = tm.active ? loc.accent : '#1e293b';
+      ctx.fillRect(tm.x - 12, tm.y - 12, 24, 24);
+      ctx.strokeStyle = tm.active ? '#fff' : loc.accent;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(tm.x - 12, tm.y - 12, 24, 24);
+      ctx.fillStyle = tm.active ? '#071014' : loc.accent;
+      ctx.fillRect(tm.x - 5, tm.y - 3, 10, 6);
+    }
+
+    // 5h. Hidden Loot Caches & Puzzle Vault
+    for (const hl of hiddenLoot) {
+      if (hl.opened) continue;
+      const pulse = (Math.sin(elapsed * 4.5) + 1) * 0.5;
+      ctx.fillStyle = hl.isVault ? (hl.locked ? '#2a1520' : '#1b3a34') : '#1c2c34';
+      ctx.fillRect(hl.x - 14, hl.y - 12, 28, 24);
+      ctx.strokeStyle = hl.locked ? '#ff9f43' : (hl.isVault ? '#f7c86a' : loc.accent);
+      ctx.globalAlpha = 0.65 + pulse * 0.35;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(hl.x - 14, hl.y - 12, 28, 24);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = hl.locked ? '#ff9f43' : '#f7c86a';
+      ctx.fillRect(hl.x - 4, hl.y - 4, 8, 8);
+    }
+
+    // Ambient location-matched drifting particles (lightweight, dt-consistent)
+    ctx.fillStyle = loc.particleColor;
+    for (const sp of spores) {
+      sp.x = (sp.x + sp.vx * lastDt + MAP_W * TILE) % (MAP_W * TILE);
+      sp.y = (sp.y + sp.vy * lastDt + MAP_H * TILE) % (MAP_H * TILE);
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
+      ctx.fill();
     }
 
     // Visual Atmosphere V2: drifting dust motes (dt-consistent!) + blackout pulsing red wall alarms
@@ -5199,8 +5486,9 @@
   function renderLighting(ox, oy) {
     lctx.globalCompositeOperation = 'source-over';
     lctx.clearRect(0, 0, width, height);
-    const darkAlpha = isBlackout ? 0.96 : 0.89;
-    lctx.fillStyle = `rgba(2, 4, 7, ${Math.max(0.15, darkAlpha - globalStrobe)})`;
+    const locLight = LOCATIONS[currentLocation] || LOCATIONS.hospital;
+    const darkAlpha = isBlackout ? Math.min(0.97, locLight.darkAlpha + 0.06) : locLight.darkAlpha;
+    lctx.fillStyle = `rgba(${locLight.tint}, ${Math.max(0.15, darkAlpha - globalStrobe)})`;
     lctx.fillRect(0, 0, width, height);
 
     if (!player) return;
