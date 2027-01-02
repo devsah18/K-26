@@ -905,6 +905,11 @@
   let hiddenLoot = [];
   let spawnZones = [];
   let puzzleSolved = false;
+  let hideLockers = [];
+  let generators = [];
+  let breakables = [];
+  let cctvConsoles = [];
+  let cctvTimer = 0;
   const openAvatarBtn = document.getElementById('openAvatarBtn');
   const topAvatarCanvas = document.getElementById('topAvatarCanvas');
   const avatarScreen = document.getElementById('avatarScreen');
@@ -1492,6 +1497,11 @@
     hiddenLoot = [];
     spawnZones = [];
     puzzleSolved = false;
+    hideLockers = [];
+    generators = [];
+    breakables = [];
+    cctvConsoles = [];
+    cctvTimer = 0;
 
     const openTiles = [];
     for (let y = 2; y < MAP_H - 2; y++) {
@@ -1560,6 +1570,31 @@
     wallCandidates.sort(() => Math.random() - 0.5);
     for (let i = 0; i < Math.min(2, wallCandidates.length); i++) {
       secretWalls.push({ ...wallCandidates[i], breached: false });
+    }
+
+    // 6. Hiding Lockers & Cupboards (4 spread across the facility)
+    const lockerPool = shuffled.filter((t) => Math.hypot(t.x - 13.5, t.y - 9.5) > 3.8);
+    for (let i = 0; i < 4 && i < lockerPool.length; i++) {
+      hideLockers.push({ x: lockerPool[i].wx, y: lockerPool[i].wy, r: 16 });
+    }
+
+    // 7. Backup Generator (1 interactive power unit that recharges battery & calms corruption)
+    const genTile = shuffled[4] || shuffled[0];
+    if (genTile) {
+      generators.push({ x: genTile.wx, y: genTile.wy, cooldown: 0, runningTimer: 0 });
+    }
+
+    // 8. Breakable Crates / Glass Cases (6 smashable objects with loot!)
+    const breakStart = Math.min(6, Math.max(0, shuffled.length - 6));
+    for (let i = breakStart; i < Math.min(breakStart + 6, shuffled.length); i++) {
+      const bt = shuffled[i];
+      breakables.push({ x: bt.wx, y: bt.wy, hp: 30, broken: false, hitFlash: 0 });
+    }
+
+    // 9. Interactive CCTV / Security Computers (2 per map, reveal enemies & objectives for 8s)
+    const cctvPool = shuffled.slice(12);
+    for (let i = 0; i < 2 && i < cctvPool.length; i++) {
+      cctvConsoles.push({ x: cctvPool[i].wx, y: cctvPool[i].wy, cooldown: 0 });
     }
   }
 
@@ -1958,6 +1993,8 @@
       triggerSonar(false);
     } else if (k === 'e') {
       interact();
+    } else if (k === 'r') {
+      tempLockNearestDoor();
     } else if (k === 'f') {
       toggleFlashlight();
     } else if (k === 't') {
@@ -2884,12 +2921,125 @@
     }
   }
 
+  function tempLockNearestDoor() {
+    let bestDoor = null;
+    let bestDist = 82;
+    for (const d of doors) {
+      const dist = Math.hypot(player.x - (d.wx + TILE / 2), player.y - (d.wy + TILE / 2));
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestDoor = d;
+      }
+    }
+    if (!bestDoor || bestDoor.locked) return;
+    bestDoor.closed = true;
+    bestDoor.tempLockTimer = 10;
+    window.soundEngine.playDoor();
+    haptic(25);
+    addFloatingText(bestDoor.wx + TILE / 2, bestDoor.wy + 10, 'DOOR BARRICADED (10s)', '#f7c86a');
+  }
+
+  function smashBreakable(br) {
+    if (!br || br.broken) return;
+    br.broken = true;
+    window.soundEngine.playDoor();
+    cam.shake = Math.max(cam.shake, 5);
+    haptic(30);
+    for (let k = 0; k < 8; k++) spawnParticle(br.x, br.y, '#d4a373', 3, 130, 0.35);
+    noiseRings.push({ x: br.x, y: br.y, r: 10, maxR: 220, life: 0.8 });
+    for (const e of enemies) {
+      if (Math.hypot(e.x - br.x, e.y - br.y) < 280) e.sonarTimer = Math.max(e.sonarTimer, 1.5);
+    }
+    const roll = Math.random();
+    if (roll < 0.35) {
+      meta.addInventoryItem('scrap', 1);
+      addFloatingText(br.x, br.y - 16, '+1 SCRAP', '#7df5d2');
+    } else if (roll < 0.62) {
+      batteries.push({ x: br.x, y: br.y, r: 9, phase: 0 });
+      addFloatingText(br.x, br.y - 16, 'BATTERY FOUND!', '#38bdf8');
+    } else if (roll < 0.82) {
+      runCredits += 6;
+      addFloatingText(br.x, br.y - 16, '+6 CR', '#f7c86a');
+    } else {
+      medkits.push({ x: br.x, y: br.y, r: 10, phase: 0 });
+      addFloatingText(br.x, br.y - 16, 'MEDKIT FOUND!', '#4ade80');
+    }
+  }
+
   function interact() {
+    // Exit locker if currently hiding
+    if (player && player.hiding) {
+      player.hiding = false;
+      window.soundEngine.playDoor();
+      addFloatingText(player.x, player.y - 24, 'EXITED LOCKER', '#7df5d2');
+      return;
+    }
     // Check active breaker first during blackout (skip permanent BLACKOUT mode)
     if (currentMode !== 'BLACKOUT' && isBlackout && activeBreakerIdx >= 0) {
       const b = breakers[activeBreakerIdx];
       if (Math.hypot(player.x - b.wx, player.y - b.wy) < 88) {
         restorePower(true);
+        return;
+      }
+    }
+    // Check Hiding Lockers & Cupboards
+    for (const lk of hideLockers) {
+      if (Math.hypot(player.x - lk.x, player.y - lk.y) < 68) {
+        player.hiding = true;
+        player.x = lk.x;
+        player.y = lk.y;
+        player.lightOn = false;
+        window.soundEngine.playDoor();
+        haptic(20);
+        addFloatingText(lk.x, lk.y - 26, 'HIDDEN · PRESS [E] TO EXIT', '#7df5d2');
+        return;
+      }
+    }
+    // Check Backup Generator
+    for (const gen of generators) {
+      if (Math.hypot(player.x - gen.x, player.y - gen.y) < 82) {
+        if (gen.cooldown > 0) {
+          addFloatingText(gen.x, gen.y - 24, `GENERATOR COOLING (${Math.ceil(gen.cooldown)}s)`, '#f7c86a');
+          return;
+        }
+        gen.cooldown = 28;
+        gen.runningTimer = 4.0;
+        player.battery = Math.min(100, player.battery + 45);
+        player.corruption = Math.max(0, player.corruption - 15);
+        globalStrobe = 0.7;
+        cam.shake = Math.max(cam.shake, 8);
+        window.soundEngine.playBreakerRestore();
+        haptic([35, 25, 35]);
+        noiseRings.push({ x: gen.x, y: gen.y, r: 14, maxR: 340, life: 1.0 });
+        for (const e of enemies) {
+          if (Math.hypot(e.x - gen.x, e.y - gen.y) < 420) e.sonarTimer = Math.max(e.sonarTimer, 2.5);
+        }
+        addFloatingText(gen.x, gen.y - 26, 'GENERATOR ONLINE · +45% BAT · -15% CORR', '#f7c86a');
+        return;
+      }
+    }
+    // Check CCTV / Security Computers
+    for (const cc of cctvConsoles) {
+      if (Math.hypot(player.x - cc.x, player.y - cc.y) < 78) {
+        if (cc.cooldown > 0) {
+          addFloatingText(cc.x, cc.y - 24, `CCTV REBOOTING (${Math.ceil(cc.cooldown)}s)`, '#38bdf8');
+          return;
+        }
+        cc.cooldown = 22;
+        cctvTimer = 8.0;
+        window.soundEngine.playSonar(false);
+        haptic(25);
+        for (const e of enemies) e.sonarTimer = Math.max(e.sonarTimer, 8.0);
+        if (stalker) stalker.sonarTimer = Math.max(stalker.sonarTimer, 8.0);
+        if (boss) boss.sonarTimer = Math.max(boss.sonarTimer, 8.0);
+        addFloatingText(cc.x, cc.y - 26, 'CCTV ONLINE · ALL HOSTILES TRACKED (8s)', '#38bdf8');
+        return;
+      }
+    }
+    // Check Breakable Crates
+    for (const br of breakables) {
+      if (!br.broken && Math.hypot(player.x - br.x, player.y - br.y) < 72) {
+        smashBreakable(br);
         return;
       }
     }
@@ -3499,6 +3649,32 @@
       }
     }
     if (globalStrobe > 0) globalStrobe = Math.max(0, globalStrobe - dt * 1.4);
+    if (cctvTimer > 0) cctvTimer = Math.max(0, cctvTimer - dt);
+    for (const d of doors) {
+      if (d.tempLockTimer > 0) d.tempLockTimer = Math.max(0, d.tempLockTimer - dt);
+    }
+    for (const g of generators) {
+      if (g.cooldown > 0) g.cooldown = Math.max(0, g.cooldown - dt);
+      if (g.runningTimer > 0) g.runningTimer = Math.max(0, g.runningTimer - dt);
+    }
+    for (const cc of cctvConsoles) {
+      if (cc.cooldown > 0) cc.cooldown = Math.max(0, cc.cooldown - dt);
+    }
+    for (const br of breakables) {
+      if (br.hitFlash > 0) br.hitFlash = Math.max(0, br.hitFlash - dt);
+    }
+    // If player is hiding in a locker, keep them invisible to AI & allow moving out on input
+    if (player.hiding) {
+      const movePressed = keys['w'] || keys['a'] || keys['s'] || keys['d'] || keys['arrowup'] || keys['arrowdown'] || keys['arrowleft'] || keys['arrowright'] || (moveStick.active && Math.hypot(moveStick.dx, moveStick.dy) > 0.35);
+      if (movePressed) {
+        player.hiding = false;
+        window.soundEngine.playDoor();
+        addFloatingText(player.x, player.y - 24, 'EXITED LOCKER', '#7df5d2');
+      } else {
+        player.stamina = Math.min(player.maxStamina, player.stamina + 24 * dt);
+        player.battery = Math.min(100, player.battery + 8 * dt);
+      }
+    }
 
     // Battery drain when ON, slow emergency recharge when OFF
     const bt = BEAM_TYPES[beamTypeIdx];
@@ -4418,7 +4594,7 @@
       const intensity = Math.max(0, Math.min(1, 1 - dist / 520));
       window.soundEngine.playHeartbeat(intensity);
 
-      if (dist < stalker.r + player.r && player.invuln <= 0) {
+      if (!player.hiding && dist < stalker.r + player.r && player.invuln <= 0) {
         player.hp -= 26;
         player.invuln = 0.9;
         player.hurtSlow = 1.2;
@@ -4684,17 +4860,40 @@
         }
       }
       let nearCrate = supplyCrate && !supplyCrate.opened && Math.hypot(player.x - supplyCrate.x, player.y - supplyCrate.y) < 76;
-      if (nearBreaker) {
+      let nearLocker = hideLockers.some((lk) => Math.hypot(player.x - lk.x, player.y - lk.y) < 68);
+      let nearGen = generators.some((g) => Math.hypot(player.x - g.x, player.y - g.y) < 82);
+      let nearCctv = cctvConsoles.some((c) => Math.hypot(player.x - c.x, player.y - c.y) < 78);
+      let nearBreak = breakables.some((b) => !b.broken && Math.hypot(player.x - b.x, player.y - b.y) < 72);
+      let nearExit = escapeExit && Math.hypot(player.x - escapeExit.x, player.y - escapeExit.y) < 82;
+      if (player.hiding) {
+        touchInteractBtn.textContent = 'EXIT';
+        touchInteractBtn.className = 'touch-btn interact-btn active';
+      } else if (nearBreaker) {
         touchInteractBtn.textContent = 'BREAKER';
+        touchInteractBtn.className = 'touch-btn interact-btn active';
+      } else if (nearExit) {
+        touchInteractBtn.textContent = escapeExit.unlocked ? 'EXTRACT' : 'SEALED';
+        touchInteractBtn.className = 'touch-btn interact-btn active';
+      } else if (nearGen) {
+        touchInteractBtn.textContent = 'GEN';
+        touchInteractBtn.className = 'touch-btn interact-btn active';
+      } else if (nearCctv) {
+        touchInteractBtn.textContent = 'CCTV';
+        touchInteractBtn.className = 'touch-btn interact-btn active';
+      } else if (nearLocker) {
+        touchInteractBtn.textContent = 'HIDE';
+        touchInteractBtn.className = 'touch-btn interact-btn active';
+      } else if (nearBreak) {
+        touchInteractBtn.textContent = 'BREAK';
         touchInteractBtn.className = 'touch-btn interact-btn active';
       } else if (nearCrate) {
         touchInteractBtn.textContent = 'CRATE';
         touchInteractBtn.className = 'touch-btn interact-btn active';
       } else if (nearDoor) {
-        touchInteractBtn.textContent = nearDoor.closed ? 'OPEN' : 'SEAL';
+        touchInteractBtn.textContent = nearDoor.locked ? 'UNLOCK' : nearDoor.closed ? 'OPEN' : 'SEAL';
         touchInteractBtn.className = 'touch-btn interact-btn active';
       } else {
-        touchInteractBtn.textContent = 'DOOR';
+        touchInteractBtn.textContent = 'USE';
         touchInteractBtn.className = 'touch-btn interact-btn dim';
       }
     }
@@ -4792,19 +4991,73 @@
       ctx.fill();
     }
 
-    // 4. Doors (locked doors show crimson security lock frame)
+    // 4. Doors (locked doors show crimson security lock; temp-barricaded show amber countdown bar)
     for (const d of doors) {
-      ctx.fillStyle = d.locked ? '#4b1622' : d.closed ? '#5e3c2c' : 'rgba(94, 60, 44, 0.35)';
+      ctx.fillStyle = d.locked ? '#4b1622' : d.tempLockTimer > 0 ? '#5c4116' : d.closed ? '#5e3c2c' : 'rgba(94, 60, 44, 0.35)';
       ctx.fillRect(d.wx + 6, d.wy + 20, TILE - 12, d.closed ? 24 : 8);
       if (d.closed) {
-        ctx.strokeStyle = d.locked ? '#ff475e' : '#d4a373';
+        ctx.strokeStyle = d.locked ? '#ff475e' : d.tempLockTimer > 0 ? '#f7c86a' : '#d4a373';
         ctx.lineWidth = 2;
         ctx.strokeRect(d.wx + 6, d.wy + 20, TILE - 12, 24);
         if (d.locked) {
           ctx.fillStyle = '#ff475e';
           ctx.fillRect(d.wx + TILE / 2 - 4, d.wy + 28, 8, 8);
+        } else if (d.tempLockTimer > 0) {
+          ctx.fillStyle = '#f7c86a';
+          ctx.fillRect(d.wx + 8, d.wy + 15, ((TILE - 16) * d.tempLockTimer) / 10, 3);
         }
       }
+    }
+
+    // 4c. Hiding Lockers & Cupboards
+    for (const lk of hideLockers) {
+      ctx.fillStyle = '#1e2c33';
+      ctx.fillRect(lk.x - 13, lk.y - 16, 26, 32);
+      ctx.strokeStyle = '#7df5d2';
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(lk.x - 13, lk.y - 16, 26, 32);
+      ctx.fillStyle = '#0d1518';
+      ctx.fillRect(lk.x - 7, lk.y - 9, 14, 3);
+      ctx.fillRect(lk.x - 7, lk.y - 3, 14, 3);
+      ctx.fillStyle = '#f7c86a';
+      ctx.fillRect(lk.x + 6, lk.y + 4, 3, 5);
+    }
+
+    // 4d. Backup Generator
+    for (const g of generators) {
+      const pulse = g.runningTimer > 0 ? (Math.sin(elapsed * 22) + 1) * 0.5 : 0;
+      ctx.fillStyle = g.runningTimer > 0 ? '#3d3314' : '#262b30';
+      ctx.fillRect(g.x - 18, g.y - 14, 36, 28);
+      ctx.strokeStyle = g.cooldown > 0 ? '#64748b' : '#f7c86a';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(g.x - 18, g.y - 14, 36, 28);
+      ctx.fillStyle = g.runningTimer > 0 ? `rgba(247, 200, 106, ${0.65 + pulse * 0.35})` : (g.cooldown > 0 ? '#475569' : '#f7c86a');
+      ctx.fillRect(g.x - 6, g.y - 5, 12, 10);
+    }
+
+    // 4e. CCTV / Security Computers
+    for (const cc of cctvConsoles) {
+      ctx.fillStyle = '#12202b';
+      ctx.fillRect(cc.x - 13, cc.y - 11, 26, 22);
+      ctx.strokeStyle = cc.cooldown > 0 ? '#475569' : '#38bdf8';
+      ctx.lineWidth = 1.8;
+      ctx.strokeRect(cc.x - 13, cc.y - 11, 26, 22);
+      ctx.fillStyle = cc.cooldown > 0 ? '#334155' : (cctvTimer > 0 ? '#7df5d2' : '#38bdf8');
+      ctx.fillRect(cc.x - 8, cc.y - 6, 16, 9);
+    }
+
+    // 4f. Breakable Crates & Lab Cases
+    for (const br of breakables) {
+      if (br.broken) continue;
+      ctx.fillStyle = br.hitFlash > 0 ? '#fff' : '#4a3525';
+      ctx.fillRect(br.x - 12, br.y - 12, 24, 24);
+      ctx.strokeStyle = '#d4a373';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(br.x - 12, br.y - 12, 24, 24);
+      ctx.beginPath();
+      ctx.moveTo(br.x - 10, br.y - 10); ctx.lineTo(br.x + 10, br.y + 10);
+      ctx.moveTo(br.x + 10, br.y - 10); ctx.lineTo(br.x - 10, br.y + 10);
+      ctx.stroke();
     }
 
     // 4b. Escape Route Extraction Hatch
@@ -5625,6 +5878,30 @@
     ctx.font = compact ? 'bold 8px monospace' : 'bold 9px monospace';
     ctx.textAlign = 'left';
     ctx.fillText(isBlackout ? 'MAP · BLACKOUT' : 'SECTOR MAP', 4, mh + (compact ? 9 : 11));
+
+    // Ambient darkness vignette + CCTV scanline / Locker slit overlay
+    if (cctvTimer > 0) {
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.06)';
+      ctx.fillRect(0, 0, width, height);
+      ctx.fillStyle = 'rgba(125, 245, 210, 0.10)';
+      for (let sy2 = 0; sy2 < height; sy2 += 6) ctx.fillRect(0, sy2, width, 1);
+      ctx.restore();
+    }
+    if (player && player.hiding) {
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.68)';
+      ctx.fillRect(0, 0, width * 0.22, height);
+      ctx.fillRect(width * 0.78, 0, width * 0.22, height);
+      ctx.fillStyle = '#7df5d2';
+      ctx.font = '800 12px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('HIDDEN IN LOCKER · PRESS [E] OR MOVE TO EXIT', width / 2, height * 0.84);
+      ctx.textAlign = 'left';
+      ctx.restore();
+    }
 
     ctx.restore();
   }
