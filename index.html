@@ -117,48 +117,28 @@
     </div>
   </div>
 
-  <!-- Title Overlay -->
-  <div id="titleScreen" class="overlay">
-    <div class="panel title-panel">
-      <div class="title-layout">
-        <div class="title-col-left">
-          <div class="badge">SECTOR 09 · NIGHT SHIFT</div>
-          <h1 class="game-title">K-<span>26</span></h1>
-          <p class="subtitle">
-            Flooded quarantine complex. Pitch-black halls.<br />
-            <strong>Sonar</strong> finds them. <strong>Light</strong> burns them. <strong>Ichor</strong> changes you.
-          </p>
-          <div class="feature-grid">
-            <div class="feat"><b>🔦 LIGHT WEAPON</b><span>Beam burns horrors &amp; stops at walls.</span></div>
-            <div class="feat"><b>📡 SONAR PING</b><span>Tag silhouettes through walls &amp; dark.</span></div>
-            <div class="feat"><b>🧬 MUTATIONS</b><span>Trade sanity for lethal power.</span></div>
-            <div class="feat"><b>⚡ BLACKOUTS</b><span>Outrun the Stalker &amp; hit the breaker.</span></div>
-          </div>
-          <div class="micro-note">Audio recommended · Headphones on</div>
-        </div>
+  <!-- Title Overlay (Minimal Survival-Horror Main Menu) -->
+  <div id="titleScreen" class="overlay title-horror-menu">
+    <div class="horror-menu-backdrop"></div>
 
-        <div class="title-col-right">
-          <div class="profile-bar">
-            <div class="name-box">
-              <label for="callsignInput">CALLSIGN</label>
-              <input id="callsignInput" type="text" maxlength="16" placeholder="GUARD-09" />
-            </div>
-            <div class="acct-xp-box">
-              <div class="acct-xp-top">
-                <span>ACCT LV <strong id="acctLevelText">1</strong></span>
-                <span id="acctXpText">0 / 90 XP</span>
-              </div>
-              <div class="bar-wrap xp-wrap">
-                <div id="acctXpBar" class="bar-fill acct-xp-fill"></div>
-              </div>
-            </div>
-            <div class="credits-pill">
-              <span class="coin-dot">●</span>
-              <strong id="creditsText">100</strong>
-              <small>CR</small>
-            </div>
-          </div>
+    <!-- Minimal top-right profile strip -->
+    <div class="horror-topbar">
+      <input id="callsignInput" class="horror-callsign" type="text" maxlength="16" placeholder="GUARD-09" aria-label="Callsign" />
+      <span class="horror-stat">LV <strong id="acctLevelText">1</strong></span>
+      <div class="bar-wrap xp-wrap horror-xp-bar">
+        <div id="acctXpBar" class="bar-fill acct-xp-fill"></div>
+      </div>
+      <span id="acctXpText" class="horror-xp-num">0 / 90</span>
+      <span class="horror-credits">● <strong id="creditsText">25</strong> CR</span>
+    </div>
 
+    <div class="horror-menu-stage">
+      <!-- Left: Stark Giant K-26 Title -->
+      <div class="horror-title-left">
+        <div class="horror-eyebrow">SECTOR 09</div>
+        <h1 class="horror-logo">K-<span>26</span></h1>
+        <div class="horror-tagline">SURVIVE THE DARK</div>
+        <div class="horror-modes">
           <div class="mode-row">
             <button type="button" class="mode-pill active" data-mode="STANDARD">STANDARD</button>
             <button type="button" class="mode-pill" data-mode="HARDCORE">HARDCORE · 1.5×</button>
@@ -171,23 +151,22 @@
             <button type="button" class="diff-pill active" data-diff="MEDIUM">MEDIUM · 1.0×</button>
             <button type="button" class="diff-pill" data-diff="HARD">HARD · 1.25×</button>
           </div>
-
-          <div class="title-actions">
-            <button id="startBtn" class="btn-primary">CLOCK IN (START SHIFT)</button>
-            <div class="meta-btn-row">
-              <button id="openDailyBtn" type="button" class="btn-meta">🎁 DAILY <span id="dailyDot" class="notify-dot hidden"></span></button>
-              <button id="openMissionsBtn" type="button" class="btn-meta">🎯 MISSIONS <span id="missionDot" class="notify-dot hidden"></span></button>
-              <button id="openLockerBtn" type="button" class="btn-meta">🧥 LOCKER (30)</button>
-              <button id="openLabBtn" type="button" class="btn-meta">🧪 LAB</button>
-              <button id="openCapsuleBtn" type="button" class="btn-meta">🎲 DROP</button>
-              <button id="openRecordsBtn" type="button" class="btn-meta">📒 RECORDS</button>
-              <button id="openSyncBtn" type="button" class="btn-meta">☁️ SYNC</button>
-              <button id="openAccountBtn" type="button" class="btn-meta">👤 ACCOUNT</button>
-              <button id="openTutorialBtn" type="button" class="btn-meta">❓ GUIDE</button>
-            </div>
-          </div>
         </div>
       </div>
+
+      <!-- Right: Clean Vertical Survival-Horror Menu -->
+      <nav class="horror-nav">
+        <button id="startBtn" type="button" class="horror-nav-item primary">START GAME</button>
+        <button id="openTutorialBtn" type="button" class="horror-nav-item">HOW TO PLAY</button>
+        <button id="openLockerBtn" type="button" class="horror-nav-item">LOCKER (30)</button>
+        <button id="openLabBtn" type="button" class="horror-nav-item">TECH LAB</button>
+        <button id="openDailyBtn" type="button" class="horror-nav-item">DAILY <span id="dailyDot" class="notify-dot hidden"></span></button>
+        <button id="openMissionsBtn" type="button" class="horror-nav-item">MISSIONS <span id="missionDot" class="notify-dot hidden"></span></button>
+        <button id="openCapsuleBtn" type="button" class="horror-nav-item">SUPPLY DROP</button>
+        <button id="openRecordsBtn" type="button" class="horror-nav-item">RECORDS</button>
+        <button id="openSyncBtn" type="button" class="horror-nav-item">CLOUD SYNC</button>
+        <button id="openAccountBtn" type="button" class="horror-nav-item">ACCOUNT</button>
+      </nav>
     </div>
   </div>
 

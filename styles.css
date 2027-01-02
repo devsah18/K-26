@@ -2082,3 +2082,216 @@ body.is-touch .gear-strip {
   height: 1px;
   background: rgba(255, 255, 255, 0.12);
 }
+
+/* Minimal Survival-Horror Main Menu (Reference-Inspired) */
+.title-horror-menu {
+  background: transparent;
+  backdrop-filter: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: stretch;
+  padding: max(14px, env(safe-area-inset-top)) max(28px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(28px, env(safe-area-inset-left));
+  overflow: hidden;
+}
+
+.horror-menu-backdrop {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(2, 4, 6, 0.88) 0%, rgba(2, 4, 6, 0.56) 44%, rgba(2, 4, 6, 0.86) 100%),
+    radial-gradient(circle at 50% 48%, rgba(16, 34, 38, 0.25) 0%, rgba(0, 0, 0, 0.85) 100%);
+}
+
+.horror-topbar,
+.horror-menu-stage {
+  position: relative;
+  z-index: 2;
+}
+
+.horror-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: #b7cbc8;
+  flex-wrap: wrap;
+}
+
+.horror-callsign {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.28);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  width: 112px;
+  text-transform: uppercase;
+  text-align: right;
+  outline: none;
+  padding: 2px 4px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.horror-stat strong {
+  color: #7df5d2;
+}
+
+.horror-xp-bar {
+  width: 72px;
+  height: 5px;
+}
+
+.horror-xp-num {
+  font-size: 10px;
+  color: #7c918e;
+}
+
+.horror-credits {
+  color: var(--amber);
+  font-weight: 800;
+}
+
+.horror-menu-stage {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+.horror-title-left {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  max-width: 56%;
+}
+
+.horror-eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.34em;
+  color: #7df5d2;
+  opacity: 0.85;
+  margin-bottom: 2px;
+}
+
+.horror-logo {
+  font-size: clamp(64px, 11vw, 118px);
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  line-height: 0.9;
+  color: #e9eceb;
+  text-shadow: 0 6px 34px rgba(0, 0, 0, 0.95), 0 0 2px rgba(255, 255, 255, 0.35);
+  margin: 0;
+}
+
+.horror-logo span {
+  color: #ff3b57;
+  text-shadow: 0 0 28px rgba(255, 59, 87, 0.55);
+}
+
+.horror-tagline {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.32em;
+  color: #9bb0ad;
+  margin: 10px 0 18px;
+}
+
+.horror-modes .mode-row,
+.horror-modes .diff-row {
+  justify-content: flex-start;
+  margin-bottom: 8px;
+}
+
+.horror-modes .mode-pill,
+.horror-modes .diff-pill {
+  padding: 5px 10px;
+  font-size: 9.5px;
+  background: rgba(8, 12, 16, 0.72);
+}
+
+.horror-nav {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: min(290px, 40vw);
+  gap: 2px;
+}
+
+.horror-nav-item {
+  position: relative;
+  background: transparent;
+  border: none;
+  color: rgba(230, 236, 234, 0.78);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-align: center;
+  padding: 9px 18px;
+  cursor: pointer;
+  transition: color 0.15s ease, transform 0.15s ease, background 0.15s ease;
+  white-space: nowrap;
+}
+
+.horror-nav-item.primary {
+  color: #ffffff;
+  font-weight: 900;
+  font-size: 18px;
+  letter-spacing: 0.2em;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.22) 50%, transparent 100%);
+  text-shadow: 0 0 14px rgba(255, 255, 255, 0.55);
+  margin-bottom: 6px;
+}
+
+.horror-nav-item:hover {
+  color: #ffffff;
+  background: linear-gradient(90deg, transparent 0%, rgba(125, 245, 210, 0.2) 50%, transparent 100%);
+  transform: translateX(-4px);
+}
+
+.horror-nav-item.primary:hover {
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 71, 94, 0.38) 50%, transparent 100%);
+  text-shadow: 0 0 18px rgba(255, 255, 255, 0.85);
+}
+
+/* Compact landscape mobile tuning */
+@media (max-height: 500px) {
+  .title-horror-menu {
+    padding: 8px 18px;
+  }
+  .horror-logo {
+    font-size: 58px;
+  }
+  .horror-tagline {
+    margin: 4px 0 10px;
+    font-size: 10px;
+  }
+  .horror-nav {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    width: min(330px, 50vw);
+    gap: 2px 6px;
+  }
+  .horror-nav-item {
+    font-size: 11px;
+    padding: 6px 6px;
+    letter-spacing: 0.1em;
+  }
+  .horror-nav-item.primary {
+    grid-column: span 2;
+    font-size: 14px;
+    padding: 7px 10px;
+    margin-bottom: 2px;
+  }
+}
