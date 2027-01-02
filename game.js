@@ -910,6 +910,22 @@
   let breakables = [];
   let cctvConsoles = [];
   let cctvTimer = 0;
+  let thunderFlash = 0;
+  let thunderTimer = 18;
+  let atmoEventTimer = 38;
+  let distortionTimer = 0;
+  let fogBanks = Array.from({ length: 5 }, (_, i) => ({
+    x: (i / 5) * 1.2,
+    y: 0.18 + ((i * 37) % 64) / 100,
+    r: 0.24 + (i % 3) * 0.08,
+    vx: 0.012 + (i % 2) * 0.008,
+  }));
+  let rainDrops = Array.from({ length: 90 }, () => ({
+    x: Math.random(),
+    y: Math.random(),
+    l: 12 + Math.random() * 14,
+    v: 0.65 + Math.random() * 0.55,
+  }));
   const openAvatarBtn = document.getElementById('openAvatarBtn');
   const topAvatarCanvas = document.getElementById('topAvatarCanvas');
   const avatarScreen = document.getElementById('avatarScreen');
@@ -3913,6 +3929,30 @@
       }
     }
     if (globalStrobe > 0) globalStrobe = Math.max(0, globalStrobe - dt * 1.4);
+    if (thunderFlash > 0) thunderFlash = Math.max(0, thunderFlash - dt * 2.2);
+    if (distortionTimer > 0) distortionTimer = Math.max(0, distortionTimer - dt);
+
+    // Rain & Thunder weather + random atmospheric dread events
+    const hasRain = currentLocation === 'forest' || currentLocation === 'hospital' || currentLocation === 'tunnels';
+    if (hasRain && !liveTutorial) {
+      thunderTimer -= dt;
+      if (thunderTimer <= 0) {
+        thunderTimer = currentLocation === 'forest' ? 16 + Math.random() * 14 : 26 + Math.random() * 20;
+        thunderFlash = 0.55;
+        if (window.soundEngine.playThunder) window.soundEngine.playThunder();
+        cam.shake = Math.max(cam.shake, 3.2);
+      }
+    }
+    if (!liveTutorial) {
+      atmoEventTimer -= dt;
+      if (atmoEventTimer <= 0) {
+        atmoEventTimer = 38 + Math.random() * 28;
+        distortionTimer = 0.55;
+        if (window.soundEngine.playDistantEvent) window.soundEngine.playDistantEvent();
+        const hints = ['…DID YOU HEAR THAT?', '…POWER DIP DETECTED', '…SOMETHING MOVED', '…114.2 MHz STATIC'];
+        addFloatingText(player.x, player.y - 42, hints[Math.floor(Math.random() * hints.length)], 'rgba(255, 110, 130, 0.85)');
+      }
+    }
     if (cctvTimer > 0) cctvTimer = Math.max(0, cctvTimer - dt);
     for (const d of doors) {
       if (d.tempLockTimer > 0) d.tempLockTimer = Math.max(0, d.tempLockTimer - dt);
@@ -5166,8 +5206,10 @@
   // Rendering
   function render() {
     const effShake = shakeEnabled ? cam.shake : 0;
-    const sx = (Math.random() - 0.5) * effShake;
-    const sy = (Math.random() - 0.5) * effShake;
+    const breathX = Math.sin(elapsed * 0.72) * 1.4;
+    const breathY = Math.cos(elapsed * 0.58) * 1.1;
+    const sx = (Math.random() - 0.5) * effShake + breathX;
+    const sy = (Math.random() - 0.5) * effShake + breathY;
     const ox = -cam.x + sx;
     const oy = -cam.y + sy;
 
@@ -6143,7 +6185,54 @@
     ctx.textAlign = 'left';
     ctx.fillText(isBlackout ? 'MAP · BLACKOUT' : 'SECTOR MAP', 4, mh + (compact ? 9 : 11));
 
-    // Ambient darkness vignette + CCTV scanline / Locker slit overlay
+    // Ambient darkness vignette + lightweight Volumetric Fog, Rain, Distortion & Overlays
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+
+    // 1. Volumetric Fog Banks (soft low-alpha radial gradients, mobile-safe)
+    for (const fb of fogBanks) {
+      fb.x = (fb.x + fb.vx * lastDt) % 1.4;
+      const fx = (fb.x - 0.2) * width;
+      const fy = fb.y * height;
+      const fr = fb.r * Math.max(width, height);
+      const fg = ctx.createRadialGradient(fx, fy, 8, fx, fy, fr);
+      fg.addColorStop(0, currentLocation === 'forest' ? 'rgba(90, 150, 110, 0.08)' : currentLocation === 'chamber' ? 'rgba(180, 45, 85, 0.07)' : 'rgba(140, 175, 190, 0.06)');
+      fg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = fg;
+      ctx.fillRect(0, 0, width, height);
+    }
+
+    // 2. Rain streaks (capped for mobile smoothness)
+    const rainActive = currentLocation === 'forest' || currentLocation === 'hospital' || currentLocation === 'tunnels';
+    if (rainActive) {
+      const dropCount = touchActive ? 55 : rainDrops.length;
+      ctx.strokeStyle = currentLocation === 'forest' ? 'rgba(170, 225, 190, 0.20)' : 'rgba(175, 210, 230, 0.14)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let i = 0; i < dropCount; i++) {
+        const rd = rainDrops[i];
+        rd.y = (rd.y + rd.v * lastDt) % 1;
+        rd.x = (rd.x + rd.v * 0.14 * lastDt) % 1;
+        const rx = rd.x * width;
+        const ry = rd.y * height;
+        ctx.moveTo(rx, ry);
+        ctx.lineTo(rx + 4, ry + rd.l);
+      }
+      ctx.stroke();
+    }
+
+    // 3. Subtle Screen Distortion / Static Glitches (blackout, high corruption, random dread events)
+    if (distortionTimer > 0 || isBlackout || (player && player.corruption > 65)) {
+      const alpha = distortionTimer > 0 ? 0.14 : isBlackout ? 0.07 : 0.05;
+      ctx.fillStyle = `rgba(255, 65, 100, ${alpha})`;
+      for (let i = 0; i < 4; i++) {
+        const gy = Math.random() * height;
+        ctx.fillRect(0, gy, width, 1 + Math.random() * 2);
+      }
+    }
+
+    ctx.restore();
+
     if (cctvTimer > 0) {
       ctx.save();
       ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -6174,8 +6263,9 @@
     lctx.globalCompositeOperation = 'source-over';
     lctx.clearRect(0, 0, width, height);
     const locLight = LOCATIONS[currentLocation] || LOCATIONS.hospital;
+    const baseFlicker = isBlackout ? Math.sin(elapsed * 21) * 0.03 : 0;
     const darkAlpha = isBlackout ? Math.min(0.97, locLight.darkAlpha + 0.06) : locLight.darkAlpha;
-    lctx.fillStyle = `rgba(${locLight.tint}, ${Math.max(0.15, darkAlpha - globalStrobe)})`;
+    lctx.fillStyle = `rgba(${locLight.tint}, ${Math.max(0.12, darkAlpha + baseFlicker - globalStrobe - thunderFlash * 0.48)})`;
     lctx.fillRect(0, 0, width, height);
 
     if (!player) return;

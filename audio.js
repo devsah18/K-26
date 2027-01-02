@@ -504,6 +504,43 @@ class SoundEngine {
       osc.stop(now + off + 0.16);
     });
   }
+
+  playThunder() {
+    if (!this.initialized || this.muted || !this.noiseBuffer) return;
+    const now = this.ctx.currentTime;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const lp = this.ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(340, now);
+    lp.frequency.exponentialRampToValueAtTime(65, now + 1.45);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.28, now + 0.08);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 1.5);
+    src.connect(lp);
+    lp.connect(g);
+    g.connect(this.master);
+    src.start(now);
+    src.stop(now + 1.5);
+  }
+
+  playDistantEvent() {
+    if (!this.initialized || this.muted) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(118, now);
+    osc.frequency.exponentialRampToValueAtTime(38, now + 0.72);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.11, now + 0.04);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.75);
+    osc.connect(g);
+    g.connect(this.master);
+    osc.start(now);
+    osc.stop(now + 0.78);
+  }
 }
 
 window.soundEngine = new SoundEngine();
