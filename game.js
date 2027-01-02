@@ -172,6 +172,110 @@
   const signOutBtn = document.getElementById('signOutBtn');
 
   // Account Management Modal UI
+  // Multiplayer Rooms (Co-op + Room Race via window.k26MP / Supabase Realtime)
+  const openMpBtn = document.getElementById('openMpBtn');
+  const mpScreen = document.getElementById('mpScreen');
+  const closeMpBtn = document.getElementById('closeMpBtn');
+  const mpCreateBtn = document.getElementById('mpCreateBtn');
+  const mpJoinBtn = document.getElementById('mpJoinBtn');
+  const mpCodeInput = document.getElementById('mpCodeInput');
+  const mpRoomBanner = document.getElementById('mpRoomBanner');
+  const mpModeCoopBtn = document.getElementById('mpModeCoopBtn');
+  const mpModeRaceBtn = document.getElementById('mpModeRaceBtn');
+  const mpLobbyList = document.getElementById('mpLobbyList');
+  const mpStartMatchBtn = document.getElementById('mpStartMatchBtn');
+  const mpLeaveBtn = document.getElementById('mpLeaveBtn');
+  const mpHudBoard = document.getElementById('mpHudBoard');
+
+  function renderMpLobby(peers) {
+    if (!mpLobbyList) return;
+    mpLobbyList.innerHTML = '';
+    if (!peers || !peers.length) {
+      mpLobbyList.innerHTML = '<div style="font-size:11px;color:#7c918e;text-align:center;padding:18px;">Create or join a room code to play with friends!</div>';
+      if (mpStartMatchBtn) mpStartMatchBtn.disabled = true;
+      return;
+    }
+    peers.forEach((pr) => {
+      const row = document.createElement('div');
+      row.className = 'mp-peer-row';
+      const left = document.createElement('span');
+      left.textContent = `${pr.isHost ? '👑 ' : '● '}${pr.name} (${pr.skin || 'Guard'})`;
+      left.style.color = pr.color || '#7df5d2';
+      const right = document.createElement('span');
+      right.textContent = pr.isHost ? 'HOST' : 'READY';
+      right.style.color = pr.isHost ? '#f7c86a' : '#7df5d2';
+      row.appendChild(left);
+      row.appendChild(right);
+      mpLobbyList.appendChild(row);
+    });
+    if (mpStartMatchBtn && window.k26MP) {
+      mpStartMatchBtn.disabled = !window.k26MP.isHost();
+      mpStartMatchBtn.textContent = window.k26MP.isHost() ? 'START MATCH →' : 'WAITING FOR HOST...';
+    }
+  }
+
+  if (window.k26MP) {
+    window.k26MP.setCallbacks({
+      onStatus: (txt) => { if (mpRoomBanner) mpRoomBanner.textContent = txt; },
+      onLobby: (peers) => renderMpLobby(peers),
+      onStart: (mode, code) => {
+        if (mpScreen) mpScreen.classList.add('hidden');
+        activeLevelObj = null;
+        currentMode = 'STANDARD';
+        window.soundEngine.init();
+        startGame();
+        addFloatingText(player.x, player.y - 44, `${mode === 'coop' ? 'CO-OP' : 'RACE'} · ${code}`, '#38bdf8');
+      },
+    });
+  }
+  if (openMpBtn && mpScreen && closeMpBtn) {
+    openMpBtn.addEventListener('click', () => {
+      window.soundEngine.init();
+      renderMpLobby(window.k26MP ? window.k26MP.getPeers() : []);
+      mpScreen.classList.remove('hidden');
+    });
+    closeMpBtn.addEventListener('click', () => mpScreen.classList.add('hidden'));
+  }
+  if (mpCreateBtn && window.k26MP) {
+    mpCreateBtn.addEventListener('click', () => {
+      const code = window.k26MP.createRoomCode();
+      if (mpCodeInput) mpCodeInput.value = code;
+      const sk = meta.getSkin();
+      window.k26MP.joinRoom(code, true, { name: meta.getProfile().name, skin: sk.name, color: sk.spark || '#7df5d2' });
+    });
+  }
+  if (mpJoinBtn && window.k26MP) {
+    mpJoinBtn.addEventListener('click', () => {
+      const code = mpCodeInput ? mpCodeInput.value.trim().toUpperCase() : '';
+      if (!code) return;
+      const sk = meta.getSkin();
+      window.k26MP.joinRoom(code, false, { name: meta.getProfile().name, skin: sk.name, color: sk.spark || '#7df5d2' });
+    });
+  }
+  if (mpModeCoopBtn && mpModeRaceBtn && window.k26MP) {
+    mpModeCoopBtn.addEventListener('click', () => {
+      window.k26MP.setMode('coop');
+      mpModeCoopBtn.classList.add('active');
+      mpModeRaceBtn.classList.remove('active');
+    });
+    mpModeRaceBtn.addEventListener('click', () => {
+      window.k26MP.setMode('race');
+      mpModeRaceBtn.classList.add('active');
+      mpModeCoopBtn.classList.remove('active');
+    });
+  }
+  if (mpStartMatchBtn && window.k26MP) {
+    mpStartMatchBtn.addEventListener('click', () => {
+      window.k26MP.startMatch(window.k26MP.getMode());
+    });
+  }
+  if (mpLeaveBtn && window.k26MP) {
+    mpLeaveBtn.addEventListener('click', () => {
+      window.k26MP.disconnect();
+      if (mpHudBoard) mpHudBoard.classList.add('hidden');
+    });
+  }
+
   const openCharsBtn = document.getElementById('openCharsBtn');
   const charactersScreen = document.getElementById('charactersScreen');
   const closeCharsBtn = document.getElementById('closeCharsBtn');
@@ -3686,6 +3790,41 @@
     const bestT = (meta.getProfile().stats || {}).bestTime || 0;
     const ghostTag = bestT > 0 ? ` · BEST ${formatClock(bestT)}` : '';
     const mutTag = ` · ${getDailyMutator().label}`;
+    // Sync & render live Multiplayer scoreboard
+    if (window.k26MP && window.k26MP.isActive()) {
+      const sk = meta.getSkin();
+      window.k26MP.sendState({
+        name: meta.getProfile().name,
+        color: sk.spark || '#7df5d2',
+        x: player.x,
+        y: player.y,
+        angle: player.angle,
+        hp: player.hp,
+        maxHp: player.maxHp,
+        kills,
+        alive: gameState === 'playing' && player.hp > 0,
+      });
+      if (mpHudBoard) {
+        mpHudBoard.classList.remove('hidden');
+        mpHudBoard.innerHTML = `<div style="color:#38bdf8;font-weight:900;letter-spacing:0.1em;font-size:9px;margin-bottom:2px;">${window.k26MP.getMode().toUpperCase()} · ${window.k26MP.getRoomCode()}</div>`;
+        window.k26MP.getPeers().slice(0, 6).forEach((pr, idx) => {
+          const row = document.createElement('div');
+          row.className = 'mp-hud-row';
+          const n = document.createElement('span');
+          n.textContent = `#${idx + 1} ${pr.name}`;
+          n.style.color = pr.alive ? (pr.color || '#e2e8f0') : '#64748b';
+          const s = document.createElement('span');
+          s.textContent = pr.alive ? `${pr.kills || 0}K · ${Math.round(pr.hp || 0)}HP` : 'DOWN';
+          s.style.color = pr.alive ? '#f7c86a' : '#ff475e';
+          row.appendChild(n);
+          row.appendChild(s);
+          mpHudBoard.appendChild(row);
+        });
+      }
+    } else if (mpHudBoard) {
+      mpHudBoard.classList.add('hidden');
+    }
+
     // Time-based level countdown HUD + Win/Fail check
     const lvTimeLeft = activeLevelObj ? Math.max(0, activeLevelObj.time - elapsed) : 0;
     if (activeLevelObj) clockText.textContent = formatClock(lvTimeLeft);
@@ -3976,6 +4115,45 @@
     }
 
     // 7. Warning Beacons
+    // Remote Co-op Teammates (live flashlight cones + skins + HP bars!)
+    if (window.k26MP && window.k26MP.isActive() && window.k26MP.getMode() === 'coop') {
+      for (const peer of window.k26MP.getRemotePeers()) {
+        if (!peer.alive) continue;
+        // Teammate flashlight cone
+        ctx.save();
+        ctx.translate(peer.x, peer.y);
+        ctx.rotate(peer.angle || 0);
+        const fg = ctx.createRadialGradient(0, 0, 8, 0, 0, 210);
+        fg.addColorStop(0, 'rgba(125, 245, 210, 0.28)');
+        fg.addColorStop(1, 'rgba(125, 245, 210, 0)');
+        ctx.fillStyle = fg;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, 210, -0.32, 0.32);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+        // Teammate body
+        ctx.fillStyle = peer.color || '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(peer.x, peer.y, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        // Callsign & mini HP bar
+        ctx.fillStyle = '#fff';
+        ctx.font = '800 10px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(peer.name || 'ALLY', peer.x, peer.y - 24);
+        ctx.fillStyle = 'rgba(0,0,0,0.6)';
+        ctx.fillRect(peer.x - 16, peer.y - 20, 32, 4);
+        ctx.fillStyle = '#4ade80';
+        ctx.fillRect(peer.x - 16, peer.y - 20, 32 * Math.max(0, Math.min(1, (peer.hp || 0) / (peer.maxHp || 100))), 4);
+        ctx.textAlign = 'left';
+      }
+    }
+
     for (const b of beacons) {
       ctx.fillStyle = '#ff9f43';
       ctx.beginPath();

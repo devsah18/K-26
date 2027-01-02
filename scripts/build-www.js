@@ -10,6 +10,7 @@ const FILES = [
   'styles.css',
   'audio.js',
   'meta.js',
+  'multiplayer.js',
   'game.js',
   'manifest.json',
   'icon.svg',

@@ -2712,6 +2712,58 @@ body.is-touch .gear-strip {
   letter-spacing: 0.1em !important;
 }
 
+.horror-nav-organized .horror-nav-item.mp-btn {
+  background: linear-gradient(90deg, rgba(16, 48, 66, 0.92), rgba(10, 26, 40, 0.92));
+  border: 1px solid rgba(56, 189, 248, 0.65);
+  color: #e0f2fe;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.22);
+}
+
+.horror-nav-organized .horror-nav-item.mp-btn:hover {
+  border-color: #7dd3fc;
+  background: linear-gradient(90deg, rgba(22, 68, 92, 0.96), rgba(14, 38, 56, 0.96));
+}
+
+.mp-hud-board {
+  position: fixed;
+  top: 76px;
+  left: 16px;
+  z-index: 18;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 170px;
+  background: rgba(8, 12, 16, 0.78);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  border-radius: 8px;
+  padding: 6px 8px;
+  pointer-events: none;
+  font-size: 10px;
+  color: #e2e8f0;
+}
+
+.mp-hud-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-weight: 800;
+}
+
+.mp-peer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 10px;
+  background: rgba(16, 22, 28, 0.9);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #e2e8f0;
+}
+
 .horror-nav-organized .horror-nav-item.game-modes-btn {
   background: linear-gradient(90deg, rgba(112, 74, 18, 0.92), rgba(74, 34, 14, 0.92));
   border: 1px solid rgba(247, 200, 106, 0.78);
