@@ -161,6 +161,166 @@
 
   const muteBtn = document.getElementById('muteBtn');
   const pauseBtn = document.getElementById('pauseBtn');
+  const bagBtn = document.getElementById('bagBtn');
+  const inventoryScreen = document.getElementById('inventoryScreen');
+  const closeInvBtn = document.getElementById('closeInvBtn');
+  const invCapText = document.getElementById('invCapText');
+  const invSortBtn = document.getElementById('invSortBtn');
+  const invGrid = document.getElementById('invGrid');
+  const invDetailIcon = document.getElementById('invDetailIcon');
+  const invDetailName = document.getElementById('invDetailName');
+  const invDetailCat = document.getElementById('invDetailCat');
+  const invDetailDesc = document.getElementById('invDetailDesc');
+  const invUseBtn = document.getElementById('invUseBtn');
+  const invDropBtn = document.getElementById('invDropBtn');
+  const invToast = document.getElementById('invToast');
+
+  let selectedInvSlot = 0;
+  let dragFromSlot = null;
+  let floorTraps = [];
+  let floorItems = [];
+
+  function renderInventory() {
+    const inv = meta.getProfile().inventory || [];
+    const used = inv.filter(Boolean).length;
+    invCapText.textContent = `${used} / ${meta.INV_SIZE}`;
+    invGrid.innerHTML = '';
+
+    inv.forEach((slot, idx) => {
+      const el = document.createElement('div');
+      el.className = 'inv-slot' + (idx === selectedInvSlot ? ' selected' : '');
+      el.draggable = !!slot;
+      if (slot && meta.INV_ITEMS[slot.id]) {
+        const def = meta.INV_ITEMS[slot.id];
+        el.innerHTML = `<span class="inv-slot-icon">${def.icon}</span><span class="inv-slot-qty">×${slot.qty}</span>`;
+      }
+      el.addEventListener('click', () => {
+        selectedInvSlot = idx;
+        renderInventory();
+      });
+      el.addEventListener('dragstart', () => { dragFromSlot = idx; });
+      el.addEventListener('dragover', (e) => { e.preventDefault(); el.classList.add('drag-over'); });
+      el.addEventListener('dragleave', () => el.classList.remove('drag-over'));
+      el.addEventListener('drop', (e) => {
+        e.preventDefault();
+        el.classList.remove('drag-over');
+        if (dragFromSlot !== null && dragFromSlot !== idx) {
+          meta.swapInventorySlots(dragFromSlot, idx);
+          selectedInvSlot = idx;
+          dragFromSlot = null;
+          renderInventory();
+        }
+      });
+      invGrid.appendChild(el);
+    });
+
+    const sel = inv[selectedInvSlot];
+    if (sel && meta.INV_ITEMS[sel.id]) {
+      const def = meta.INV_ITEMS[sel.id];
+      invDetailIcon.textContent = def.icon;
+      invDetailName.textContent = `${def.name} (×${sel.qty})`;
+      invDetailCat.textContent = def.cat.toUpperCase();
+      invDetailDesc.textContent = def.desc;
+      invUseBtn.disabled = false;
+      invDropBtn.disabled = false;
+    } else {
+      invDetailIcon.textContent = '🎒';
+      invDetailName.textContent = 'Empty Slot';
+      invDetailCat.textContent = 'DRAG TO REORDER';
+      invDetailDesc.textContent = 'Select any item in your pack to view details, use, or drop onto the floor.';
+      invUseBtn.disabled = true;
+      invDropBtn.disabled = true;
+    }
+  }
+
+  function toggleInventory() {
+    if (gameState === 'playing') {
+      gameState = 'inventory';
+      resetSticks();
+      touchControls.classList.add('hidden');
+      invToast.textContent = '';
+      renderInventory();
+      inventoryScreen.classList.remove('hidden');
+    } else if (gameState === 'inventory') {
+      gameState = 'playing';
+      inventoryScreen.classList.add('hidden');
+      if (touchActive) touchControls.classList.remove('hidden');
+    }
+  }
+
+  if (bagBtn) bagBtn.addEventListener('click', toggleInventory);
+  if (closeInvBtn) closeInvBtn.addEventListener('click', toggleInventory);
+  if (invSortBtn) {
+    invSortBtn.addEventListener('click', () => {
+      meta.sortInventory();
+      invToast.textContent = 'Inventory sorted.';
+      window.soundEngine.playClick();
+      renderInventory();
+    });
+  }
+  if (invUseBtn) {
+    invUseBtn.addEventListener('click', () => {
+      const inv = meta.getProfile().inventory || [];
+      const slot = inv[selectedInvSlot];
+      if (!slot || !player) return;
+      if (slot.id === 'medkit') {
+        if (player.hp >= player.maxHp) { invToast.textContent = 'HP already full!'; return; }
+        player.hp = Math.min(player.maxHp, player.hp + 30);
+        window.soundEngine.playHeal();
+        addFloatingText(player.x, player.y - 24, '+30 HP', '#5ef2a8');
+      } else if (slot.id === 'battery') {
+        player.battery = Math.min(100, player.battery + 45);
+        window.soundEngine.playPickup(true);
+        addFloatingText(player.x, player.y - 24, '+45% BATT', '#fde047');
+      } else if (slot.id === 'trap') {
+        floorTraps.push({ x: player.x, y: player.y, armed: true, life: 35 });
+        window.soundEngine.playDoor();
+        addFloatingText(player.x, player.y - 24, 'TRAP ARMED', '#ff8a3d');
+      } else if (slot.id === 'ammo') {
+        const targets = enemies.slice(0, 3);
+        targets.forEach((t) => {
+          damageEnemy(t, 55 * getDamageMult(), '#6ef7ff');
+          t.stun = Math.max(t.stun, 1.2);
+          lightningArcs.push({ x1: player.x, y1: player.y, x2: t.x, y2: t.y, life: 0.2, color: '#6ef7ff' });
+        });
+        window.soundEngine.playTaser();
+        addFloatingText(player.x, player.y - 24, 'TASER OVERCHARGE!', '#6ef7ff');
+      } else if (slot.id === 'core') {
+        runCredits += 25;
+        runXp += 60;
+        window.soundEngine.playLevelUp();
+        addFloatingText(player.x, player.y - 24, '+25 CR · +60 XP', '#f7c86a');
+      } else if (slot.id === 'document') {
+        runCredits += 12;
+        runXp += 35;
+        window.soundEngine.playPickup(true);
+        addFloatingText(player.x, player.y - 24, 'REPORT LOGGED +12 CR', '#f7c86a');
+      } else {
+        invToast.textContent = 'Used automatically at Supply Crates / Crafting.';
+        return;
+      }
+      meta.removeInventoryAt(selectedInvSlot, 1);
+      renderInventory();
+    });
+  }
+  if (invDropBtn) {
+    invDropBtn.addEventListener('click', () => {
+      const rem = meta.removeInventoryAt(selectedInvSlot, 1);
+      if (!rem || !player) return;
+      floorItems.push({ x: player.x + 26, y: player.y, id: rem.id, phase: 0 });
+      invToast.textContent = `Dropped ${meta.INV_ITEMS[rem.id].name} on floor.`;
+      window.soundEngine.playClick();
+      renderInventory();
+    });
+  }
+  document.querySelectorAll('.inv-craft-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const res = meta.craftItem(btn.dataset.craft);
+      invToast.textContent = res.ok ? `Crafted ${res.item.name}!` : res.msg;
+      if (res.ok) window.soundEngine.playPickup(true);
+      renderInventory();
+    });
+  });
   const pauseScreen = document.getElementById('pauseScreen');
   const resumeBtn = document.getElementById('resumeBtn');
   const pauseMuteBtn = document.getElementById('pauseMuteBtn');
@@ -1260,6 +1420,8 @@
     ichorDrops = [];
     medkits = [];
     batteries = [];
+    floorTraps = [];
+    floorItems = [];
     particles = [];
     decals = [];
     floatingTexts = [];
@@ -1499,9 +1661,15 @@
   window.addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase();
     keys[k] = true;
-    if (k === 'escape' && (gameState === 'playing' || gameState === 'paused')) {
+    if (k === 'escape' && (gameState === 'playing' || gameState === 'paused' || gameState === 'inventory')) {
       e.preventDefault();
-      togglePause();
+      if (gameState === 'inventory') toggleInventory();
+      else togglePause();
+      return;
+    }
+    if (k === 'i' && (gameState === 'playing' || gameState === 'inventory')) {
+      e.preventDefault();
+      toggleInventory();
       return;
     }
     if (gameState !== 'playing') return;
@@ -2354,11 +2522,19 @@
       for (let i = 0; i < 4; i++) {
         ichorDrops.push({ x: supplyCrate.x + (Math.random() - 0.5) * 44, y: supplyCrate.y + (Math.random() - 0.5) * 44, val: 12, r: 7, phase: i });
       }
-      addFloatingText(supplyCrate.x, supplyCrate.y - 24, 'SUPPLY CRATE · +15 CR & MEDKIT!', '#7df5d2');
-      // Mini-ambush ripple attracts nearby horrors
-      noiseRings.push({ x: supplyCrate.x, y: supplyCrate.y, r: 12, maxR: 220, life: 0.9 });
-      for (const e of enemies) {
-        if (Math.hypot(e.x - supplyCrate.x, e.y - supplyCrate.y) < 360) e.sonarTimer = Math.max(e.sonarTimer, 1.8);
+      // Use Sector Keycard automatically if carried for a silent unlock!
+      const invArr = meta.getProfile().inventory || [];
+      const keyIdx = invArr.findIndex((s) => s && s.id === 'keycard');
+      if (keyIdx >= 0) {
+        meta.removeInventoryAt(keyIdx, 1);
+        addFloatingText(supplyCrate.x, supplyCrate.y - 24, 'KEYCARD USED · SILENT +15 CR!', '#7df5d2');
+      } else {
+        addFloatingText(supplyCrate.x, supplyCrate.y - 24, 'SUPPLY CRATE · +15 CR & MEDKIT!', '#7df5d2');
+        // Mini-ambush ripple attracts nearby horrors
+        noiseRings.push({ x: supplyCrate.x, y: supplyCrate.y, r: 12, maxR: 220, life: 0.9 });
+        for (const e of enemies) {
+          if (Math.hypot(e.x - supplyCrate.x, e.y - supplyCrate.y) < 360) e.sonarTimer = Math.max(e.sonarTimer, 1.8);
+        }
       }
       return;
     }
@@ -2541,6 +2717,12 @@
       }
       if (batteries.length < 5 && Math.random() < (e.type === 'crawler' ? 0.04 : 0.12)) {
         batteries.push({ x: e.x + 12, y: e.y, r: 9, phase: Math.random() * Math.PI * 2 });
+      }
+      if (Math.random() < 0.18) {
+        meta.addInventoryItem('scrap', 1);
+      }
+      if (e.type === 'mannequin' && Math.random() < 0.12) {
+        meta.addInventoryItem('ammo', 1);
       }
 
       // Cursed Mutation: Ichor Leech lifesteal on kill
@@ -3072,6 +3254,8 @@
       }
       if (boss.hp <= 0) {
         runBosses++;
+        meta.addInventoryItem('core', 1);
+        meta.addInventoryItem('keycard', 1);
         hitstopTimer = 0.08;
         globalStrobe = 0.65;
         cam.shake = 16;
@@ -3490,6 +3674,34 @@
       }
     }
 
+    // Floor Shock Traps & dropped items update
+    for (let i = floorTraps.length - 1; i >= 0; i--) {
+      const tr = floorTraps[i];
+      tr.life -= dt;
+      if (tr.life <= 0) { floorTraps.splice(i, 1); continue; }
+      for (const e of enemies) {
+        if (Math.hypot(e.x - tr.x, e.y - tr.y) < 34) {
+          damageEnemy(e, 75 * getDamageMult(), '#ff8a3d');
+          e.stun = 2.2;
+          window.soundEngine.playTaser();
+          addFloatingText(tr.x, tr.y - 16, 'TRAP SPRUNG!', '#ff8a3d');
+          floorTraps.splice(i, 1);
+          break;
+        }
+      }
+    }
+    for (let i = floorItems.length - 1; i >= 0; i--) {
+      const fi = floorItems[i];
+      fi.phase += dt * 4;
+      if (Math.hypot(player.x - fi.x, player.y - fi.y) < player.r + 18) {
+        if (meta.addInventoryItem(fi.id, 1)) {
+          window.soundEngine.playPickup(false);
+          addFloatingText(fi.x, fi.y - 14, `+1 ${meta.INV_ITEMS[fi.id].name}`, '#7df5d2');
+          floorItems.splice(i, 1);
+        }
+      }
+    }
+
     // Collectible Secret Lore Note pickup
     if (lorePickup && !lorePickup.collected && Math.hypot(player.x - lorePickup.x, player.y - lorePickup.y) < player.r + 18) {
       lorePickup.collected = true;
@@ -3855,6 +4067,22 @@
       ctx.fillRect(b.x - 3, b.y - 11 + bob, 6, 3);
       ctx.fillStyle = '#111827';
       ctx.fillRect(b.x - 4, b.y - 3 + bob, 8, 6);
+    }
+
+    // 8d. Floor Shock Traps & dropped items
+    for (const tr of floorTraps) {
+      ctx.strokeStyle = '#ff8a3d';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(tr.x, tr.y, 12, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#ff3b57';
+      ctx.beginPath(); ctx.arc(tr.x, tr.y, 4, 0, Math.PI * 2); ctx.fill();
+    }
+    for (const fi of floorItems) {
+      const def = meta.INV_ITEMS[fi.id];
+      if (!def) continue;
+      ctx.font = '16px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(def.icon, fi.x, fi.y + Math.sin(fi.phase) * 2);
     }
 
     // 9. Enemies + 2.5D grounded shadows, layered silhouettes & health bars

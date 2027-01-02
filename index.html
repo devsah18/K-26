@@ -108,6 +108,7 @@
 
       <div class="hud-right">
         <div class="hud-quick-btns">
+          <button id="bagBtn" type="button" class="hud-icon-btn" title="Inventory (I)">🎒</button>
           <button id="muteBtn" type="button" class="hud-icon-btn" title="Mute / Unmute">🔊</button>
           <button id="pauseBtn" type="button" class="hud-icon-btn" title="Pause (ESC)">⏸</button>
         </div>
@@ -121,7 +122,7 @@
     <div class="hud-bottom">
       <div id="gearStrip" class="gear-strip"></div>
       <div class="controls-hint">
-        <kbd>WASD</kbd> Move &nbsp;·&nbsp; <kbd>SHIFT</kbd> Run &nbsp;·&nbsp; <kbd>C</kbd> Crouch &nbsp;·&nbsp; <kbd>F</kbd> Light &nbsp;·&nbsp; <kbd>T</kbd> Beam &nbsp;·&nbsp; <kbd>SPACE</kbd> Sonar &nbsp;·&nbsp; <kbd>E</kbd> Use
+        <kbd>WASD</kbd> Move &nbsp;·&nbsp; <kbd>SHIFT</kbd> Run &nbsp;·&nbsp; <kbd>C</kbd> Crouch &nbsp;·&nbsp; <kbd>F</kbd> Light &nbsp;·&nbsp; <kbd>T</kbd> Beam &nbsp;·&nbsp; <kbd>I</kbd> Bag &nbsp;·&nbsp; <kbd>SPACE</kbd> Sonar &nbsp;·&nbsp; <kbd>E</kbd> Use
       </div>
     </div>
   </div>
@@ -486,6 +487,45 @@
         <button id="respawnBtn" type="button" class="btn-primary" style="width:100%;">⚡ RESPAWN (50% HP)</button>
         <button id="giveUpBtn" type="button" class="btn-ghost" style="width:100%;">END SHIFT</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Survival Inventory Modal (12 slots, drag-and-drop, sort, craft) -->
+  <div id="inventoryScreen" class="overlay hidden" style="z-index:32;">
+    <div class="panel meta-panel" style="max-width:680px;">
+      <div class="meta-header">
+        <div>
+          <div class="badge" style="margin-bottom:4px;">SURVIVAL PACK · <span id="invCapText">4 / 12</span></div>
+          <h2 class="modal-title" style="margin-bottom:0;">INVENTORY</h2>
+        </div>
+        <div class="meta-header-right">
+          <button id="invSortBtn" type="button" class="btn-meta" style="padding:5px 10px;font-size:10px;">SORT</button>
+          <button id="closeInvBtn" type="button" class="btn-close">✕</button>
+        </div>
+      </div>
+
+      <div class="inv-layout">
+        <div id="invGrid" class="inv-grid"></div>
+        <div class="inv-inspector">
+          <div id="invDetailIcon" class="inv-detail-icon">🎒</div>
+          <div id="invDetailName" class="inv-detail-name">Select an Item</div>
+          <div id="invDetailCat" class="inv-detail-cat">DRAG SLOTS TO REORDER</div>
+          <div id="invDetailDesc" class="inv-detail-desc">Pick up Medkits, Batteries, Keycards, Taser Charges, Documents, Ichor Cores, Scrap, and Shock Traps inside Sector 09.</div>
+          <div class="inv-actions">
+            <button id="invUseBtn" type="button" class="btn-primary" style="flex:1;padding:9px;font-size:11px;" disabled>USE</button>
+            <button id="invDropBtn" type="button" class="btn-ghost" style="padding:9px 12px;font-size:11px;" disabled>DROP</button>
+          </div>
+          <div class="inv-craft">
+            <div style="font-size:9px;letter-spacing:0.14em;color:#f7c86a;font-weight:800;margin-bottom:5px;">CRAFT (2 SCRAP →)</div>
+            <div style="display:flex;gap:5px;">
+              <button type="button" class="inv-craft-btn" data-craft="medkit">🩹</button>
+              <button type="button" class="inv-craft-btn" data-craft="battery">🔋</button>
+              <button type="button" class="inv-craft-btn" data-craft="trap">🪤</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="invToast" class="locker-toast"></div>
     </div>
   </div>
 

@@ -163,6 +163,27 @@
     return `${p}-${num}`;
   }
 
+  const INV_SIZE = 12;
+  const INV_ITEMS = {
+    medkit:   { id: 'medkit',   name: 'Medkit',          icon: '🩹', cat: 'medical',  stack: 5,  desc: 'Field trauma kit. Restores +30 HP immediately.' },
+    battery:  { id: 'battery',  name: 'Power Cell',      icon: '🔋', cat: 'utility',  stack: 5,  desc: 'High-density battery. Recharges flashlight by +45%.' },
+    keycard:  { id: 'keycard',  name: 'Sector Keycard',  icon: '🗝️', cat: 'key',      stack: 3,  desc: 'Opens Supply Crates silently without alerting horrors.' },
+    ammo:     { id: 'ammo',     name: 'Taser Charge',    icon: '⚡', cat: 'ammo',     stack: 8,  desc: 'Overcharge capacitor. Triggers an instant 3-target shock burst.' },
+    document: { id: 'document', name: 'Sector Report',   icon: '📄', cat: 'document', stack: 10, desc: 'Classified Sector 09 document. Grants +12 CR & +35 XP.' },
+    core:     { id: 'core',     name: 'Ichor Core',      icon: '🔮', cat: 'quest',    stack: 5,  desc: 'Special boss relic. Extract for +25 CR & +60 Account XP.' },
+    scrap:    { id: 'scrap',    name: 'Crafting Scrap',  icon: '⚙️', cat: 'material', stack: 20, desc: 'Salvaged alloy. Spend 2 Scrap to craft Medkit, Cell, or Trap.' },
+    trap:     { id: 'trap',     name: 'Shock Trap',      icon: '🪤', cat: 'trap',     stack: 5,  desc: 'Deploys an armed floor trap that stuns & burns pursuing horrors.' },
+  };
+
+  function defaultInventory() {
+    const slots = Array(INV_SIZE).fill(null);
+    slots[0] = { id: 'medkit', qty: 1 };
+    slots[1] = { id: 'battery', qty: 1 };
+    slots[2] = { id: 'trap', qty: 1 };
+    slots[3] = { id: 'scrap', qty: 2 };
+    return slots;
+  }
+
   function defaultProfile() {
     return {
       name: generateRandomCallsign(),
@@ -174,6 +195,7 @@
       ownedAvatars: ['night_guard'],
       equippedAvatar: 'night_guard',
       boosts: {},
+      inventory: defaultInventory(),
       dailyStreak: 0,
       lastDailyDate: '',
       lab: {},
@@ -226,6 +248,9 @@
       equippedAvatar: ownedAvatars.includes(parsed.equippedAvatar) ? parsed.equippedAvatar : 'night_guard',
       lab: parsed.lab && typeof parsed.lab === 'object' ? parsed.lab : {},
       boosts: parsed.boosts && typeof parsed.boosts === 'object' ? parsed.boosts : {},
+      inventory: Array.isArray(parsed.inventory) && parsed.inventory.length === INV_SIZE
+        ? parsed.inventory.map((s) => (s && INV_ITEMS[s.id] && s.qty > 0 ? { id: s.id, qty: Math.min(INV_ITEMS[s.id].stack, Math.floor(s.qty)) } : null))
+        : defaultInventory(),
       missions: Array.isArray(parsed.missions) ? parsed.missions : [],
       achievements: Array.isArray(parsed.achievements) ? parsed.achievements : [],
       lore: Array.isArray(parsed.lore) ? parsed.lore : [],
@@ -956,10 +981,95 @@
     return { ok: true, kind: 'xp', amount: xp, levelsGained: lvlInfo.levelsGained, free: isFree, label: `+${xp} ACCOUNT XP!` };
   }
 
+  function addInventoryItem(itemId, qty = 1) {
+    const def = INV_ITEMS[itemId];
+    if (!def || qty <= 0) return false;
+    if (!Array.isArray(profile.inventory) || profile.inventory.length !== INV_SIZE) {
+      profile.inventory = defaultInventory();
+    }
+    let left = qty;
+    for (const s of profile.inventory) {
+      if (left <= 0) break;
+      if (s && s.id === itemId && s.qty < def.stack) {
+        const take = Math.min(left, def.stack - s.qty);
+        s.qty += take;
+        left -= take;
+      }
+    }
+    for (let i = 0; i < INV_SIZE && left > 0; i++) {
+      if (!profile.inventory[i]) {
+        const take = Math.min(left, def.stack);
+        profile.inventory[i] = { id: itemId, qty: take };
+        left -= take;
+      }
+    }
+    saveProfile();
+    return left < qty;
+  }
+
+  function removeInventoryAt(idx, qty = 1) {
+    const s = profile.inventory && profile.inventory[idx];
+    if (!s) return null;
+    const removed = { id: s.id, qty: Math.min(qty, s.qty) };
+    s.qty -= removed.qty;
+    if (s.qty <= 0) profile.inventory[idx] = null;
+    saveProfile();
+    return removed;
+  }
+
+  function swapInventorySlots(a, b) {
+    if (a < 0 || b < 0 || a >= INV_SIZE || b >= INV_SIZE || a === b) return;
+    const tmp = profile.inventory[a];
+    profile.inventory[a] = profile.inventory[b];
+    profile.inventory[b] = tmp;
+    saveProfile();
+  }
+
+  function sortInventory() {
+    const order = ['medical', 'utility', 'ammo', 'trap', 'key', 'quest', 'document', 'material'];
+    const items = (profile.inventory || []).filter(Boolean).sort((a, b) => {
+      const da = INV_ITEMS[a.id];
+      const db = INV_ITEMS[b.id];
+      const ca = order.indexOf(da.cat);
+      const cb = order.indexOf(db.cat);
+      if (ca !== cb) return ca - cb;
+      return da.name.localeCompare(db.name);
+    });
+    profile.inventory = Array.from({ length: INV_SIZE }, (_, i) => items[i] || null);
+    saveProfile();
+  }
+
+  function countInventoryItem(itemId) {
+    return (profile.inventory || []).reduce((sum, s) => sum + (s && s.id === itemId ? s.qty : 0), 0);
+  }
+
+  function craftItem(targetId) {
+    if (countInventoryItem('scrap') < 2) return { ok: false, msg: 'Need 2 Crafting Scrap.' };
+    if (!['medkit', 'battery', 'trap'].includes(targetId)) return { ok: false, msg: 'Cannot craft that item.' };
+    let need = 2;
+    for (let i = 0; i < INV_SIZE && need > 0; i++) {
+      const s = profile.inventory[i];
+      if (s && s.id === 'scrap') {
+        const take = Math.min(need, s.qty);
+        s.qty -= take;
+        need -= take;
+        if (s.qty <= 0) profile.inventory[i] = null;
+      }
+    }
+    const ok = addInventoryItem(targetId, 1);
+    if (!ok) {
+      addInventoryItem('scrap', 2);
+      return { ok: false, msg: 'Inventory full (12/12)!' };
+    }
+    return { ok: true, item: INV_ITEMS[targetId] };
+  }
+
   window.k26Meta = {
     RARITIES,
     SKINS,
     BOOSTS,
+    INV_SIZE,
+    INV_ITEMS,
     DAILY_REWARDS,
     LAB_PERKS,
     ACHIEVEMENTS,
@@ -979,6 +1089,12 @@
     buyBoost,
     consumeRunBoosts,
     getTotalBoostCount,
+    addInventoryItem,
+    removeInventoryAt,
+    swapInventorySlots,
+    sortInventory,
+    countInventoryItem,
+    craftItem,
     buyLabPerk,
     getLabCost,
     ensureDailyMissions,

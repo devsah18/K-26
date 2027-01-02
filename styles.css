@@ -3010,3 +3010,126 @@ body.is-touch .gear-strip {
   background: var(--accent);
   border-color: var(--accent);
 }
+
+/* Horror Survival Inventory UI */
+.inv-layout {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 14px;
+  margin-top: 12px;
+}
+
+.inv-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.inv-slot {
+  aspect-ratio: 1 / 1;
+  background: rgba(8, 12, 16, 0.94);
+  border: 1.5px solid rgba(125, 245, 210, 0.2);
+  border-radius: 7px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  cursor: pointer;
+  user-select: none;
+  transition: border-color 0.12s, background 0.12s, transform 0.12s;
+}
+
+.inv-slot:hover {
+  border-color: var(--accent);
+}
+
+.inv-slot.selected {
+  border-color: #ff3b57;
+  background: rgba(95, 16, 30, 0.35);
+  box-shadow: 0 0 12px rgba(255, 59, 87, 0.35);
+}
+
+.inv-slot.drag-over {
+  border-color: var(--amber);
+  transform: scale(1.04);
+}
+
+.inv-slot-icon {
+  font-size: 24px;
+}
+
+.inv-slot-qty {
+  position: absolute;
+  bottom: 3px;
+  right: 5px;
+  font-size: 10px;
+  font-weight: 900;
+  color: #f7c86a;
+  font-family: monospace;
+}
+
+.inv-inspector {
+  background: rgba(8, 12, 16, 0.9);
+  border: 1px solid rgba(255, 59, 87, 0.28);
+  border-radius: 8px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.inv-detail-icon {
+  font-size: 30px;
+  text-align: center;
+}
+
+.inv-detail-name {
+  font-size: 15px;
+  font-weight: 800;
+  color: #fff;
+  text-align: center;
+}
+
+.inv-detail-cat {
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  color: #ff475e;
+  text-align: center;
+  font-weight: 700;
+}
+
+.inv-detail-desc {
+  font-size: 11px;
+  color: #b7cbc8;
+  line-height: 1.4;
+  flex: 1;
+}
+
+.inv-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.inv-craft {
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  padding-top: 7px;
+  margin-top: 4px;
+}
+
+.inv-craft-btn {
+  flex: 1;
+  background: rgba(247, 200, 106, 0.12);
+  border: 1px solid rgba(247, 200, 106, 0.45);
+  border-radius: 5px;
+  color: #fff;
+  font-size: 16px;
+  padding: 5px;
+  cursor: pointer;
+}
+
+@media (max-width: 720px) {
+  .inv-layout {
+    grid-template-columns: 1fr;
+  }
+}
