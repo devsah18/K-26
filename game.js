@@ -135,13 +135,18 @@
   const lockerHeading = document.getElementById('lockerHeading');
   const lockTabSkins = document.getElementById('lockTabSkins');
   const lockTabBadges = document.getElementById('lockTabBadges');
-  const lockTabBoosts = document.getElementById('lockTabBoosts');
+  const openStoreBtn = document.getElementById('openStoreBtn');
+  const storeScreen = document.getElementById('storeScreen');
+  const closeStoreBtn = document.getElementById('closeStoreBtn');
+  const storeCreditsText = document.getElementById('storeCreditsText');
+  const storeGrid = document.getElementById('storeGrid');
+  const storeToast = document.getElementById('storeToast');
   const lockerLevelText = document.getElementById('lockerLevelText');
   const lockerCreditsText = document.getElementById('lockerCreditsText');
   const rarityTabs = document.getElementById('rarityTabs');
   const skinsGrid = document.getElementById('skinsGrid');
   const lockerToast = document.getElementById('lockerToast');
-  let lockerSection = 'skins'; // skins | badges | boosts
+  let lockerSection = 'skins'; // skins | badges
   let activeBoosts = {};
 
   const dailyScreen = document.getElementById('dailyScreen');
@@ -1711,52 +1716,58 @@
     recCallsign.textContent = clean;
   });
 
+  function renderStore() {
+    const p = meta.getProfile();
+    storeCreditsText.textContent = p.credits;
+    storeGrid.innerHTML = '';
+    meta.BOOSTS.forEach((b) => {
+      const qty = (p.boosts && p.boosts[b.id]) || 0;
+      const card = document.createElement('div');
+      card.className = 'skin-card' + (qty > 0 ? ' equipped' : '');
+      card.style.setProperty('--rarity-color', qty > 0 ? '#7df5d2' : '#f7c86a');
+      card.innerHTML = `
+        <div style="font-size:34px;text-align:center;padding:8px 0;">${b.icon}</div>
+        <div class="skin-rarity">1-SHIFT BOOST · OWNED: ${qty}</div>
+        <div class="skin-name">${b.name}</div>
+        <div style="font-size:11px;color:#a9bdb9;line-height:1.35;flex:1;">${b.desc}</div>
+      `;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'skin-action-btn buy';
+      btn.textContent = `BUY · ${b.price} CR`;
+      btn.addEventListener('click', () => {
+        const res = meta.buyBoost(b.id);
+        storeToast.textContent = res.ok ? `Bought ${res.boost.name} (x${res.count} ready for next shift)!` : res.msg;
+        if (res.ok) window.soundEngine.playPickup(true);
+        syncProfileUI();
+        renderStore();
+      });
+      card.appendChild(btn);
+      storeGrid.appendChild(card);
+    });
+  }
+
+  if (openStoreBtn) {
+    openStoreBtn.addEventListener('click', () => {
+      window.soundEngine.init();
+      storeToast.textContent = '';
+      renderStore();
+      storeScreen.classList.remove('hidden');
+    });
+    closeStoreBtn.addEventListener('click', () => storeScreen.classList.add('hidden'));
+  }
+
   function renderLocker() {
     const p = meta.getProfile();
     const ownedAvs = Array.isArray(p.ownedAvatars) ? p.ownedAvatars : ['night_guard'];
-    const boostCount = meta.getTotalBoostCount();
     lockerLevelText.textContent = p.level;
     lockerCreditsText.textContent = p.credits;
 
     if (lockTabSkins) {
       lockTabSkins.textContent = `SKINS (${p.ownedSkins.length}/${meta.SKINS.length})`;
       lockTabBadges.textContent = `BADGES (${ownedAvs.length}/${meta.SKINS.length})`;
-      lockTabBoosts.textContent = `BOOSTS (${boostCount})`;
       lockTabSkins.classList.toggle('active', lockerSection === 'skins');
       lockTabBadges.classList.toggle('active', lockerSection === 'badges');
-      lockTabBoosts.classList.toggle('active', lockerSection === 'boosts');
-    }
-
-    if (lockerSection === 'boosts') {
-      lockerHeading.textContent = `BOOSTS · ${boostCount} READY`;
-      rarityTabs.innerHTML = '';
-      skinsGrid.innerHTML = '';
-      meta.BOOSTS.forEach((b) => {
-        const qty = (p.boosts && p.boosts[b.id]) || 0;
-        const card = document.createElement('div');
-        card.className = 'skin-card' + (qty > 0 ? ' equipped' : '');
-        card.style.setProperty('--rarity-color', qty > 0 ? '#7df5d2' : '#f7c86a');
-        card.innerHTML = `
-          <div style="font-size:34px;text-align:center;padding:8px 0;">${b.icon}</div>
-          <div class="skin-rarity">1-SHIFT BOOST · OWNED: ${qty}</div>
-          <div class="skin-name">${b.name}</div>
-          <div style="font-size:11px;color:#a9bdb9;line-height:1.35;flex:1;">${b.desc}</div>
-        `;
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'skin-action-btn buy';
-        btn.textContent = `BUY · ${b.price} CR`;
-        btn.addEventListener('click', () => {
-          const res = meta.buyBoost(b.id);
-          lockerToast.textContent = res.ok ? `Bought ${res.boost.name} (x${res.count} ready for next shift)!` : res.msg;
-          if (res.ok) window.soundEngine.playPickup(true);
-          syncProfileUI();
-          renderLocker();
-        });
-        card.appendChild(btn);
-        skinsGrid.appendChild(card);
-      });
-      return;
     }
 
     const isBadges = lockerSection === 'badges';
@@ -1854,7 +1865,6 @@
   if (lockTabSkins) {
     lockTabSkins.addEventListener('click', () => { lockerSection = 'skins'; renderLocker(); });
     lockTabBadges.addEventListener('click', () => { lockerSection = 'badges'; renderLocker(); });
-    lockTabBoosts.addEventListener('click', () => { lockerSection = 'boosts'; renderLocker(); });
   }
 
   function renderDaily() {
