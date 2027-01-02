@@ -172,6 +172,17 @@
   const signOutBtn = document.getElementById('signOutBtn');
 
   // Account Management Modal UI
+  const openRulesBtn = document.getElementById('openRulesBtn');
+  const rulesScreen = document.getElementById('rulesScreen');
+  const closeRulesBtn = document.getElementById('closeRulesBtn');
+  if (openRulesBtn && rulesScreen && closeRulesBtn) {
+    openRulesBtn.addEventListener('click', () => {
+      window.soundEngine.init();
+      rulesScreen.classList.remove('hidden');
+    });
+    closeRulesBtn.addEventListener('click', () => rulesScreen.classList.add('hidden'));
+  }
+
   // Multiplayer Rooms (Co-op + Room Race via window.k26MP / Supabase Realtime)
   const openMpBtn = document.getElementById('openMpBtn');
   const mpScreen = document.getElementById('mpScreen');
@@ -458,6 +469,7 @@
 
   const MODE_UNLOCK_LEVEL = {
     STANDARD: 10,
+    MULTIPLAYER: 15,
     HARDCORE: 25,
     ENDLESS: 45,
     BOSS_RUSH: 65,
@@ -465,6 +477,7 @@
   };
   const MODE_BASE_LABELS = {
     STANDARD: 'STANDARD',
+    MULTIPLAYER: '🌐 MULTIPLAYER',
     HARDCORE: 'HARDCORE · 1.5×',
     ENDLESS: 'ENDLESS · 1.2×',
     BOSS_RUSH: 'BOSS RUSH · 1.6×',
@@ -484,12 +497,13 @@
     const time = Math.min(480, 60 + id * 3 + (isBossLvl ? 45 : 0));
     const rewardCr = id === 100 ? 1000 : 30 + id * 3 + (isBossLvl ? 40 : 0);
     const unlockTag = id === 10 ? 'UNLOCKS STANDARD MODE'
-      : id === 25 ? 'UNLOCKS HARDCORE MODE'
-        : id === 45 ? 'UNLOCKS ENDLESS MODE'
-          : id === 65 ? 'UNLOCKS BOSS RUSH MODE'
-            : id === 85 ? 'UNLOCKS BLACKOUT MODE'
-              : id === 100 ? 'FINAL SECTOR ZERO CROWN'
-                : '';
+      : id === 15 ? 'UNLOCKS MULTIPLAYER ROOMS'
+        : id === 25 ? 'UNLOCKS HARDCORE MODE'
+          : id === 45 ? 'UNLOCKS ENDLESS MODE'
+            : id === 65 ? 'UNLOCKS BOSS RUSH MODE'
+              : id === 85 ? 'UNLOCKS BLACKOUT MODE'
+                : id === 100 ? 'FINAL SECTOR ZERO CROWN'
+                  : '';
     const objParts = [];
     if (bosses > 0) objParts.push(`Defeat ${bosses} Boss${bosses > 1 ? 'es' : ''}`);
     if (kills > 0) objParts.push(`Kill ${kills} Horrors`);
@@ -1854,6 +1868,12 @@
       if (!isModeUnlocked(currentMode)) {
         syncModeLockPills();
         return; // Hard block: locked mode CANNOT clock in!
+      }
+      if (currentMode === 'MULTIPLAYER') {
+        modeSelectScreen.classList.add('hidden');
+        renderMpLobby(window.k26MP ? window.k26MP.getPeers() : []);
+        if (mpScreen) mpScreen.classList.remove('hidden');
+        return;
       }
       activeLevelObj = null;
       modeSelectScreen.classList.add('hidden');

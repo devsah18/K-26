@@ -156,10 +156,10 @@
       <nav class="horror-nav horror-nav-organized">
         <button id="openLevelsBtn" type="button" class="horror-nav-item primary horror-span-2">▶ LEVELS MODE</button>
         <button id="startBtn" type="button" class="horror-nav-item game-modes-btn horror-span-2">⚡ GAME MODES</button>
-        <button id="openMpBtn" type="button" class="horror-nav-item mp-btn horror-span-2">🌐 MULTIPLAYER ROOMS</button>
         <button id="openCharsBtn" type="button" class="horror-nav-item">CHARACTERS</button>
         <button id="openWeaponsBtn" type="button" class="horror-nav-item">WEAPONS</button>
-        <button id="openTutorialBtn" type="button" class="horror-nav-item horror-span-2">HOW TO PLAY</button>
+        <button id="openTutorialBtn" type="button" class="horror-nav-item">HOW TO PLAY</button>
+        <button id="openRulesBtn" type="button" class="horror-nav-item">RULES</button>
         <button id="openLockerBtn" type="button" class="horror-nav-item">LOCKER</button>
         <button id="openStoreBtn" type="button" class="horror-nav-item">STORE</button>
         <button id="openLabBtn" type="button" class="horror-nav-item">TECH LAB</button>
@@ -248,7 +248,7 @@
         </div>
         <button id="closeLevelsBtn" type="button" class="btn-close">✕</button>
       </div>
-      <div style="font-size:10px;font-weight:800;letter-spacing:0.1em;color:#f7c86a;margin:6px 0 6px;">MODE UNLOCKS: LVL 10 STANDARD · LVL 25 HARDCORE · LVL 45 ENDLESS · LVL 65 BOSS RUSH · LVL 85 BLACKOUT</div>
+      <div style="font-size:10px;font-weight:800;letter-spacing:0.1em;color:#f7c86a;margin:6px 0 6px;">UNLOCKS: LVL 10 STANDARD · LVL 15 MULTIPLAYER · LVL 25 HARDCORE · LVL 45 ENDLESS · LVL 65 BOSS RUSH · LVL 85 BLACKOUT</div>
       <div id="levelsProgressText" style="font-size:11px;font-weight:800;letter-spacing:0.14em;color:#ff6b81;margin:0 0 8px;">UNLOCKED: 1 / 100</div>
       <div id="levelZoneTabs" class="rarity-tabs" style="margin-bottom:8px;">
         <button type="button" class="rarity-tab active" data-zone="0">LVL 1–25</button>
@@ -257,6 +257,27 @@
         <button type="button" class="rarity-tab" data-zone="3">LVL 76–100</button>
       </div>
       <div id="levelsGrid" class="levels-grid"></div>
+    </div>
+  </div>
+
+  <!-- Rules Modal (All K-26 Game, Mode Unlock & Fair-Play Rules) -->
+  <div id="rulesScreen" class="overlay hidden">
+    <div class="panel end-panel" style="max-width:520px;text-align:left;">
+      <div class="meta-header">
+        <div>
+          <div class="badge" style="margin-bottom:4px;">SECTOR 09 PROTOCOL</div>
+          <h2 class="modal-title" style="margin-bottom:0;">GAME RULES</h2>
+        </div>
+        <button id="closeRulesBtn" type="button" class="btn-close">✕</button>
+      </div>
+      <div style="padding:12px 4px;display:flex;flex-direction:column;gap:9px;font-size:12px;color:#d6c8ca;line-height:1.55;max-height:58vh;overflow-y:auto;">
+        <div><strong style="color:#ff8599;">1. Core Survival Rules</strong><br />Your flashlight burns horrors and freezes Shadow Dashers. Sonar pings enemies through walls. When power fails, seal doors and flip the lit Breaker Box to banish the Blackout Stalker.</div>
+        <div><strong style="color:#ff8599;">2. Time-Based Levels Mode</strong><br />Start at Level 1. Every level has a live countdown timer — reach the Kill or Boss target before time hits <code>00:00</code> to clear it, claim Credits, and unlock the next level.</div>
+        <div><strong style="color:#f7c86a;">3. Mode Unlock Progression</strong><br />• <strong>LVL 1:</strong> Levels Mode<br />• <strong>LVL 10:</strong> Standard Mode<br />• <strong>LVL 15:</strong> Multiplayer Rooms (Co-op &amp; Race)<br />• <strong>LVL 25:</strong> Hardcore Mode (1.5× CR)<br />• <strong>LVL 45:</strong> Endless Mode (1.2× CR)<br />• <strong>LVL 65:</strong> Boss Rush Mode (1.6× CR)<br />• <strong>LVL 85:</strong> Blackout Mode (2.0× CR)<br />• <strong>LVL 100:</strong> Sector Zero Crown (+1,000 CR)</div>
+        <div><strong style="color:#38bdf8;">4. Multiplayer Rules</strong><br />Create a room code or join a friend’s code. In <strong>Co-op</strong>, teammates share the same ward with live flashlights &amp; HP bars. In <strong>Room Race</strong>, compete on the live kill/HP scoreboard.</div>
+        <div><strong style="color:#7df5d2;">5. Unique Callsigns &amp; Fair Play</strong><br />Every player callsign must be unique on the global leaderboard. Tampered scores, duplicate reward exploits, or offensive names are blocked/removed.</div>
+        <div><strong style="color:#7df5d2;">6. Daily Mutators &amp; Bosses</strong><br />One mutator rotates daily (Fast Horde, Free Sonar, or Rich Drops). Bosses spawn periodically — stay moving around pillars and use Flare Guns &amp; Proximity Mines.</div>
+      </div>
     </div>
   </div>
 
@@ -316,6 +337,7 @@
       </div>
       <div class="mode-row" style="margin:18px 0 12px;">
         <button type="button" class="mode-pill active" data-mode="STANDARD">STANDARD</button>
+        <button type="button" class="mode-pill" data-mode="MULTIPLAYER">MULTIPLAYER</button>
         <button type="button" class="mode-pill" data-mode="HARDCORE">HARDCORE · 1.5×</button>
         <button type="button" class="mode-pill" data-mode="ENDLESS">ENDLESS · 1.2×</button>
         <button type="button" class="mode-pill" data-mode="BOSS_RUSH">BOSS RUSH · 1.6×</button>
