@@ -1500,12 +1500,20 @@ body.is-touch .gear-strip {
   border-color: #fdba74;
 }
 
-/* Boss Health Bar */
+/* Boss Health Bar & Intro Banner */
 .boss-bar-wrap {
   margin-top: 8px;
-  width: min(320px, 60vw);
+  width: min(360px, 68vw);
   margin-left: auto;
   margin-right: auto;
+}
+
+.boss-bar-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 3px;
 }
 
 .boss-name {
@@ -1513,8 +1521,36 @@ body.is-touch .gear-strip {
   font-weight: 900;
   letter-spacing: 0.18em;
   color: #ff7a8b;
-  margin-bottom: 3px;
   text-shadow: 0 0 10px rgba(255, 45, 75, 0.65);
+}
+
+.boss-phase-badge {
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  color: #ffd166;
+  background: rgba(255, 138, 61, 0.18);
+  border: 1px solid rgba(255, 138, 61, 0.55);
+  border-radius: 4px;
+  padding: 1px 6px;
+}
+
+.boss-phase-badge.p2 {
+  color: #ff9f43;
+  background: rgba(255, 90, 40, 0.25);
+  border-color: rgba(255, 90, 40, 0.75);
+}
+
+.boss-phase-badge.p3 {
+  color: #fff;
+  background: rgba(255, 30, 70, 0.48);
+  border-color: #ff3b6b;
+  animation: bossPulse 0.6s ease-in-out infinite alternate;
+}
+
+@keyframes bossPulse {
+  from { box-shadow: 0 0 4px rgba(255, 45, 75, 0.4); }
+  to { box-shadow: 0 0 14px rgba(255, 45, 75, 0.95); }
 }
 
 .boss-hp-outer {
@@ -1524,6 +1560,68 @@ body.is-touch .gear-strip {
 
 .boss-hp-fill {
   background: linear-gradient(90deg, #7a0f24, #ff2e55, #ff8a3d);
+  transition: width 0.08s linear;
+}
+
+.boss-weak-text {
+  margin-top: 3px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: rgba(203, 213, 225, 0.78);
+  text-align: center;
+}
+
+.boss-weak-text.revealed {
+  color: #7df5d2;
+  text-shadow: 0 0 8px rgba(125, 245, 210, 0.55);
+}
+
+.boss-intro-banner {
+  position: fixed;
+  top: 22%;
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: min(420px, 84vw);
+  padding: 14px 26px;
+  text-align: center;
+  background: linear-gradient(90deg, transparent, rgba(20, 4, 8, 0.92) 20%, rgba(20, 4, 8, 0.92) 80%, transparent);
+  border-top: 1px solid rgba(255, 46, 99, 0.75);
+  border-bottom: 1px solid rgba(255, 46, 99, 0.75);
+  pointer-events: none;
+  z-index: 45;
+  animation: bossIntroSlide 2.6s ease-out forwards;
+}
+
+.boss-intro-tag {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.28em;
+  color: #ff475e;
+  margin-bottom: 4px;
+}
+
+.boss-intro-name {
+  font-size: clamp(22px, 4.2vw, 34px);
+  font-weight: 900;
+  letter-spacing: 0.2em;
+  color: #fff;
+  text-shadow: 0 0 18px rgba(255, 46, 99, 0.85);
+}
+
+.boss-intro-sub {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  color: #f7c86a;
+  margin-top: 3px;
+}
+
+@keyframes bossIntroSlide {
+  0% { opacity: 0; transform: translateX(-50%) scale(0.92); }
+  12% { opacity: 1; transform: translateX(-50%) scale(1); }
+  78% { opacity: 1; transform: translateX(-50%) scale(1); }
+  100% { opacity: 0; transform: translateX(-50%) scale(1.04); }
 }
 
 /* Missions, Achievements & Tech Lab */

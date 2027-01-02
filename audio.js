@@ -378,6 +378,97 @@ class SoundEngine {
     osc.start(now);
     osc.stop(now + 0.3);
   }
+
+  playBossIntro() {
+    if (!this.initialized || this.muted) return;
+    const now = this.ctx.currentTime;
+    // Deep ominous horn / sub-bass drop
+    [55, 82.41, 110].forEach((freq, idx) => {
+      const osc = this.ctx.createOscillator();
+      const filter = this.ctx.createBiquadFilter();
+      const gain = this.ctx.createGain();
+      osc.type = idx === 0 ? 'sawtooth' : 'triangle';
+      osc.frequency.setValueAtTime(freq * 1.12, now);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.72, now + 1.35);
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(620, now);
+      filter.frequency.exponentialRampToValueAtTime(140, now + 1.35);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(idx === 0 ? 0.24 : 0.12, now + 0.18);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 1.55);
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.master);
+      osc.start(now);
+      osc.stop(now + 1.6);
+    });
+  }
+
+  playBossPhase() {
+    if (!this.initialized || this.muted) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(140, now);
+    osc.frequency.exponentialRampToValueAtTime(520, now + 0.18);
+    osc.frequency.exponentialRampToValueAtTime(72, now + 0.65);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.24, now + 0.04);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.68);
+    osc.connect(gain);
+    gain.connect(this.master);
+    osc.start(now);
+    osc.stop(now + 0.72);
+  }
+
+  playBossWeakHit() {
+    if (!this.initialized || this.muted) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(940, now);
+    osc.frequency.exponentialRampToValueAtTime(1680, now + 0.06);
+    gain.gain.setValueAtTime(0.11, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+    osc.connect(gain);
+    gain.connect(this.master);
+    osc.start(now);
+    osc.stop(now + 0.1);
+  }
+
+  playBossDefeat() {
+    if (!this.initialized || this.muted) return;
+    const now = this.ctx.currentTime;
+    // Low dramatic boom
+    const boom = this.ctx.createOscillator();
+    const bGain = this.ctx.createGain();
+    boom.type = 'sawtooth';
+    boom.frequency.setValueAtTime(120, now);
+    boom.frequency.exponentialRampToValueAtTime(24, now + 0.9);
+    bGain.gain.setValueAtTime(0.32, now);
+    bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.95);
+    boom.connect(bGain);
+    bGain.connect(this.master);
+    boom.start(now);
+    boom.stop(now + 1.0);
+    // Victory chime triad
+    [392.0, 493.88, 587.33, 783.99].forEach((f, idx) => {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'triangle';
+      const t = now + 0.25 + idx * 0.08;
+      osc.frequency.setValueAtTime(f, t);
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(0.15, t + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.65);
+      osc.connect(gain);
+      gain.connect(this.master);
+      osc.start(t);
+      osc.stop(t + 0.7);
+    });
+  }
 }
 
 window.soundEngine = new SoundEngine();

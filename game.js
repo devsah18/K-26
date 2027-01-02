@@ -136,7 +136,12 @@
   const alertBanner = document.getElementById('alertBanner');
   const bossBarWrap = document.getElementById('bossBarWrap');
   const bossNameText = document.getElementById('bossNameText');
+  const bossPhaseBadge = document.getElementById('bossPhaseBadge');
   const bossHpBar = document.getElementById('bossHpBar');
+  const bossWeakText = document.getElementById('bossWeakText');
+  const bossIntroBanner = document.getElementById('bossIntroBanner');
+  const bossIntroName = document.getElementById('bossIntroName');
+  const bossIntroSub = document.getElementById('bossIntroSub');
   const killsText = document.getElementById('killsText');
   const corruptionText = document.getElementById('corruptionText');
   const sonarText = document.getElementById('sonarText');
@@ -815,6 +820,9 @@
   let nextBossAt = 150;
   let boss = null;
   let bossProjectiles = [];
+  let bossHazards = [];
+  let bossIntroTimer = 0;
+  let lastDefeatedBy = '';
   let mimicBreaker = null;
   let supplyCrate = null;
   let lorePickup = null;
@@ -1426,6 +1434,10 @@
     stalker = null;
     boss = null;
     bossProjectiles = [];
+    bossHazards = [];
+    bossIntroTimer = 0;
+    lastDefeatedBy = '';
+    if (bossIntroBanner) bossIntroBanner.classList.add('hidden');
     mimicBreaker = null;
     noiseRings = [];
     hitstopTimer = 0;
@@ -2490,9 +2502,42 @@
 
   function spawnBoss() {
     const bosses = [
-      { name: 'THE WELDER', color: '#ff8a3d', hp: 520, speed: 66, dmg: 22, r: 24, kind: 'welder' },
-      { name: 'DROWNED MATRON', color: '#38bdf8', hp: 780, speed: 58, dmg: 24, r: 26, kind: 'matron' },
-      { name: 'SECTOR ZERO WARDEN', color: '#ff2e63', hp: 1120, speed: 78, dmg: 28, r: 28, kind: 'warden' },
+      {
+        name: 'THE WELDER',
+        subtitle: 'FURNACE EXECUTIONER',
+        color: '#ff8a3d',
+        hp: 620,
+        speed: 68,
+        dmg: 22,
+        r: 25,
+        kind: 'welder',
+        weakTags: ['spot', 'strobe', 'trap'],
+        weakLabel: 'SPOT BEAM · STROBE · SHOCK TRAP',
+      },
+      {
+        name: 'DROWNED MATRON',
+        subtitle: 'FLOODED WARD MATRIARCH',
+        color: '#38bdf8',
+        hp: 880,
+        speed: 60,
+        dmg: 24,
+        r: 27,
+        kind: 'matron',
+        weakTags: ['taser', 'sonar'],
+        weakLabel: 'ARC TASER · SONAR PING',
+      },
+      {
+        name: 'SECTOR ZERO WARDEN',
+        subtitle: 'CONTAINMENT OVERSEER',
+        color: '#ff2e63',
+        hp: 1240,
+        speed: 80,
+        dmg: 28,
+        r: 29,
+        kind: 'warden',
+        weakTags: ['breaker', 'trap', 'solar'],
+        weakLabel: 'BREAKER SURGE · TRAP · SOLAR ARRAY',
+      },
     ];
     const idx = runBosses % bosses.length;
     const base = bosses[idx];
@@ -2504,15 +2549,68 @@
       y: pos.y,
       hp: Math.round(base.hp * scale),
       maxHp: Math.round(base.hp * scale),
-      attackCd: 2.2,
+      phase: 1,
+      attackCd: 2.0,
+      hazardCd: 3.4,
+      chargeTimer: 0,
+      chargeVx: 0,
+      chargeVy: 0,
+      chargeWindup: 0,
       hitFlash: 0,
-      sonarTimer: 3,
+      weakFlash: 0,
+      weaknessFound: false,
+      vulnerableTimer: 0,
+      sonarTimer: 3.5,
       burnTimer: 0,
+      stun: 0,
     };
-    window.soundEngine.playBreakerTrip();
-    haptic([60, 40, 80]);
-    cam.shake = 12;
-    addFloatingText(player.x, player.y - 44, `BOSS: ${boss.name}`, boss.color);
+    bossHazards = [];
+    bossIntroTimer = 2.6;
+    if (bossIntroBanner && bossIntroName && bossIntroSub) {
+      bossIntroName.textContent = boss.name;
+      bossIntroSub.textContent = boss.subtitle;
+      bossIntroBanner.classList.remove('hidden');
+      // Restart animation cleanly
+      bossIntroBanner.style.animation = 'none';
+      void bossIntroBanner.offsetWidth;
+      bossIntroBanner.style.animation = '';
+    }
+    if (window.soundEngine.playBossIntro) window.soundEngine.playBossIntro();
+    else window.soundEngine.playBreakerTrip();
+    hitstopTimer = 0.14;
+    haptic([80, 40, 110]);
+    cam.shake = 16;
+    addFloatingText(player.x, player.y - 46, `⚠ ${boss.name} APPROACHES`, boss.color);
+  }
+
+  function damageBoss(amount, sourceTag = 'beam', color = '#ffffff') {
+    if (!boss || boss.hp <= 0) return;
+    const isWeak = boss.weakTags.includes(sourceTag) || boss.vulnerableTimer > 0;
+    let finalDmg = amount;
+    if (isWeak) {
+      finalDmg = amount * 2.2;
+      boss.weakFlash = 0.18;
+      if (!boss.weaknessFound) {
+        boss.weaknessFound = true;
+        addFloatingText(boss.x, boss.y - 44, `WEAKNESS DISCOVERED!`, '#7df5d2');
+        haptic([40, 25, 40]);
+      }
+      if (Math.random() < 0.25 && window.soundEngine.playBossWeakHit) {
+        window.soundEngine.playBossWeakHit();
+      }
+      if (sourceTag === 'breaker' || sourceTag === 'trap') {
+        boss.vulnerableTimer = Math.max(boss.vulnerableTimer, 4.0);
+        boss.stun = Math.max(boss.stun, 1.35);
+      }
+    } else {
+      // Raw un-countered DPS is slightly mitigated to reward strategy
+      finalDmg = amount * 0.78;
+    }
+    boss.hp -= finalDmg;
+    boss.hitFlash = 0.08;
+    if (Math.random() < 0.35) {
+      spawnParticle(boss.x, boss.y, isWeak ? '#7df5d2' : color, 2.5, 90, 0.26);
+    }
   }
 
   function castLightPolygon(ox, oy, angle, halfAng, range, rays = 36) {
@@ -2693,6 +2791,11 @@
         damageEnemy(e, 75 * getDamageMult(), '#f7c86a');
         e.stun = 2.0;
       }
+    }
+    // Breaker power surge also exposes/stuns any nearby boss (huge for Sector Zero Warden!)
+    if (boss && Math.hypot(boss.x - player.x, boss.y - player.y) < 580) {
+      damageBoss(165 * getDamageMult(), 'breaker', '#f7c86a');
+      addFloatingText(boss.x, boss.y - 36, 'ARMOR SHATTERED!', '#f7c86a');
     }
   }
 
@@ -2958,7 +3061,11 @@
     lastShareText = `K-26 Shift Report (${getModeLabel()})\nUnit: ${meta.getProfile().name} | Skin: ${sk.name}\nTime: ${formatClock(elapsed)} | Kills: ${kills} | Corruption: ${Math.round(player.corruption)}%\nResult: ${victory ? 'SURVIVED TO DAWN' : 'LOST IN THE DARK'}\nPlay: https://k-26.onrender.com/`;
 
     endBadge.textContent = victory ? 'DAWN REACHED · POWER RESTORED' : 'SHIFT TERMINATED';
-    endTitle.textContent = victory ? 'YOU SURVIVED THE WARD' : 'LOST IN THE DARK';
+    endTitle.textContent = victory
+      ? 'YOU SURVIVED THE WARD'
+      : lastDefeatedBy
+        ? `FALLEN TO ${lastDefeatedBy}`
+        : 'LOST IN THE DARK';
     endTitle.style.color = victory ? '#7df5d2' : '#ff475e';
     endTime.textContent = formatClock(elapsed);
     endKills.textContent = kills;
@@ -3283,10 +3390,42 @@
       }
     }
 
+    if (bossIntroTimer > 0) {
+      bossIntroTimer -= dt;
+      if (bossIntroTimer <= 0 && bossIntroBanner) bossIntroBanner.classList.add('hidden');
+    }
+
     if (boss) {
       boss.hitFlash = Math.max(0, boss.hitFlash - dt);
+      boss.weakFlash = Math.max(0, boss.weakFlash - dt);
       boss.burnTimer = Math.max(0, boss.burnTimer - dt);
       boss.sonarTimer = Math.max(0, boss.sonarTimer - dt);
+      boss.vulnerableTimer = Math.max(0, boss.vulnerableTimer - dt);
+      boss.stun = Math.max(0, boss.stun - dt);
+
+      // Phase transitions (>65% P1, 35-65% P2, <35% P3)
+      const hpPct = boss.hp / Math.max(1, boss.maxHp);
+      const targetPhase = hpPct <= 0.35 ? 3 : hpPct <= 0.65 ? 2 : 1;
+      if (targetPhase > boss.phase) {
+        boss.phase = targetPhase;
+        if (window.soundEngine.playBossPhase) window.soundEngine.playBossPhase();
+        cam.shake = 14;
+        globalStrobe = 0.45;
+        haptic([60, 30, 80]);
+        addFloatingText(boss.x, boss.y - 42, `${boss.name} · PHASE ${boss.phase}!`, '#ff475e');
+        bossHazards.push({
+          kind: 'ring',
+          x: boss.x,
+          y: boss.y,
+          r: boss.r,
+          maxR: 260,
+          speed: 240,
+          color: boss.color,
+          dmg: 14,
+          hitPlayer: false,
+        });
+      }
+
       const bdx = boss.x - player.x;
       const bdy = boss.y - player.y;
       const bdist = Math.hypot(bdx, bdy) || 1;
@@ -3295,42 +3434,122 @@
         while (diff > Math.PI) diff -= Math.PI * 2;
         while (diff < -Math.PI) diff += Math.PI * 2;
         if (Math.abs(diff) <= beamHalfAng && hasLineOfSight(player.x, player.y, boss.x, boss.y)) {
-          boss.hp -= beamDps * dt;
-          boss.hitFlash = 0.08;
+          const beamTag = evoSolar ? 'solar' : beamType === 'spot' ? 'spot' : 'beam';
+          damageBoss(beamDps * dt, beamTag, meta.getSkin().spark);
           boss.burnTimer = 0.2;
         }
       }
-      // Move boss toward player
-      moveWithCollisions(boss, (-bdx / bdist) * boss.speed * dt, (-bdy / bdist) * boss.speed * dt, false);
-      // Boss special attacks
+
+      // Movement & Warden telegraphed dash charge
+      const phaseSpeed = boss.speed * (boss.phase === 3 ? 1.32 : boss.phase === 2 ? 1.14 : 1);
+      if (boss.stun > 0) {
+        // Stunned by strategy counter
+      } else if (boss.chargeWindup > 0) {
+        boss.chargeWindup -= dt;
+        if (boss.chargeWindup <= 0) {
+          boss.chargeTimer = 0.52;
+          boss.chargeVx = (-bdx / bdist) * (290 + boss.phase * 35);
+          boss.chargeVy = (-bdy / bdist) * (290 + boss.phase * 35);
+          cam.shake = Math.max(cam.shake, 7);
+        }
+      } else if (boss.chargeTimer > 0) {
+        boss.chargeTimer -= dt;
+        moveWithCollisions(boss, boss.chargeVx * dt, boss.chargeVy * dt, false);
+        spawnParticle(boss.x, boss.y, boss.color, 3, 60, 0.25);
+      } else {
+        moveWithCollisions(boss, (-bdx / bdist) * phaseSpeed * dt, (-bdy / bdist) * phaseSpeed * dt, false);
+      }
+
+      // Multiple attack patterns by boss & phase
       boss.attackCd -= dt;
-      if (boss.attackCd <= 0) {
+      boss.hazardCd -= dt;
+      if (boss.stun <= 0 && boss.attackCd <= 0) {
+        const baseA = Math.atan2(-bdy, -bdx);
         if (boss.kind === 'welder') {
-          boss.attackCd = 2.6;
-          const baseA = Math.atan2(-bdy, -bdx);
-          for (const off of [-0.28, 0, 0.28]) {
+          boss.attackCd = boss.phase === 3 ? 1.65 : boss.phase === 2 ? 2.1 : 2.5;
+          const offsets = boss.phase === 1 ? [-0.28, 0, 0.28] : boss.phase === 2 ? [-0.46, -0.23, 0, 0.23, 0.46] : [-0.6, -0.4, -0.2, 0, 0.2, 0.4, 0.6];
+          for (const off of offsets) {
             bossProjectiles.push({
               x: boss.x, y: boss.y,
-              vx: Math.cos(baseA + off) * 210, vy: Math.sin(baseA + off) * 210,
-              life: 2.2, color: '#ff9f43', dmg: 14,
+              vx: Math.cos(baseA + off) * (205 + boss.phase * 18),
+              vy: Math.sin(baseA + off) * (205 + boss.phase * 18),
+              life: 2.3, color: '#ff9f43', dmg: 14,
             });
           }
         } else if (boss.kind === 'matron') {
-          boss.attackCd = 4.0;
-          for (let k = 0; k < 2; k++) spawnEnemy();
+          boss.attackCd = boss.phase === 3 ? 2.8 : 3.6;
+          const count = boss.phase === 3 ? 3 : 2;
+          for (let k = 0; k < count; k++) spawnEnemy();
+          if (boss.phase >= 2) {
+            bossHazards.push({
+              kind: 'ring',
+              x: boss.x,
+              y: boss.y,
+              r: boss.r,
+              maxR: 250 + boss.phase * 35,
+              speed: 175 + boss.phase * 25,
+              color: '#38bdf8',
+              dmg: 14,
+              hitPlayer: false,
+            });
+            window.soundEngine.playSplash();
+          }
         } else {
-          boss.attackCd = 2.4;
-          const baseA = Math.atan2(-bdy, -bdx);
-          for (let k = 0; k < 6; k++) {
-            const a = baseA + (k * Math.PI) / 3;
+          // Sector Zero Warden: radial burst + telegraphed charge in Phase 2/3
+          boss.attackCd = boss.phase === 3 ? 1.85 : 2.35;
+          const rays = boss.phase === 3 ? 10 : boss.phase === 2 ? 8 : 6;
+          for (let k = 0; k < rays; k++) {
+            const a = baseA + (k * Math.PI * 2) / rays;
             bossProjectiles.push({
               x: boss.x, y: boss.y,
-              vx: Math.cos(a) * 195, vy: Math.sin(a) * 195,
-              life: 2.1, color: '#ff3b6b', dmg: 16,
+              vx: Math.cos(a) * (190 + boss.phase * 16),
+              vy: Math.sin(a) * (190 + boss.phase * 16),
+              life: 2.2, color: '#ff3b6b', dmg: 16,
             });
+          }
+          if (boss.phase >= 2 && Math.random() < 0.55) {
+            boss.chargeWindup = 0.65;
+            addFloatingText(boss.x, boss.y - 36, 'INCOMING CHARGE!', '#ff475e');
           }
         }
       }
+
+      // Environmental hazards per boss
+      if (boss.stun <= 0 && boss.hazardCd <= 0) {
+        boss.hazardCd = boss.phase === 3 ? 2.9 : 4.2;
+        if (boss.kind === 'welder') {
+          bossHazards.push({
+            kind: 'fire',
+            x: player.x + (Math.random() - 0.5) * 90,
+            y: player.y + (Math.random() - 0.5) * 90,
+            r: 44 + boss.phase * 6,
+            life: 6.5,
+            dmg: 12,
+            tick: 0,
+          });
+        } else if (boss.kind === 'matron') {
+          bossHazards.push({
+            kind: 'electric',
+            x: player.x + (Math.random() - 0.5) * 110,
+            y: player.y + (Math.random() - 0.5) * 110,
+            r: 48 + boss.phase * 6,
+            life: 5.5,
+            dmg: 11,
+            tick: 0,
+          });
+        } else {
+          bossHazards.push({
+            kind: 'bomb',
+            x: player.x,
+            y: player.y,
+            r: 68,
+            fuse: 1.5,
+            maxFuse: 1.5,
+            dmg: 22,
+          });
+        }
+      }
+
       if (bdist < boss.r + player.r && player.invuln <= 0) {
         player.hp -= boss.dmg;
         player.invuln = 0.7;
@@ -3340,22 +3559,80 @@
         window.soundEngine.playHurt();
         haptic(70);
         addFloatingText(player.x, player.y - 24, `-${boss.dmg}`, '#ff475e');
-        if (player.hp <= 0) { handlePlayerFatalHit(); return; }
+        if (player.hp <= 0) { lastDefeatedBy = boss.name; handlePlayerFatalHit(); return; }
       }
       if (boss.hp <= 0) {
+        const defeatedName = boss.name;
         runBosses++;
+        runCredits += 20;
+        runXp += 90;
         meta.addInventoryItem('core', 1);
         meta.addInventoryItem('keycard', 1);
-        hitstopTimer = 0.08;
-        globalStrobe = 0.65;
-        cam.shake = 16;
-        window.soundEngine.playLevelUp();
+        hitstopTimer = 0.14;
+        globalStrobe = 0.9;
+        cam.shake = 18;
+        haptic([60, 40, 60, 40, 120]);
+        if (window.soundEngine.playBossDefeat) window.soundEngine.playBossDefeat();
+        else window.soundEngine.playLevelUp();
         medkits.push({ x: boss.x, y: boss.y, r: 10, phase: 0 });
-        for (let k = 0; k < 5; k++) {
-          ichorDrops.push({ x: boss.x + (Math.random() - 0.5) * 40, y: boss.y + (Math.random() - 0.5) * 40, val: 14, r: 7, phase: k });
+        batteries.push({ x: boss.x + 18, y: boss.y + 8, r: 9, phase: 1 });
+        for (let k = 0; k < 6; k++) {
+          ichorDrops.push({ x: boss.x + (Math.random() - 0.5) * 44, y: boss.y + (Math.random() - 0.5) * 44, val: 16, r: 7, phase: k });
         }
-        addFloatingText(boss.x, boss.y - 24, `${boss.name} DEFEATED · +20 CR`, '#f7c86a');
+        addFloatingText(boss.x, boss.y - 28, `${defeatedName} DEFEATED · +20 CR · +90 XP`, '#f7c86a');
         boss = null;
+        bossHazards = [];
+        if (bossIntroBanner) bossIntroBanner.classList.add('hidden');
+      }
+    }
+
+    // Update boss environmental hazards
+    for (let i = bossHazards.length - 1; i >= 0; i--) {
+      const h = bossHazards[i];
+      if (h.kind === 'ring') {
+        h.r += h.speed * dt;
+        const d = Math.hypot(player.x - h.x, player.y - h.y);
+        if (!h.hitPlayer && Math.abs(d - h.r) < 16 && player.invuln <= 0) {
+          h.hitPlayer = true;
+          player.hp -= h.dmg;
+          player.invuln = 0.6;
+          player.hurtSlow = 0.65;
+          damageFlashAlpha = 0.7;
+          cam.shake = 8;
+          window.soundEngine.playHurt();
+          addFloatingText(player.x, player.y - 22, `-${h.dmg}`, h.color);
+          if (player.hp <= 0) { lastDefeatedBy = boss ? boss.name : 'SHOCKWAVE'; handlePlayerFatalHit(); return; }
+        }
+        if (h.r >= h.maxR) bossHazards.splice(i, 1);
+      } else if (h.kind === 'fire' || h.kind === 'electric') {
+        h.life -= dt;
+        h.tick = Math.max(0, h.tick - dt);
+        if (Math.hypot(player.x - h.x, player.y - h.y) < h.r && h.tick <= 0 && player.invuln <= 0) {
+          h.tick = 0.7;
+          player.hp -= h.dmg;
+          damageFlashAlpha = 0.45;
+          cam.shake = 4;
+          window.soundEngine.playHurt();
+          addFloatingText(player.x, player.y - 18, `-${h.dmg}`, h.kind === 'fire' ? '#ff9f43' : '#38bdf8');
+          if (player.hp <= 0) { lastDefeatedBy = boss ? boss.name : 'HAZARD'; handlePlayerFatalHit(); return; }
+        }
+        if (h.life <= 0) bossHazards.splice(i, 1);
+      } else if (h.kind === 'bomb') {
+        h.fuse -= dt;
+        if (h.fuse <= 0) {
+          cam.shake = Math.max(cam.shake, 10);
+          window.soundEngine.playStrobe();
+          for (let k = 0; k < 10; k++) spawnParticle(h.x, h.y, '#ff3b6b', 4, 160, 0.45);
+          if (Math.hypot(player.x - h.x, player.y - h.y) < h.r && player.invuln <= 0) {
+            player.hp -= h.dmg;
+            player.invuln = 0.65;
+            damageFlashAlpha = 0.85;
+            window.soundEngine.playHurt();
+            addFloatingText(player.x, player.y - 22, `-${h.dmg}`, '#ff3b6b');
+            if (player.hp <= 0) { lastDefeatedBy = boss ? boss.name : 'BLAST ZONE'; handlePlayerFatalHit(); return; }
+          }
+          bossHazards.splice(i, 1);
+        }
       }
     }
 
@@ -3375,7 +3652,7 @@
         cam.shake = 8;
         window.soundEngine.playHurt();
         bossProjectiles.splice(i, 1);
-        if (player.hp <= 0) { endGame(false); return; }
+        if (player.hp <= 0) { lastDefeatedBy = boss ? boss.name : 'BOSS PROJECTILE'; handlePlayerFatalHit(); return; }
       }
     }
 
@@ -3400,6 +3677,15 @@
           prevY = t.y;
         });
       }
+      // Arc Taser can also hit & counter the boss (especially Drowned Matron!)
+      if (boss && Math.hypot(boss.x - player.x, boss.y - player.y) < range && hasLineOfSight(player.x, player.y, boss.x, boss.y)) {
+        if (!targets.length) {
+          player.taserCd = Math.max(0.28, (1.15 - lv * 0.14) * (evoStorm ? 0.65 : 1));
+          window.soundEngine.playTaser();
+        }
+        damageBoss((24 + lv * 10) * getDamageMult(), 'taser', '#6ef7ff');
+        lightningArcs.push({ x1: player.x, y1: player.y, x2: boss.x, y2: boss.y, life: 0.16, color: '#6ef7ff' });
+      }
     }
 
     // Strobe Camera
@@ -3421,6 +3707,20 @@
           if (Math.abs(diff) <= 0.72 && hasLineOfSight(player.x, player.y, e.x, e.y)) {
             damageEnemy(e, (34 + lv * 16) * getDamageMult(), '#ffffff');
             e.stun = Math.max(e.stun, 0.9 + lv * 0.2);
+          }
+        }
+      }
+      if (boss) {
+        const dx = boss.x - player.x;
+        const dy = boss.y - player.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist <= sRange) {
+          let diff = Math.atan2(dy, dx) - player.angle;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          if (Math.abs(diff) <= 0.72 && hasLineOfSight(player.x, player.y, boss.x, boss.y)) {
+            damageBoss((34 + lv * 16) * getDamageMult(), 'strobe', '#ffffff');
+            boss.stun = Math.max(boss.stun, 0.75);
           }
         }
       }
@@ -3542,6 +3842,11 @@
       }
       if (stalker && Math.abs(Math.hypot(stalker.x - w.x, stalker.y - w.y) - w.r) < 34) {
         stalker.sonarTimer = 2.8;
+      }
+      if (boss && !w.hitIds.has('boss') && Math.abs(Math.hypot(boss.x - w.x, boss.y - w.y) - w.r) < 36) {
+        w.hitIds.add('boss');
+        boss.sonarTimer = 3.5;
+        damageBoss(Math.max(22, w.damage), 'sonar', '#38bdf8');
       }
       if (w.r >= w.maxR) sonarWaves.splice(i, 1);
     }
@@ -3921,6 +4226,12 @@
           break;
         }
       }
+      if (boss && floorTraps[i] && Math.hypot(boss.x - tr.x, boss.y - tr.y) < boss.r + 28) {
+        damageBoss(115 * getDamageMult(), 'trap', '#ff8a3d');
+        window.soundEngine.playTaser();
+        addFloatingText(boss.x, boss.y - 26, 'BOSS TRAPPED!', '#ff8a3d');
+        floorTraps.splice(i, 1);
+      }
     }
     for (let i = floorItems.length - 1; i >= 0; i--) {
       const fi = floorItems[i];
@@ -4018,6 +4329,19 @@
       bossBarWrap.classList.remove('hidden');
       bossNameText.textContent = boss.name;
       bossHpBar.style.width = Math.max(0, (boss.hp / boss.maxHp) * 100) + '%';
+      if (bossPhaseBadge) {
+        bossPhaseBadge.textContent = `PHASE ${boss.phase}`;
+        bossPhaseBadge.className = 'boss-phase-badge' + (boss.phase === 3 ? ' p3' : boss.phase === 2 ? ' p2' : '');
+      }
+      if (bossWeakText) {
+        if (boss.weaknessFound) {
+          bossWeakText.textContent = `WEAKNESS: ${boss.weakLabel} (2.2× DMG)`;
+          bossWeakText.classList.add('revealed');
+        } else {
+          bossWeakText.textContent = 'WEAKNESS: ???  (TRY FLASHLIGHT, TASER, SONAR, TRAPS, BREAKERS)';
+          bossWeakText.classList.remove('revealed');
+        }
+      }
     } else {
       bossBarWrap.classList.add('hidden');
     }
@@ -4419,6 +4743,50 @@
       ctx.fillRect(stalker.x + 3, stalker.y - 8, 6, 3);
     }
 
+    // Boss environmental hazards
+    for (const h of bossHazards) {
+      if (h.kind === 'ring') {
+        ctx.strokeStyle = h.color;
+        ctx.globalAlpha = Math.max(0.15, 1 - h.r / h.maxR);
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      } else if (h.kind === 'fire') {
+        const pulse = 0.72 + Math.sin(elapsed * 9) * 0.14;
+        ctx.fillStyle = `rgba(255, 110, 30, ${0.28 * pulse})`;
+        ctx.beginPath();
+        ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ff9f43';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      } else if (h.kind === 'electric') {
+        const pulse = 0.68 + Math.sin(elapsed * 16) * 0.25;
+        ctx.fillStyle = `rgba(56, 189, 248, ${0.24 * pulse})`;
+        ctx.beginPath();
+        ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#7df5d2';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 6]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      } else if (h.kind === 'bomb') {
+        const p = Math.max(0, 1 - h.fuse / h.maxFuse);
+        ctx.fillStyle = `rgba(255, 46, 99, ${0.14 + p * 0.28})`;
+        ctx.beginPath();
+        ctx.arc(h.x, h.y, h.r * p, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ff3b6b';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+
     if (boss) {
       ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
       ctx.beginPath();
@@ -4426,23 +4794,23 @@
       ctx.fill();
       ctx.save();
       ctx.translate(boss.x, boss.y - 4);
-      ctx.rotate(elapsed * 1.8);
-      ctx.strokeStyle = boss.color;
-      ctx.lineWidth = 3;
+      ctx.rotate(elapsed * (1.8 + boss.phase * 0.7));
+      ctx.strokeStyle = boss.chargeWindup > 0 ? '#fff' : boss.vulnerableTimer > 0 ? '#7df5d2' : boss.color;
+      ctx.lineWidth = boss.phase === 3 ? 4 : 3;
       ctx.setLineDash([12, 8]);
       ctx.beginPath();
-      ctx.arc(0, 0, boss.r + 9, 0, Math.PI * 2);
+      ctx.arc(0, 0, boss.r + 9 + (boss.chargeWindup > 0 ? Math.sin(elapsed * 26) * 5 : 0), 0, Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
       ctx.restore();
-      ctx.fillStyle = boss.hitFlash > 0 ? '#fff' : boss.color;
+      ctx.fillStyle = boss.hitFlash > 0 ? '#fff' : boss.weakFlash > 0 ? '#7df5d2' : boss.color;
       ctx.beginPath();
       ctx.arc(boss.x, boss.y - 4, boss.r, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = '#140b0e';
+      ctx.strokeStyle = boss.phase === 3 ? '#ff3b6b' : '#140b0e';
       ctx.lineWidth = 3;
       ctx.stroke();
-      ctx.fillStyle = '#fff';
+      ctx.fillStyle = boss.phase === 3 ? '#ffd166' : '#fff';
       ctx.fillRect(boss.x - 8, boss.y - 9, 5, 4);
       ctx.fillRect(boss.x + 3, boss.y - 9, 5, 4);
     }
