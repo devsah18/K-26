@@ -2022,6 +2022,10 @@
       e.preventDefault();
       showAiDebug = !showAiDebug;
       addFloatingText(player.x, player.y - 32, showAiDebug ? 'AI DEBUG: ON' : 'AI DEBUG: OFF', '#7df5d2');
+    } else if (k === 'f4') {
+      e.preventDefault();
+      showPerfHud = !showPerfHud;
+      if (togglePerfBtn) togglePerfBtn.textContent = showPerfHud ? '📊 PERF HUD: ON' : '📊 PERF HUD: OFF';
     }
   });
 
@@ -2110,6 +2114,50 @@
       mobileCfg.layout = touchLayoutSelect.value;
       applyMobileCfg();
       try { localStorage.setItem('k26_mobile_cfg', JSON.stringify(mobileCfg)); } catch {}
+    });
+  }
+
+  // Graphics quality presets & adaptive performance config
+  const GFX_PRESETS = {
+    low:    { rays: 18, maxParticles: 60,  maxTexts: 16, fogCount: 0, rainCount: 0,  dprCap: 1.0  },
+    medium: { rays: 28, maxParticles: 120, maxTexts: 24, fogCount: 3, rainCount: 45, dprCap: 1.25 },
+    high:   { rays: 42, maxParticles: 220, maxTexts: 36, fogCount: 5, rainCount: 90, dprCap: 2.0  },
+  };
+  let gfxSetting = 'auto';
+  try {
+    const savedGfx = localStorage.getItem('k26_gfx_cfg');
+    if (savedGfx && ['auto', 'low', 'medium', 'high'].includes(savedGfx)) gfxSetting = savedGfx;
+  } catch {}
+  function resolveGfxPreset() {
+    if (gfxSetting !== 'auto') return GFX_PRESETS[gfxSetting] || GFX_PRESETS.medium;
+    const lowMem = typeof navigator.deviceMemory === 'number' && navigator.deviceMemory <= 4;
+    const lowCores = typeof navigator.hardwareConcurrency === 'number' && navigator.hardwareConcurrency <= 4;
+    const isCoarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    if (isCoarse && (lowMem || lowCores)) return GFX_PRESETS.low;
+    if (isCoarse || lowMem || lowCores) return GFX_PRESETS.medium;
+    return GFX_PRESETS.high;
+  }
+  let gfx = resolveGfxPreset();
+  let showPerfHud = false;
+  let perfFps = 60;
+  let perfFrameMs = 16.6;
+  let perfFrames = 0;
+  let perfAccum = 0;
+
+  const gfxPresetSelect = document.getElementById('gfxPresetSelect');
+  const togglePerfBtn = document.getElementById('togglePerfBtn');
+  if (gfxPresetSelect) {
+    gfxPresetSelect.value = gfxSetting;
+    gfxPresetSelect.addEventListener('change', () => {
+      gfxSetting = gfxPresetSelect.value;
+      gfx = resolveGfxPreset();
+      try { localStorage.setItem('k26_gfx_cfg', gfxSetting); } catch {}
+    });
+  }
+  if (togglePerfBtn) {
+    togglePerfBtn.addEventListener('click', () => {
+      showPerfHud = !showPerfHud;
+      togglePerfBtn.textContent = showPerfHud ? '📊 PERF HUD: ON' : '📊 PERF HUD: OFF';
     });
   }
 
@@ -3701,12 +3749,23 @@
   }
 
   function spawnParticle(x, y, color, size, speed, life) {
+    if (particles.length >= gfx.maxParticles) {
+      // Reuse oldest slot (object pool recycling, avoids GC spikes)
+      const p = particles.shift();
+      const a = Math.random() * Math.PI * 2;
+      const s = speed * (0.3 + Math.random() * 0.7);
+      p.x = x; p.y = y; p.vx = Math.cos(a) * s; p.vy = Math.sin(a) * s;
+      p.color = color; p.size = size; p.life = life; p.maxLife = life;
+      particles.push(p);
+      return;
+    }
     const a = Math.random() * Math.PI * 2;
     const s = speed * (0.3 + Math.random() * 0.7);
     particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, color, size, life, maxLife: life });
   }
 
   function addFloatingText(x, y, text, color) {
+    if (floatingTexts.length >= gfx.maxTexts) floatingTexts.shift();
     floatingTexts.push({ x, y, text, color, life: 1.15, maxLife: 1.15 });
   }
 
@@ -6046,7 +6105,7 @@
       if (player.lightOn && player.battery > 0 && flickerMult > 0) {
         const beamRange = (255 + beamLv * 38) * btDraw.rangeMult * (isBlackout ? 0.85 : 1) * flickerMult;
         const beamHalfAng = (0.34 + beamLv * 0.05) * btDraw.widthMult;
-        cachedBeamPts = castLightPolygon(player.x, player.y, player.angle, beamHalfAng, beamRange, 38);
+        cachedBeamPts = castLightPolygon(player.x, player.y, player.angle, beamHalfAng, beamRange, gfx.rays);
         const tGrad = ctx.createRadialGradient(player.x, player.y, 10, player.x, player.y, beamRange);
         tGrad.addColorStop(0, skin.beam);
         tGrad.addColorStop(1, 'rgba(0,0,0,0)');
@@ -6375,8 +6434,9 @@
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
 
-    // 1. Volumetric Fog Banks (soft low-alpha radial gradients, mobile-safe)
-    for (const fb of fogBanks) {
+    // 1. Volumetric Fog Banks (quality-scaled, 0 on LOW)
+    for (let i = 0; i < Math.min(gfx.fogCount, fogBanks.length); i++) {
+      const fb = fogBanks[i];
       fb.x = (fb.x + fb.vx * lastDt) % 1.4;
       const fx = (fb.x - 0.2) * width;
       const fy = fb.y * height;
@@ -6388,10 +6448,10 @@
       ctx.fillRect(0, 0, width, height);
     }
 
-    // 2. Rain streaks (capped for mobile smoothness)
-    const rainActive = currentLocation === 'forest' || currentLocation === 'hospital' || currentLocation === 'tunnels';
+    // 2. Rain streaks (quality-scaled, 0 on LOW)
+    const rainActive = gfx.rainCount > 0 && (currentLocation === 'forest' || currentLocation === 'hospital' || currentLocation === 'tunnels');
     if (rainActive) {
-      const dropCount = touchActive ? 55 : rainDrops.length;
+      const dropCount = Math.min(gfx.rainCount, rainDrops.length);
       ctx.strokeStyle = currentLocation === 'forest' ? 'rgba(170, 225, 190, 0.20)' : 'rgba(175, 210, 230, 0.14)';
       ctx.lineWidth = 1;
       ctx.beginPath();
@@ -6465,6 +6525,29 @@
       ctx.restore();
     }
 
+    // Live Performance HUD Telemetry (toggle in Settings or F4)
+    perfFrames++;
+    perfAccum += Math.max(0.001, lastDt);
+    if (perfAccum >= 0.4) {
+      perfFps = Math.round(perfFrames / perfAccum);
+      perfFrameMs = Math.round((perfAccum / perfFrames) * 10000) / 10;
+      perfFrames = 0;
+      perfAccum = 0;
+    }
+    if (showPerfHud) {
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      const memStr = (performance && performance.memory)
+        ? `${Math.round(performance.memory.usedJSHeapSize / 1048576)}MB`
+        : 'N/A';
+      ctx.fillStyle = 'rgba(6, 10, 14, 0.78)';
+      ctx.fillRect(10, height - 34, 310, 24);
+      ctx.fillStyle = perfFps >= 50 ? '#7df5d2' : perfFps >= 30 ? '#f7c86a' : '#ff475e';
+      ctx.font = '800 10px monospace';
+      ctx.fillText(`FPS ${perfFps} (${perfFrameMs}ms) | ENT ${enemies.length + particles.length} | MEM ${memStr} | ${gfxSetting.toUpperCase()}`, 18, height - 19);
+      ctx.restore();
+    }
+
     ctx.restore();
   }
 
@@ -6499,7 +6582,7 @@
       const btDraw = BEAM_TYPES[beamTypeIdx];
       const beamRange = (265 + beamLv * 38) * btDraw.rangeMult * (isBlackout ? 0.85 : 1) * flickerMult;
       const beamHalfAng = (0.36 + beamLv * 0.05) * btDraw.widthMult;
-      const conePts = cachedBeamPts || castLightPolygon(player.x, player.y, player.angle, beamHalfAng, beamRange, 38);
+      const conePts = cachedBeamPts || castLightPolygon(player.x, player.y, player.angle, beamHalfAng, beamRange, gfx.rays);
       const fg = lctx.createRadialGradient(px, py, 10, px, py, beamRange);
       fg.addColorStop(0, 'rgba(0,0,0,1)');
       fg.addColorStop(0.75, 'rgba(0,0,0,0.92)');

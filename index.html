@@ -254,6 +254,17 @@
             </select>
           </label>
         </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:2px;">
+          <label style="font-size:10px;color:#9bb0ad;font-weight:800;letter-spacing:0.1em;">GRAPHICS
+            <select id="gfxPresetSelect" style="width:100%;margin-top:3px;background:#0e151a;color:#e6f4f1;border:1px solid rgba(125,245,210,0.3);border-radius:6px;padding:4px 6px;font-size:11px;font-weight:700;">
+              <option value="auto">AUTO</option>
+              <option value="low">LOW (FAST)</option>
+              <option value="medium">MEDIUM</option>
+              <option value="high">HIGH</option>
+            </select>
+          </label>
+          <button id="togglePerfBtn" type="button" class="btn-meta" style="align-self:end;padding:6px 8px;font-size:10px;">📊 PERF HUD: OFF</button>
+        </div>
         <button id="settingsVibeBtn" type="button" class="btn-meta" style="width:100%;">📳 VIBRATION: ON</button>
         <button id="openTutorialBtn" type="button" class="btn-meta" style="width:100%;">❓ HOW TO PLAY (TUTORIAL)</button>
         <button id="openAccountBtn" type="button" class="btn-meta" style="width:100%;">👤 ACCOUNT &amp; SIGN OUT</button>
