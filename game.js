@@ -2071,7 +2071,20 @@
       settingsScreen.classList.remove('hidden');
     });
     closeSettingsBtn.addEventListener('click', () => settingsScreen.classList.add('hidden'));
-    settingsMuteBtn.addEventListener('click', () => {
+    // Separate audio bus volume sliders
+  [['volMaster', 'master'], ['volMusic', 'music'], ['volSfx', 'sfx'], ['volAmbient', 'ambient']].forEach(([elId, bus]) => {
+    const el = document.getElementById(elId);
+    if (!el) return;
+    if (window.soundEngine.volumes && typeof window.soundEngine.volumes[bus] === 'number') {
+      el.value = Math.round(window.soundEngine.volumes[bus] * 100);
+    }
+    el.addEventListener('input', () => {
+      window.soundEngine.init();
+      if (window.soundEngine.setVolume) window.soundEngine.setVolume(bus, Number(el.value) / 100);
+    });
+  });
+
+  settingsMuteBtn.addEventListener('click', () => {
       window.soundEngine.toggleMute();
       syncMuteUI();
       settingsMuteBtn.textContent = window.soundEngine.muted ? '🔇 SOUND: OFF' : '🔊 SOUND: ON';
@@ -3997,8 +4010,44 @@
       player.lightOn = true;
     }
 
-    // Sound ambient
+    // Sound ambient + dynamic chase/boss music + restrained positional cues
     window.soundEngine.updateAmbient(isBlackout, player.corruption);
+    if (window.soundEngine.updateDynamicMusic) {
+      let nearest = 9999;
+      let nearestPan = 0;
+      for (const e of enemies) {
+        const d = Math.hypot(e.x - player.x, e.y - player.y);
+        if (d < nearest) {
+          nearest = d;
+          nearestPan = Math.max(-1, Math.min(1, (e.x - player.x) / 360));
+        }
+      }
+      if (stalker) {
+        const sd = Math.hypot(stalker.x - player.x, stalker.y - player.y);
+        if (sd < nearest) {
+          nearest = sd;
+          nearestPan = Math.max(-1, Math.min(1, (stalker.x - player.x) / 360));
+        }
+      }
+      const chaseInt = Math.max(0, Math.min(1, 1 - nearest / 420));
+      window.soundEngine.updateDynamicMusic({
+        isBlackout,
+        chaseIntensity: chaseInt,
+        hasBoss: !!boss,
+        bossPhase: boss ? boss.phase : 1,
+      });
+      if (!liveTutorial) {
+        if (nearest < 280 && Math.random() < dt * 0.28 && window.soundEngine.playMonsterBreath) {
+          window.soundEngine.playMonsterBreath(nearestPan, chaseInt);
+        } else if (Math.random() < dt * 0.08 && window.soundEngine.playFootstep) {
+          window.soundEngine.playFootstep((Math.random() - 0.5) * 1.6, 0.4);
+        } else if (Math.random() < dt * 0.035 && window.soundEngine.playWhisper) {
+          window.soundEngine.playWhisper((Math.random() - 0.5) * 1.6);
+        } else if (Math.random() < dt * 0.045 && window.soundEngine.playMetalImpact) {
+          window.soundEngine.playMetalImpact((Math.random() - 0.5) * 1.4);
+        }
+      }
+    }
 
     // Player movement (keyboard + mobile virtual stick)
     let ix = 0;
