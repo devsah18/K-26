@@ -922,6 +922,8 @@
   let height = 720;
   let gameState = 'title'; // title | playing | levelup | gameover | victory
   let lastTime = 0;
+  let lastDt = 0.016;
+  let cachedBeamPts = null;
 
   let walls = [];
   let waters = [];
@@ -1621,14 +1623,19 @@
     rows.forEach((r, idx) => {
       const tr = document.createElement('tr');
       if (r.isMe) tr.className = 'me-row';
-      tr.innerHTML = `
-        <td>#${idx + 1}</td>
-        <td>${r.name}</td>
-        <td>${r.skin}</td>
-        <td>${r.mode}</td>
-        <td>${formatClock(r.time)}</td>
-        <td>${r.kills}</td>
-      `;
+      const cells = [
+        `#${idx + 1}`,
+        String(r.name || 'UNKNOWN'),
+        String(r.skin || 'Night Guard'),
+        String(r.mode || 'STANDARD'),
+        formatClock(Number(r.time) || 0),
+        String(Math.max(0, Math.floor(Number(r.kills) || 0))),
+      ];
+      cells.forEach((val) => {
+        const td = document.createElement('td');
+        td.textContent = val;
+        tr.appendChild(td);
+      });
       boardBody.appendChild(tr);
     });
   }
@@ -1908,15 +1915,14 @@
     p.history.forEach((h) => {
       const tr = document.createElement('tr');
       const rColor = (meta.RARITIES[h.rarity] || { color: '#ccc' }).color;
-      tr.innerHTML = `
-        <td>${h.date}</td>
-        <td>${h.name}</td>
-        <td style="color:${rColor};font-weight:700;">${h.skin}</td>
-        <td>${h.mode || 'STANDARD'}</td>
-        <td>${formatClock(h.time)}</td>
-        <td>${h.kills}</td>
-        <td class="${h.victory ? 'win-tag' : 'loss-tag'}">${h.victory ? 'DAWN' : 'LOST'}</td>
-      `;
+      const tdDate = document.createElement('td'); tdDate.textContent = String(h.date || '');
+      const tdName = document.createElement('td'); tdName.textContent = String(h.name || '');
+      const tdSkin = document.createElement('td'); tdSkin.textContent = String(h.skin || ''); tdSkin.style.color = rColor; tdSkin.style.fontWeight = '700';
+      const tdMode = document.createElement('td'); tdMode.textContent = String(h.mode || 'STANDARD');
+      const tdTime = document.createElement('td'); tdTime.textContent = formatClock(Number(h.time) || 0);
+      const tdKills = document.createElement('td'); tdKills.textContent = String(Math.max(0, Math.floor(Number(h.kills) || 0)));
+      const tdRes = document.createElement('td'); tdRes.className = h.victory ? 'win-tag' : 'loss-tag'; tdRes.textContent = h.victory ? 'DAWN' : 'LOST';
+      tr.append(tdDate, tdName, tdSkin, tdMode, tdTime, tdKills, tdRes);
       historyBody.appendChild(tr);
     });
   }
@@ -2114,8 +2120,8 @@
   }
 
   function interact() {
-    // Check active breaker first during blackout
-    if (isBlackout && activeBreakerIdx >= 0) {
+    // Check active breaker first during blackout (skip permanent BLACKOUT mode)
+    if (currentMode !== 'BLACKOUT' && isBlackout && activeBreakerIdx >= 0) {
       const b = breakers[activeBreakerIdx];
       if (Math.hypot(player.x - b.wx, player.y - b.wy) < 88) {
         restorePower(true);
@@ -2431,6 +2437,7 @@
   }
 
   function endGame(victory) {
+    if (gameState === 'gameover' || gameState === 'victory') return;
     gameState = victory ? 'victory' : 'gameover';
     resetSticks();
     touchControls.classList.add('hidden');
@@ -3074,6 +3081,30 @@
       }
     }
 
+    // Lightweight enemy-to-enemy separation so hordes fan out organically
+    for (let i = 0; i < enemies.length; i++) {
+      const a = enemies[i];
+      for (let j = i + 1; j < enemies.length; j++) {
+        const b = enemies[j];
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const minDist = a.r + b.r + 2;
+        const d2 = dx * dx + dy * dy;
+        if (d2 > 0 && d2 < minDist * minDist) {
+          const d = Math.sqrt(d2) || 0.01;
+          const push = (minDist - d) * 0.25;
+          const nx = dx / d;
+          const ny = dy / d;
+          a.x -= nx * push;
+          a.y -= ny * push;
+          b.x += nx * push;
+          b.y += ny * push;
+          resolveTileCollision(a, true);
+          resolveTileCollision(b, true);
+        }
+      }
+    }
+
     // Blackout Stalker update
     if (stalker) {
       stalker.sonarTimer = Math.max(0, stalker.sonarTimer - dt);
@@ -3409,22 +3440,22 @@
       ctx.fillRect(lorePickup.x - 4, lorePickup.y + bob, 8, 2);
     }
 
-    // Bio-hazard drifting spores in Endless mode
+    // Bio-hazard drifting spores in Endless mode (dt-consistent!)
     if (currentMode === 'ENDLESS') {
       ctx.fillStyle = 'rgba(130, 255, 165, 0.35)';
       for (const sp of spores) {
-        sp.x = (sp.x + sp.vx * 0.016 + MAP_W * TILE) % (MAP_W * TILE);
-        sp.y = (sp.y + sp.vy * 0.016 + MAP_H * TILE) % (MAP_H * TILE);
+        sp.x = (sp.x + sp.vx * lastDt + MAP_W * TILE) % (MAP_W * TILE);
+        sp.y = (sp.y + sp.vy * lastDt + MAP_H * TILE) % (MAP_H * TILE);
         ctx.beginPath();
         ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
         ctx.fill();
       }
     }
 
-    // Visual Atmosphere V2: drifting dust motes + blackout pulsing red wall alarms
+    // Visual Atmosphere V2: drifting dust motes (dt-consistent!) + blackout pulsing red wall alarms
     for (const dm of dustMotes) {
-      dm.x = (dm.x + dm.vx * 0.016 + MAP_W * TILE) % (MAP_W * TILE);
-      dm.y = (dm.y + dm.vy * 0.016 + MAP_H * TILE) % (MAP_H * TILE);
+      dm.x = (dm.x + dm.vx * lastDt + MAP_W * TILE) % (MAP_W * TILE);
+      dm.y = (dm.y + dm.vy * lastDt + MAP_H * TILE) % (MAP_H * TILE);
       ctx.fillStyle = `rgba(220, 240, 238, ${dm.a * 0.35})`;
       ctx.beginPath();
       ctx.arc(dm.x, dm.y, dm.r, 0, Math.PI * 2);
@@ -3656,18 +3687,18 @@
       const hurtFlash = player.invuln > 0 && Math.floor(elapsed * 20) % 2 === 0;
       meta.drawCharacter(ctx, player.x, player.y, player.r, player.angle, skin, elapsed, hurtFlash);
 
-      // Subtle raycasted tinted flashlight beam glow in world space
+      // Subtle raycasted tinted flashlight beam glow in world space (cached for darkness cutout!)
       const beamLv = player.gear.beam || 1;
       const beamRange = (255 + beamLv * 38) * (isBlackout ? 0.85 : 1) * flickerMult;
       const beamHalfAng = 0.34 + beamLv * 0.05;
-      const beamPts = castLightPolygon(player.x, player.y, player.angle, beamHalfAng, beamRange, 36);
+      cachedBeamPts = castLightPolygon(player.x, player.y, player.angle, beamHalfAng, beamRange, 38);
       const tGrad = ctx.createRadialGradient(player.x, player.y, 10, player.x, player.y, beamRange);
       tGrad.addColorStop(0, skin.beam);
       tGrad.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = tGrad;
       ctx.beginPath();
       ctx.moveTo(player.x, player.y);
-      for (const pt of beamPts) ctx.lineTo(pt.x, pt.y);
+      for (const pt of cachedBeamPts) ctx.lineTo(pt.x, pt.y);
       ctx.closePath();
       ctx.fill();
 
@@ -3979,11 +4010,11 @@
     lctx.arc(px, py, ambR, 0, Math.PI * 2);
     lctx.fill();
 
-    // True raycasted flashlight cone cutout (walls & closed doors block light!)
+    // True raycasted flashlight cone cutout (reuses cached polygon — 2x fewer raycasts!)
     const beamLv = player.gear.beam || 1;
     const beamRange = (265 + beamLv * 38) * (isBlackout ? 0.85 : 1) * flickerMult;
     const beamHalfAng = 0.36 + beamLv * 0.05;
-    const conePts = castLightPolygon(player.x, player.y, player.angle, beamHalfAng, beamRange, 40);
+    const conePts = cachedBeamPts || castLightPolygon(player.x, player.y, player.angle, beamHalfAng, beamRange, 38);
     const fg = lctx.createRadialGradient(px, py, 10, px, py, beamRange);
     fg.addColorStop(0, 'rgba(0,0,0,1)');
     fg.addColorStop(0.75, 'rgba(0,0,0,0.92)');
@@ -4204,6 +4235,7 @@
     if (!lastTime) lastTime = ts;
     const dt = Math.min(0.05, (ts - lastTime) / 1000);
     lastTime = ts;
+    lastDt = gameState === 'playing' ? dt : 0;
     update(dt);
     render();
     renderTutorialDemo(ts * 0.001);

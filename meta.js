@@ -197,25 +197,49 @@
     };
   }
 
+  function normalizeProfile(parsed, fallbackCode = '') {
+    const base = defaultProfile();
+    if (!parsed || typeof parsed !== 'object') return base;
+    const ownedSkins = Array.isArray(parsed.ownedSkins) && parsed.ownedSkins.length
+      ? [...new Set(['night_guard', ...parsed.ownedSkins.filter((s) => typeof s === 'string')])]
+      : ['night_guard'];
+    const ownedAvatars = Array.isArray(parsed.ownedAvatars) && parsed.ownedAvatars.length
+      ? [...new Set(['night_guard', ...parsed.ownedAvatars.filter((s) => typeof s === 'string')])]
+      : ['night_guard'];
+    const safeCredits = Math.max(0, Math.floor(Number(parsed.credits) || 0));
+    const safeXp = Math.max(0, Math.floor(Number(parsed.xp) || 0));
+    const safeLevel = Math.max(1, Math.floor(Number(parsed.level) || 1));
+    const cleanName = typeof parsed.name === 'string' && parsed.name.trim()
+      ? parsed.name.trim().replace(/[^a-zA-Z0-9 _-]/g, '').slice(0, 16) || base.name
+      : base.name;
+    return {
+      ...base,
+      ...parsed,
+      name: cleanName,
+      credits: safeCredits,
+      xp: safeXp,
+      level: safeLevel,
+      syncCode: fallbackCode || (typeof parsed.syncCode === 'string' ? parsed.syncCode : ''),
+      ownedSkins,
+      ownedAvatars,
+      equippedSkin: ownedSkins.includes(parsed.equippedSkin) ? parsed.equippedSkin : 'night_guard',
+      equippedAvatar: ownedAvatars.includes(parsed.equippedAvatar) ? parsed.equippedAvatar : 'night_guard',
+      lab: parsed.lab && typeof parsed.lab === 'object' ? parsed.lab : {},
+      boosts: parsed.boosts && typeof parsed.boosts === 'object' ? parsed.boosts : {},
+      missions: Array.isArray(parsed.missions) ? parsed.missions : [],
+      achievements: Array.isArray(parsed.achievements) ? parsed.achievements : [],
+      lore: Array.isArray(parsed.lore) ? parsed.lore : [],
+      lastFreeCapsuleDate: typeof parsed.lastFreeCapsuleDate === 'string' ? parsed.lastFreeCapsuleDate : '',
+      stats: { ...base.stats, ...(parsed.stats && typeof parsed.stats === 'object' ? parsed.stats : {}) },
+      history: Array.isArray(parsed.history) ? parsed.history.slice(0, 15) : [],
+    };
+  }
+
   function loadProfile() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return defaultProfile();
-      const parsed = JSON.parse(raw);
-      return {
-        ...defaultProfile(),
-        ...parsed,
-        lab: parsed.lab || {},
-        missions: Array.isArray(parsed.missions) ? parsed.missions : [],
-        achievements: Array.isArray(parsed.achievements) ? parsed.achievements : [],
-        lore: Array.isArray(parsed.lore) ? parsed.lore : [],
-        lastFreeCapsuleDate: parsed.lastFreeCapsuleDate || '',
-        stats: { ...defaultProfile().stats, ...(parsed.stats || {}) },
-        ownedSkins: Array.isArray(parsed.ownedSkins) && parsed.ownedSkins.length ? parsed.ownedSkins : ['night_guard'],
-        ownedAvatars: Array.isArray(parsed.ownedAvatars) && parsed.ownedAvatars.length ? parsed.ownedAvatars : ['night_guard'],
-        boosts: parsed.boosts || {},
-        history: Array.isArray(parsed.history) ? parsed.history : [],
-      };
+      return normalizeProfile(JSON.parse(raw));
     } catch {
       return defaultProfile();
     }
@@ -254,9 +278,11 @@
   }
 
   function addXpAndCredits(xpGain, creditGain) {
-    profile.credits += creditGain;
-    profile.stats.totalCredits += creditGain;
-    profile.xp += xpGain;
+    const safeXp = Math.max(0, Math.floor(Number(xpGain) || 0));
+    const safeCr = Math.max(0, Math.floor(Number(creditGain) || 0));
+    profile.credits += safeCr;
+    profile.stats.totalCredits = (Number(profile.stats.totalCredits) || 0) + safeCr;
+    profile.xp += safeXp;
     let levelsGained = 0;
     let bonusCredits = 0;
     while (profile.xp >= xpForNextLevel(profile.level)) {
@@ -732,17 +758,10 @@
         return { ok: false, msg: `No cloud save found for code ${code}.` };
       }
       const incoming = rows[0].profile;
-      profile = {
-        ...defaultProfile(),
-        ...incoming,
-        syncCode: code,
-        lab: incoming.lab || {},
-        missions: Array.isArray(incoming.missions) ? incoming.missions : [],
-        achievements: Array.isArray(incoming.achievements) ? incoming.achievements : [],
-        stats: { ...defaultProfile().stats, ...(incoming.stats || {}) },
-        ownedSkins: Array.isArray(incoming.ownedSkins) && incoming.ownedSkins.length ? incoming.ownedSkins : ['night_guard'],
-        history: Array.isArray(incoming.history) ? incoming.history : [],
-      };
+      if (!incoming || typeof incoming !== 'object') {
+        return { ok: false, msg: `Cloud save data for ${code} is invalid.` };
+      }
+      profile = normalizeProfile(incoming, code);
       saveProfile();
       return { ok: true, code, name: profile.name, level: profile.level, credits: profile.credits };
     } catch {
