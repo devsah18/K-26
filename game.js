@@ -172,6 +172,77 @@
   const signOutBtn = document.getElementById('signOutBtn');
 
   // Account Management Modal UI
+  const openCharsBtn = document.getElementById('openCharsBtn');
+  const charactersScreen = document.getElementById('charactersScreen');
+  const closeCharsBtn = document.getElementById('closeCharsBtn');
+  const tabEnemiesBtn = document.getElementById('tabEnemiesBtn');
+  const tabBossesBtn = document.getElementById('tabBossesBtn');
+  const charactersGrid = document.getElementById('charactersGrid');
+
+  const CHAR_CODEX = {
+    enemies: [
+      { name: 'CRAWLER', color: '#89a894', hp: '32', spd: '82', dmg: '8', ability: 'Swarms in packs from flooded vents.', tip: 'Sweep with flashlight or Arc Taser.' },
+      { name: 'MANNEQUIN', color: '#b8aea0', hp: '74', spd: '68', dmg: '14', ability: 'Tough shell & stiff heavy lunge.', tip: 'Keep distance & burn steadily.' },
+      { name: 'ICHOR LEECH', color: '#b05dff', hp: '62', spd: '96', dmg: '12', ability: 'Corrupts player on hit, fast pursuit.', tip: 'High priority — stun with Strobe.' },
+      { name: 'ACID SPITTER', color: '#5be37d', hp: '44', spd: '72', dmg: '11', ability: 'Fires ranged ichor projectiles.', tip: 'Strafe perpendicular & rush in.' },
+      { name: 'SHADOW DASHER', color: '#38bdf8', hp: '38', spd: '128', dmg: '13', ability: 'Surges rapidly when outside your beam.', tip: 'Shine your flashlight straight on it!' },
+      { name: 'BLACKOUT STALKER', color: '#ff2e55', hp: 'UNKILLABLE', spd: '118', dmg: '26', ability: 'Hunts relentlessly whenever power dies.', tip: 'Seal doors & flip the lit Breaker Box.' },
+    ],
+    bosses: [
+      { name: 'THE WELDER', color: '#ff8a3d', hp: '520+', spd: '66', dmg: '22', ability: 'Fires 3-way furnace spark spreads.', tip: 'Dodge sideways between beams.' },
+      { name: 'DROWNED MATRON', color: '#38bdf8', hp: '780+', spd: '58', dmg: '24', ability: 'Summons fresh horror reinforcements.', tip: 'Use AoE mines, beacons & taser.' },
+      { name: 'SECTOR ZERO WARDEN', color: '#ff2e63', hp: '1120+', spd: '78', dmg: '28', ability: '6-way radial crimson burst barrages.', tip: 'Stay mobile around pillar loops.' },
+      { name: 'THE SURGEON', color: '#b8f2e6', hp: '960+', spd: '92', dmg: '26', ability: 'Fastest boss — relentless close pursuit.', tip: 'Use doors & Sonar slows to kite.' },
+    ],
+  };
+  let activeCharTab = 'enemies';
+  function renderCharactersCodex() {
+    if (!charactersGrid) return;
+    charactersGrid.innerHTML = '';
+    const list = CHAR_CODEX[activeCharTab] || CHAR_CODEX.enemies;
+    list.forEach((ch) => {
+      const card = document.createElement('div');
+      card.className = 'level-card';
+      card.style.borderColor = ch.color;
+      card.innerHTML = `
+        <div class="level-card-top" style="color:${ch.color};">
+          <span>${ch.name}</span>
+          <span>${activeCharTab === 'bosses' ? 'BOSS' : 'HOSTILE'}</span>
+        </div>
+        <div class="char-stats">
+          <span>HP ${ch.hp}</span>
+          <span>SPD ${ch.spd}</span>
+          <span>DMG ${ch.dmg}</span>
+        </div>
+        <div class="level-card-obj">${ch.ability}</div>
+        <div class="char-tip">Counter: ${ch.tip}</div>
+      `;
+      charactersGrid.appendChild(card);
+    });
+  }
+  if (openCharsBtn && charactersScreen && closeCharsBtn) {
+    openCharsBtn.addEventListener('click', () => {
+      window.soundEngine.init();
+      renderCharactersCodex();
+      charactersScreen.classList.remove('hidden');
+    });
+    closeCharsBtn.addEventListener('click', () => charactersScreen.classList.add('hidden'));
+  }
+  if (tabEnemiesBtn && tabBossesBtn) {
+    tabEnemiesBtn.addEventListener('click', () => {
+      activeCharTab = 'enemies';
+      tabEnemiesBtn.classList.add('active');
+      tabBossesBtn.classList.remove('active');
+      renderCharactersCodex();
+    });
+    tabBossesBtn.addEventListener('click', () => {
+      activeCharTab = 'bosses';
+      tabBossesBtn.classList.add('active');
+      tabEnemiesBtn.classList.remove('active');
+      renderCharactersCodex();
+    });
+  }
+
   const openLevelsBtn = document.getElementById('openLevelsBtn');
   const levelsScreen = document.getElementById('levelsScreen');
   const closeLevelsBtn = document.getElementById('closeLevelsBtn');

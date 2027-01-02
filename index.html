@@ -156,7 +156,8 @@
       <nav class="horror-nav horror-nav-organized">
         <button id="startBtn" type="button" class="horror-nav-item primary horror-span-2">START GAME</button>
         <button id="openLevelsBtn" type="button" class="horror-nav-item levels-btn horror-span-2">LEVELS MODE</button>
-        <button id="openTutorialBtn" type="button" class="horror-nav-item horror-span-2">HOW TO PLAY</button>
+        <button id="openCharsBtn" type="button" class="horror-nav-item">CHARACTERS</button>
+        <button id="openTutorialBtn" type="button" class="horror-nav-item">HOW TO PLAY</button>
         <button id="openLockerBtn" type="button" class="horror-nav-item">LOCKER</button>
         <button id="openStoreBtn" type="button" class="horror-nav-item">STORE</button>
         <button id="openLabBtn" type="button" class="horror-nav-item">TECH LAB</button>
@@ -169,6 +170,24 @@
         <button id="openCreditsBtn" type="button" class="horror-nav-item">CREDITS</button>
         <button id="openTermsBtn" type="button" class="horror-nav-item horror-span-2 horror-nav-muted">TERMS &amp; POLICY</button>
       </nav>
+    </div>
+  </div>
+
+  <!-- Characters Codex Modal (All Enemies & Bosses) -->
+  <div id="charactersScreen" class="overlay hidden">
+    <div class="panel meta-panel" style="max-width:720px;">
+      <div class="meta-header">
+        <div>
+          <div class="badge" style="margin-bottom:4px;">SECTOR 09 ARCHIVE</div>
+          <h2 class="modal-title" style="margin-bottom:0;">CHARACTERS</h2>
+        </div>
+        <button id="closeCharsBtn" type="button" class="btn-close">✕</button>
+      </div>
+      <div class="rarity-tabs" style="margin:8px 0 10px;">
+        <button id="tabEnemiesBtn" type="button" class="rarity-tab active">ENEMIES (6)</button>
+        <button id="tabBossesBtn" type="button" class="rarity-tab">BOSSES (4)</button>
+      </div>
+      <div id="charactersGrid" class="levels-grid"></div>
     </div>
   </div>
 
